@@ -2,7 +2,7 @@
 /// From a server document's source to its definitions (ProgramParts.hpp).
 
 #include "ProgramParts.hpp"
-#include "Reading.hpp"
+#include "affresco/server/Reading.hpp"
 
 #include <algorithm>
 #include <array>
@@ -177,9 +177,10 @@ void Builder::addFunction(const std::string& definition, const std::string& name
 Expression Builder::keep(Definition& definition, const Form& code, const std::string& pointer) {
 	Expression expression{code.text, definition.name + "%" + std::to_string(definition.code.size() + 1), code.line};
 	std::string parameters;
-	if(definition.kind == "defquery") // a query's conditions read its arguments
-		for(const auto& [name, argument] : definition.options.value("arguments", json::object()).items())
-			parameters += (parameters.empty() ? "" : " ") + name;
+	if(definition.kind == "defquery") { // a query's conditions read its arguments
+		const json arguments = definition.options.value("arguments", json::object());
+		for(const auto& [name, argument] : arguments.items()) parameters += (parameters.empty() ? "" : " ") + name;
+	}
 	addFunction(definition.name, expression.function, parameters, {code});
 	std::string at = pointer;
 	while(definition.code.contains(at)) at += '+'; // several parts of one condition

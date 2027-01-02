@@ -1,0 +1,120 @@
+/// @file
+/// From an app's infrastructure to what a server is given (Infrastructure.hpp).
+
+#include "Infrastructure.hpp"
+
+#include "Collector.hpp"
+#include "Serving.hpp"
+
+#include <affresco/net/Url.hpp>
+#include <affresco/server/Exchanges.hpp>
+
+#include <stdexcept>
+#include <utility>
+
+namespace affresco::serving {
+
+namespace {
+
+/// The host a connection has in the program. @param program It. @param name The connection. @return It, or "".
+std::string hostOf(const server::Program& program, const std::string& name) {
+	const server::Definition* connection = program.find("defconnection", name);
+	const std::string url = connection ? connection->options.value("url", "") : "";
+	return net::parseUrl(url).value_or(net::Url{}).host;
+}
+
+/// Where calls to other systems go, as an infrastructure says it: to an address of its own, to a host on a private
+/// network, to answers written down, or nowhere. @param given The infrastructure. @param program The server.
+/// @param made Gets it.
+void addConnections(const infrastructure::Provided& given, const server::Program& program, Infrastructure& made) {
+	made.refused = given.refused;
+	for(const auto& [name, says] : given.connections) {
+		if(says.isRecorded) {
+			made.recorded[name] = says.answers;
+			continue;
+		}
+		if(!says.url.empty()) made.connections[name] = says.url;
+		if(!says.isPrivate) continue;
+		const std::string host =
+		    says.url.empty() ? hostOf(program, name) : net::parseUrl(says.url).value_or(net::Url{}).host;
+		if(!host.empty()) made.privateHosts.insert(host);
+	}
+}
+
+/// What a server is given, of what an infrastructure provides. @param given It. @param program The server. @return It.
+/// @throws std::runtime_error If nothing can be served from it.
+Infrastructure served(infrastructure::Provided given, const server::Program& program) {
+	const infrastructure::Entry& entry = given.entry;
+	if(entry.listen.empty())
+		throw std::runtime_error("nothing is served from the infrastructure \"" + given.name +
+		                         "\": its clients are in the same process, for the cases");
+	if(given.process.bindings.empty())
+		throw std::runtime_error("the process \"" + given.process.name + "\" of \"" + given.name +
+		                         "\" answers nobody, and this command runs no process of workers alone yet");
+	if(given.stores.size() != 1) throw std::runtime_error("this build serves an app with one store");
+	Infrastructure made;
+	made.name = given.name;
+	made.store = given.stores.begin()->second;
+	made.listen = entry.listen;
+	made.allowRemote = given.allowRemote;
+	if(!entry.host.empty()) made.entry.url = "https://" + entry.host;
+	made.entry.idle = std::chrono::milliseconds(entry.idleMs);
+	made.drain = std::chrono::milliseconds(entry.drainMs);
+	made.sample = given.telemetry.sample;
+	made.keepMs = given.telemetry.keepMs;
+	if(given.telemetry.to == infrastructure::Telemetered::To::Otlp) {
+		if(mayCollect(given.telemetry.address)) made.collector = given.telemetry.address;
+		else
+			made.notes.push_back("Telemetry is kept here for a day and not sent: a collector is reached over https, or "
+			                     "on this machine, and " +
+			                     given.telemetry.address + " is neither.");
+	}
+	addConnections(given, program, made);
+	made.secret = given.secret;
+	made.everySecret = given.allowRemote;
+	made.openGraphql = !given.allowRemote && !entry.behindProxy && made.entry.url.empty();
+	made.provided = std::make_shared<const infrastructure::Provided>(std::move(given));
+	return made;
+}
+
+} // namespace
+
+Infrastructure infrastructureOf(const ServerApp& app, const std::string& name, const std::string& process) {
+	return served(infrastructure::openInfrastructure(app.folder, name, *app.program, {}, process).provided,
+	              *app.program);
+}
+
+Infrastructure laptop(const std::filesystem::path& folder, const server::Program& program) {
+	const infrastructure::Infrastructure usual(infrastructure::usualInfrastructure("laptop", program), program);
+	return served(infrastructure::provide(usual, program, {.app = folder, .file = {}, .data = {}, .process = ""}),
+	              program);
+}
+
+std::shared_ptr<const server::Connections> connectionsOf(const Infrastructure& infrastructure,
+                                                         const server::Program& program) {
+	server::ConnectionOptions options{.urls = infrastructure.connections,
+	                                  .privateHosts = infrastructure.privateHosts,
+	                                  .anyHost = static_cast<bool>(infrastructure.exchange), // no call leaves then
+	                                  .secret = infrastructure.secret};
+	if(infrastructure.exchange)
+		return std::make_shared<const server::Connections>(std::move(options), infrastructure.exchange);
+
+	const auto answers = std::make_shared<server::Answers>();
+	for(const auto& [name, file] : infrastructure.recorded) {
+		answers->read(file.string());
+		options.privateHosts.insert(hostOf(program, name)); // never reached: its answers are here
+	}
+	for(const auto& [name, why] : infrastructure.refused)
+		options.privateHosts.insert(hostOf(program, name)); // nor these
+	return std::make_shared<const server::Connections>(
+	    std::move(options),
+	    [answers, recorded = infrastructure.recorded, refused = infrastructure.refused,
+		 network = server::networkExchange({.privateHosts = infrastructure.privateHosts, .caFile = "", .proxy = {}})](
+	        const server::OutgoingCall& call) {
+		    if(const auto why = refused.find(call.connection); why != refused.end())
+			    throw server::CallFailed(why->second, false);
+		    return recorded.contains(call.connection) ? answers->answer(call) : network(call);
+	    });
+}
+
+} // namespace affresco::serving

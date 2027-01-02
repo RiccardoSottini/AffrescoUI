@@ -62,7 +62,8 @@ private:
 		for(std::size_t left = message.value("times", std::size_t{1}); left > 0; --left) {
 			asked.method = message["method"].get<std::string>();
 			asked.path = names_.filled(message["path"]).get<std::string>();
-			for(const auto& [name, value] : message.value("headers", json::object()).items()) {
+			const json headers = message.value("headers", json::object());
+			for(const auto& [name, value] : headers.items()) {
 				const json filled = names_.filled(value);
 				asked.headers[name] = filled.is_string() ? filled.get<std::string>() : filled.dump();
 			}

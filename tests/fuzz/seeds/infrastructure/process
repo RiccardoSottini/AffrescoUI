@@ -1,0 +1,1 @@
+(defprocess web "All of it." :runs [web workers jobs] :count {:min 1 :max 4 :per {:connections 100}})

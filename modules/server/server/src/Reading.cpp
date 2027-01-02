@@ -1,8 +1,8 @@
 /// @file
 /// readServer(): from an entry file and what it requires to the document's source (Program.hpp).
 
-#include "Forms.hpp"
-#include "Reading.hpp"
+#include "affresco/server/Forms.hpp"
+#include "affresco/server/Reading.hpp"
 
 #include <affresco/lisp/Program.hpp>
 #include <affresco/notation/Notation.hpp>

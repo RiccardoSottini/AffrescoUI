@@ -15,6 +15,7 @@ CLAUDE.local.md
 .lsp/
 **/.env
 **/.env.*
+**/.secrets.lisp
 **/.nrepl-port
 **/.DS_Store
 

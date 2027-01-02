@@ -3,7 +3,7 @@
 /// @file
 /// What reading a server's files and loading its document share: files' names, `ns` forms and definitions' texts.
 
-#include "Forms.hpp"
+#include <affresco/server/Forms.hpp>
 
 #include <string>
 #include <utility>

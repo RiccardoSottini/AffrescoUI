@@ -100,12 +100,13 @@ TEST_CASE("serving: calls are recorded beside the records, and a file that can't
 	    std::filesystem::temp_directory_path() / ("affresco-serving-" + std::to_string(std::random_device()()));
 	std::filesystem::create_directories(folder);
 	std::ofstream(callsFile(folder / "osteria.sqlite")) << std::string(5000, 'x');
+	const ServerApp app = readApp(std::string(AFFRESCOUI_EXAMPLES) + "/osteria");
 	Options options;
-	options.infrastructure = laptop(folder, "osteria");
+	options.infrastructure = laptop(folder, *app.program);
 	options.infrastructure.listen = "127.0.0.1:0";
 	options.lines = false;
 	{
-		Serving serving(readApp(std::string(AFFRESCOUI_EXAMPLES) + "/osteria"), std::move(options));
+		Serving serving(app, std::move(options));
 		CHECK(serving.port() != 0);
 		CHECK(serving.home().settle(std::chrono::seconds(10)));
 	}
@@ -127,7 +128,7 @@ TEST_CASE("serving: a secret that is missing is named, and one that others may r
 		const Serving serving(app, std::move(options));
 		return serving.port() != 0;
 	};
-	Infrastructure strict = laptop(folder, "osteria");
+	Infrastructure strict = laptop(folder, *app.program);
 	CHECK(start(strict)); // a laptop starts without
 	strict.everySecret = true;
 	CHECK_THROWS_WITH_AS(start(strict), doctest::Contains("paymentsKey"), std::runtime_error);
@@ -136,15 +137,16 @@ TEST_CASE("serving: a secret that is missing is named, and one that others may r
 	std::ofstream(secrets) << "{:paymentsKey \"a value\"}\n";
 #ifndef _WIN32
 	std::filesystem::permissions(secrets, std::filesystem::perms(0644));
-	CHECK_THROWS_WITH_AS(static_cast<void>(laptop(folder, "osteria")), doctest::Contains("others"), std::runtime_error);
+	CHECK_THROWS_WITH_AS(static_cast<void>(laptop(folder, *app.program)), doctest::Contains("others"),
+	                     std::runtime_error);
 	std::filesystem::permissions(secrets, std::filesystem::perms(0600));
 #endif
-	strict = laptop(folder, "osteria");
+	strict = laptop(folder, *app.program);
 	strict.everySecret = true;
 	CHECK(start(strict));
 	std::ofstream(secrets) << "{:paymentsKey \"a value\" ";
 	try {
-		(void)laptop(folder, "osteria");
+		(void)laptop(folder, *app.program);
 		FAIL("a file that can't be read was taken");
 	} catch(const std::runtime_error& error) {
 		CHECK_FALSE(std::string(error.what()).contains("a value"));

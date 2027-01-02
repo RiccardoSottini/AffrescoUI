@@ -1,0 +1,1 @@
+(defrule fast "It answers." :on server :always (<= p99.calls "300ms"))

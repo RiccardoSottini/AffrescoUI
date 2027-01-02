@@ -21,6 +21,9 @@ target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::graphql) # gra
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::conform) # conform.cpp: tests/exchanges
 target_compile_definitions(affrescoui_server_tests PRIVATE AFFRESCOUI_EXCHANGES="${PROJECT_SOURCE_DIR}/tests/exchanges")
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::server_work) # work_*.cpp
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::infrastructure) # infrastructure_*.cpp
+target_include_directories(affrescoui_server_tests PRIVATE
+	$<TARGET_PROPERTY:affrescoui_infrastructure,SOURCE_DIR>/src) # GitIndex.hpp
 # evidence*.cpp: what a review is shown, and the private headers of the ground its walks run on
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::evidence)
 target_include_directories(affrescoui_server_tests PRIVATE $<TARGET_PROPERTY:affrescoui_evidence,SOURCE_DIR>/src)

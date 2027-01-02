@@ -4,7 +4,7 @@
 /// What a Program holds, and the steps that fill it: definitions read from their source, then typed, then checked.
 
 #include "Conditions.hpp"
-#include "Forms.hpp"
+#include "affresco/server/Forms.hpp"
 #include "Words.hpp"
 
 #include "affresco/server/Program.hpp"

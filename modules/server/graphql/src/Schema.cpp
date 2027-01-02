@@ -76,9 +76,10 @@ public:
 		if(!type.is_object()) return;
 		const std::string kind = textOf(type, "type");
 		if(kind == "list") return gather(type.value("of", json()), owner, oneOf(name));
-		if(kind == "object")
-			for(const auto& [inner, member] : type.value("fields", json::object()).items())
-				gather(member, owner + typeName(name), inner);
+		if(kind == "object") {
+			const json fields = type.value("fields", json::object());
+			for(const auto& [inner, member] : fields.items()) gather(member, owner + typeName(name), inner);
+		}
 		if(kind != "enum") return;
 		auto& alike = found_[typeName(name)];
 		const json values = type.value("values", json::array());

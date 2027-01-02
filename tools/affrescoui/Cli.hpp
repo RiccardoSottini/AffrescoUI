@@ -192,6 +192,17 @@ Exit conformCommand(std::span<const std::string_view> args);
 /// @return Success; Problems if the server is wrong, or `--check` found a file that isn't current.
 Exit contractCommand(std::span<const std::string_view> args);
 
+/// `map`: where an app's server runs, as a Mermaid picture (commands/InfrastructureCommands.cpp).
+/// @param args Its arguments.
+/// @return Success once it is printed.
+Exit mapCommand(std::span<const std::string_view> args);
+
+/// `infrastructure plan`: what an infrastructure, or a change of one, would make, change and take away; with `--write`,
+/// the files its provider's tools apply (commands/InfrastructureCommands.cpp). It asks no provider.
+/// @param args Its arguments.
+/// @return Success once it is printed.
+Exit infrastructureCommand(std::span<const std::string_view> args);
+
 /// `check --html`: the parts of a screen, or of an app, that a web page shows simplified or only draws, a line each with
 /// its address. They are what a page costs, not problems of the app.
 /// @param args Its arguments.

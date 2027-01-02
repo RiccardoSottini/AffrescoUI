@@ -6,7 +6,8 @@
 
 (definfrastructure laptop "One process on this machine, for writing it and trying it."
   :secrets (file ".secrets.lisp")
-  :connections {:payments {:url "https://sandbox.payments.example.com"}}
+  :connections {:payments {:url "https://sandbox.payments.example.com"}
+                :printer {:private true}}                ; it is on the room's own network
   :changes live
   :limits {:delete {:after "1d"}})
 

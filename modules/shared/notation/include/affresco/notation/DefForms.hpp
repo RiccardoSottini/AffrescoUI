@@ -25,10 +25,10 @@ class DocumentKinds {
 public:
 	/// None.
 	constexpr DocumentKinds() noexcept = default;
-	/// One. @param kind It.
+	/// One: a kind is a set of one. @param kind It.
+	// NOLINTNEXTLINE(google-explicit-constructor,misc-explicit-constructor,cppcoreguidelines-explicit-constructor)
 	constexpr DocumentKinds(DocumentKind kind) noexcept
-	    : // NOLINT(google-explicit-constructor): one is a set of one
-	      bits_(static_cast<std::uint8_t>(1U << static_cast<unsigned>(kind))) {}
+	    : bits_(static_cast<std::uint8_t>(1U << static_cast<unsigned>(kind))) {}
 	/// Tells whether a kind is among them. @param kind It. @return true if it is.
 	[[nodiscard]] constexpr bool contains(DocumentKind kind) const noexcept { return meets(DocumentKinds(kind)); }
 	/// Tells whether another set shares a kind with this one. @param other It. @return true if it does.
@@ -98,9 +98,10 @@ struct DefForm {
 	std::string_view owner;                         ///< The module that gives it: "lisp".
 	std::string_view sentence;                      ///< What it defines, in one sentence a person can read.
 	DocumentKinds documents = DocumentKind::Screen; ///< The kinds of document it goes in.
-	std::string_view section; ///< The section of the document it builds a member of ("state"); "" for none, or several.
-	std::string_view prefix;  ///< What comes before the name in its address, without the dot ("state"); "" for none.
-	bool dotted = false;      ///< Whether its name may have dots, which group it: `(defcomponent lens.board ...)`.
+	std::string_view
+	    section{}; ///< The section of the document it builds a member of ("state"); "" for none, or several.
+	std::string_view prefix{}; ///< What comes before the name in its address, without the dot ("state"); "" for none.
+	bool dotted = false;       ///< Whether its name may have dots, which group it: `(defcomponent lens.board ...)`.
 	DefAddress address = DefAddress::Name;             ///< How its address is read.
 	DefRuns runs = DefRuns::Nothing;                   ///< What it defines that code runs or reads.
 	DefTakes takes = {};                               ///< What it takes after the name.
@@ -110,7 +111,7 @@ struct DefForm {
 	bool namesDocument = false; ///< A program that holds one is a document of that kind (`defserver`), and its options
 	                            ///< are the document's own top level.
 	DefFeatureName inFeature = DefFeatureName::Dashed; ///< How a feature names one.
-	std::string_view notInFeature;                     ///< Why a feature can't hold one, or "" if it can.
+	std::string_view notInFeature{};                   ///< Why a feature can't hold one, or "" if it can.
 	std::size_t indent = 2;                            ///< How far the lines after its first go in.
 	DefColour colour = DefColour::Variable;            ///< What an editor shows its name as.
 };

@@ -163,7 +163,7 @@ Pull Builder::pullOf(const Definition& definition, const Model& model, const jso
 			        field != model.fields.fields.end() && field->second.type == data::FieldType::Reference)
 				next = &out_.models.at(field->second.to);
 			if(!next) fail("\"" + model.name + "\" has no reference or :has \"" + name + "\" to follow");
-			else pull.through.emplace_back(name, pullOf(definition, *next, inner, depth + 1));
+			else pull.through.push_back({name, pullOf(definition, *next, inner, depth + 1)});
 		}
 	}
 	return pull;

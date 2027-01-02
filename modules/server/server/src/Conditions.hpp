@@ -4,7 +4,7 @@
 /// A rule's condition: read from its source into the small form, worked out in C++ without the interpreter, and turned
 /// into conditions a store understands.
 
-#include "Forms.hpp"
+#include "affresco/server/Forms.hpp"
 
 #include "affresco/server/Definition.hpp"
 

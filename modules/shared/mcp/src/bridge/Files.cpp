@@ -236,7 +236,8 @@ Answer compose(Workbench& bench, const Request& call, bool install) {
 	if((proof.status != 0 && proof.status != 1) || reasons.empty()) return toolFailure(proof, "check");
 	if(!install || proof.status != 0) return {.content = reasons, .failed = proof.status != 0};
 	json message = {{"type", "revision"}};
-	for(const auto& [key, value] : readJson(revision).items())
+	const json given = readJson(revision);
+	for(const auto& [key, value] : given.items())
 		if(key != "author") message[key] = value; // the host names the author: this connection
 	const Answer outcome = describe(bench.ask(std::move(message)));
 	return {.content = reasons + "\n" + outcome.content.get<std::string>(), .failed = outcome.failed};

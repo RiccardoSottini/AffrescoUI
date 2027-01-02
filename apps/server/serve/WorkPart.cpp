@@ -70,16 +70,7 @@ private:
 		options.store = store_.get();
 		options.clock = clock_;
 		options.ids = environment.ids;
-		server::Exchange exchange = infrastructure_.exchange;
-		if(!exchange)
-			exchange =
-			    server::networkExchange({.privateHosts = infrastructure_.privateHosts, .caFile = "", .proxy = {}});
-		options.connections = std::make_shared<const server::Connections>(
-		    server::ConnectionOptions{.urls = infrastructure_.connections,
-			                          .privateHosts = infrastructure_.privateHosts,
-			                          .anyHost = static_cast<bool>(infrastructure_.exchange), // no call leaves then
-			                          .secret = infrastructure_.secret},
-		    std::move(exchange));
+		options.connections = connectionsOf(infrastructure_, *program_);
 		options.source =
 		    infrastructure_.entry.url.empty() ? "http://" + infrastructure_.listen : infrastructure_.entry.url;
 		options.bus = [this](const server::CloudEvent& event) {

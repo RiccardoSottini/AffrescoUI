@@ -3,6 +3,7 @@
 /// printed, kept as files beside the app, or those files checked to be what the program gives now.
 
 #include "Cli.hpp"
+#include "ServerFiles.hpp"
 
 #include <affresco/contract/Contract.hpp>
 #include <affresco/contract/OpenApi.hpp>
@@ -30,36 +31,12 @@ constexpr std::string_view graphqlEnding = ".schema.graphql"; ///< What its Grap
 /// Every ending of a role's files.
 constexpr std::array<std::string_view, 3> endings = {contractEnding, openApiEnding, graphqlEnding};
 
-/// The server of an app. @param given As for server::entryOf(). @return The entry file.
-/// @throws FileProblem If the app says it has none.
-std::filesystem::path entryOf(const std::filesystem::path& given) {
-	try {
-		return server::entryOf(given);
-	} catch(const DocumentError& error) {
-		throw FileProblem(error.what());
-	}
-}
-
-/// The folder an app's contracts are kept in. @param given As for entryOf(). @param server The server's entry file.
+/// The folder an app's contracts are kept in. @param given As for serverOf(). @param server The server's entry file.
 /// @return It: `contract`, in the app's folder.
 std::filesystem::path folderOf(const std::filesystem::path& given, const std::filesystem::path& server) {
 	if(std::filesystem::is_directory(given)) return given / "contract";
 	const bool alone = given == server;
 	return (alone ? given.parent_path().parent_path() : given.parent_path()) / "contract";
-}
-
-/// Reads a server, named by what its files hold. @param entry Its entry file. @return It.
-/// @throws FileProblem With every error found.
-server::Program programOf(const std::filesystem::path& entry) {
-	try {
-		const json source = server::readServer(entry);
-		return server::Program(source, sha256::hex(source["program"].dump()).substr(0, 8));
-	} catch(const server::ProgramError& error) {
-		std::string all;
-		for(const server::Finding& finding : error.findings())
-			if(finding.error) all += (all.empty() ? "" : "\n") + entry.parent_path().string() + "/" + finding.text();
-		throw FileProblem(all);
-	}
 }
 
 /// The files of an app's contracts.
@@ -187,7 +164,7 @@ Exit contractCommand(std::span<const std::string_view> args) {
 	const Arguments arguments(args, valued, flags);
 	const Asked asked = askedBy(arguments);
 	const std::filesystem::path given = arguments.file();
-	const std::filesystem::path entry = entryOf(given);
+	const std::filesystem::path entry = serverOf(given);
 	const server::Program program = programOf(entry);
 	if(asked.role && !program.roles().contains(*asked.role))
 		(void)contract::contractOf(program, *asked.role); // says which there are

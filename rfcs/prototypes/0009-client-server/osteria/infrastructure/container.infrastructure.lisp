@@ -6,6 +6,7 @@
 
 (definfrastructure container "One container and one file, behind a proxy that holds the certificate."
   :secrets (files "/run/secrets")
+  :connections {:printer {:private true}}
   :changes live
   :limits {:delete {:after "7d"}
            :backups {:every "1h" :keep "30d"}})

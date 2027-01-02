@@ -20,11 +20,11 @@ namespace affresco::data {
 
 /// How messages are taken.
 struct Claim {
-	std::vector<std::string> kinds;  ///< The kinds taken: `queue`, `topic`...
-	std::vector<std::string> except; ///< The names not taken, of any kind: queues nobody reads.
-	std::int64_t now = 0;            ///< Those due by this time, in ms since 1970, which nobody holds.
-	std::int64_t until = 0;          ///< The lease: from then on, another may take it.
-	std::string holder; ///< Whose it is: new for each claim, or a message taken twice is told apart by none.
+	std::vector<std::string> kinds{};  ///< The kinds taken: `queue`, `topic`...
+	std::vector<std::string> except{}; ///< The names not taken, of any kind: queues nobody reads.
+	std::int64_t now = 0;              ///< Those due by this time, in ms since 1970, which nobody holds.
+	std::int64_t until = 0;            ///< The lease: from then on, another may take it.
+	std::string holder{}; ///< Whose it is: new for each claim, or a message taken twice is told apart by none.
 };
 
 /// Takes the oldest message that is due. One with an `order` waits for those of its name and order before it, unless

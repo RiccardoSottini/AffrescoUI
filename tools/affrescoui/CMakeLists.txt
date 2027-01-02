@@ -20,7 +20,7 @@ target_sources(affrescoui_cli PRIVATE commands/CheckCommand.cpp commands/FormatC
 	commands/SignCommand.cpp commands/ImportCommand.cpp commands/MigrateCommand.cpp
 	commands/ConvertCommand.cpp commands/StringsCommand.cpp commands/StringsReport.cpp commands/LispCommands.cpp
 	commands/LispBindingCommand.cpp commands/SourceCommand.cpp commands/Shapes.cpp commands/ContractCommand.cpp
-	commands/EvidenceCommand.cpp)
+	commands/ServerFiles.cpp commands/InfrastructureCommands.cpp commands/EvidenceCommand.cpp)
 if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE) # an app as pages for any web server, which is a computer's
 	target_sources(affrescoui_cli PRIVATE commands/SiteCommand.cpp commands/ConformCommand.cpp commands/ServeCommands.cpp)
 	target_link_libraries(affrescoui_cli PRIVATE affrescoui::pages affrescoui::conform affrescoui::net
@@ -48,6 +48,7 @@ target_include_directories(affrescoui_cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}) #
 set_target_properties(affrescoui_cli PROPERTIES OUTPUT_NAME affrescoui CXX_EXTENSIONS OFF
 	RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR})
 target_link_libraries(affrescoui_cli PRIVATE affrescoui::automation affrescoui::html affrescoui::lisp) # and through it, the whole library
+target_link_libraries(affrescoui_cli PRIVATE affrescoui::infrastructure) # where it runs (InfrastructureCommands.cpp)
 # What an app's server offers: its contract, and as a GraphQL schema (ContractCommand.cpp)
 target_link_libraries(affrescoui_cli PRIVATE affrescoui::contract affrescoui::graphql)
 target_link_libraries(affrescoui_cli PRIVATE affrescoui::evidence) # the case for an app's server (EvidenceCommand.cpp)
@@ -88,6 +89,12 @@ if(AFFRESCOUI_BUILD_TESTS)
 	# Osteria's contracts are derived from its server: fails if they are out of date
 	add_test(NAME cli-contract COMMAND affrescoui_cli contract examples/osteria --role guest --check
 		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+	# ... and every infrastructure this build has an adapter for is planned and drawn, with no provider asked
+	foreach(infrastructure laptop memory container aws)
+		add_test(NAME cli-infrastructure-${infrastructure} COMMAND affrescoui_cli infrastructure plan examples/osteria
+			${infrastructure} WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+	endforeach()
+	add_test(NAME cli-map COMMAND affrescoui_cli map examples/osteria aws WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 	# Sinopia's slide sorter into Tempera (examples/tempera/<notation>/sorter): proven with its adapter, playing Tempera's
 	# scenarios; not proven without one, nor with the broken one. In each version of the two apps: <name> for the JSON,
 	# <name>_lisp for the Lisp programs

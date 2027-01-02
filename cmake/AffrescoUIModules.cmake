@@ -88,6 +88,8 @@ affrescoui_declare_module(server evidence NEEDS core server data work notation)
 affrescoui_declare_module(server graphql NEEDS core data http server contract api) # a server program in GraphQL
 affrescoui_declare_module(server signin NEEDS core net data http server) # codes, tokens and sessions
 affrescoui_declare_module(server live NEEDS core telemetry http server signin) # every verb over one WebSocket
+# where a server runs: its document, what it gives here, and a provider's files
+affrescoui_declare_module(server infrastructure NEEDS core net notation lisp data telemetry server)
 
 # The names asked for, the groups spelled out. A group leaves out what an option of its own turned off
 set(AFFRESCOUI_BUILT_MODULES core)
@@ -117,7 +119,7 @@ if(EMSCRIPTEN) # a browser has no threads, which the audio module's events and s
 	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES audio)
 endif()
 if(EMSCRIPTEN OR IOS OR ANDROID) # a browser tab and a phone serve nobody
-	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES pages http documents server contract conform api graphql work signin live)
+	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES pages http documents server contract conform api graphql work evidence signin live infrastructure)
 endif()
 
 # ... and what they need: from the last module to the first, since each is declared after those it needs
@@ -179,7 +181,7 @@ if(NOT AFFRESCOUI_WHOLE_INTERFACE)
 endif()
 # The server program, and today's tests and fuzz targets, use both sides: AFFRESCOUI_BOTH_SIDES
 set(AFFRESCOUI_BOTH_SIDES ${AFFRESCOUI_WHOLE_INTERFACE})
-foreach(name pages http documents server contract conform api graphql work signin live)
+foreach(name pages http documents server contract conform api graphql work evidence signin live infrastructure)
 	if(NOT name IN_LIST AFFRESCOUI_BUILT_MODULES)
 		set(AFFRESCOUI_BOTH_SIDES OFF)
 	endif()

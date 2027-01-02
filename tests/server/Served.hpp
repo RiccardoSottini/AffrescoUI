@@ -110,8 +110,9 @@ inline json usualDishes() {
 struct Evening {
 	/// Opens. @param limits What its listener takes. @param dishes What is on the menu.
 	explicit Evening(http::Limits limits = {}, json dishes = usualDishes()) {
+		const ServerApp app = readApp(std::string(AFFRESCOUI_EXAMPLES) + "/osteria");
 		Options options;
-		options.infrastructure = laptop(folder.path, "osteria");
+		options.infrastructure = laptop(folder.path, *app.program);
 		options.infrastructure.listen = "127.0.0.1:0";
 		options.infrastructure.secret = [](const std::string&) { return std::optional<std::string>("a key"); };
 		options.infrastructure.exchange = [this](const server::OutgoingCall& call) { return elsewhere.answer(call); };
@@ -122,7 +123,6 @@ struct Evening {
 		    {"dishes", std::move(dishes)},
 		    {"staff", json::array({{{"id", "staff_ada"}, {"person", "ada"}, {"name", "Ada"}, {"role", "kitchen"}},
 			                       {{"id", "staff_leo"}, {"person", "leo"}, {"name", "Leo"}, {"role", "owner"}}})}};
-		const ServerApp app = readApp(std::string(AFFRESCOUI_EXAMPLES) + "/osteria");
 		serving = std::make_unique<Serving>(app, std::move(options));
 		code = serving->signIn().give({.way = "code", .id = "table-7", .roles = {"guest"}, .names = {{"table", 7}}});
 		token = serving->signIn().give({.way = "token", .id = "ada"});

@@ -19,6 +19,7 @@ given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp`, `data
 | `Home.hpp` | `Home`: a server on a thread of its own. Jobs wait in a queue with a bound; what they say leaves on a second thread, so a slow client holds nobody |
 | `Watched.hpp` | `Watched`: the `Observer` that turns calls into telemetry: a trace, measurements by definition, log lines (section 14) |
 | `Records.hpp` | `Records`: what a server asks of a store. `openRecords` makes one of a `data::Store` |
+| `Forms.hpp`, `Reading.hpp` | A definition's source split into its parts with their places, and a file into its definitions: for another kind of document that is read as a server's is |
 | `Cases.hpp` | `readCases` and `play`: the cases of a server's rules (`access.cases.lisp`), each on a store in memory; `give`, a case's records |
 | `Schedule.hpp` | `scheduleOf` a job, `dueBefore` and `dueAfter`: when it is due, summer time included; `durationOf` |
 | `Zones.hpp` | The time zones, read from the machine's files |

@@ -43,10 +43,10 @@ struct ServerApp {
 
 /// What is running, for a part to join. Everything in it outlives the part.
 struct Running {
-	const Infrastructure& infrastructure;   ///< Where it runs.
+	const Infrastructure& infrastructure;           ///< Where it runs.
 	std::shared_ptr<const server::Program> program; ///< The program it begins with.
-	server::Home& home;                     ///< The server's thread: calls go here.
-	data::Store& store;                     ///< The records: only from a job of the home.
+	server::Home& home;                             ///< The server's thread: calls go here.
+	data::Store& store;                             ///< The records: only from a job of the home.
 	server::Watched& watched;               ///< Who hears of messages left: before the first call only, or from a job.
 	std::shared_ptr<signin::SignIn> signIn; ///< Who is who.
 	telemetry::Telemetry& telemetry;        ///< Where to say things.

@@ -8,6 +8,8 @@
 
 #include <affresco/data/Unit.hpp>
 #include <affresco/evidence/Recorder.hpp>
+#include <affresco/net/PrivateAddress.hpp>
+#include <affresco/net/Url.hpp>
 #include <affresco/notation/Notation.hpp>
 #include <affresco/server/Exchanges.hpp>
 #include <affresco/telemetry/Trace.hpp>
@@ -104,36 +106,55 @@ int answered(const std::function<int()>& body) {
 }
 
 /// Where an app's server runs. @param line The command line. @param app The app. @return It.
-Infrastructure infrastructureOf(const Line& line, const ServerApp& app) {
+Infrastructure whereFor(const Line& line, const ServerApp& app) {
 	const std::string name = line.value("--infrastructure");
-	if(!name.empty() && name != "laptop")
-		throw std::runtime_error(R"(only the infrastructure "laptop" runs here yet, not ")" + name + "\"");
-	Infrastructure made = laptop(app.folder, app.id);
+	Infrastructure made = infrastructureOf(app, name.empty() ? "laptop" : name, line.value("--process"));
 	if(line.has("--data")) made.store = line.value("--data");
 	if(line.has("--listen")) made.listen = line.value("--listen");
-	made.allowRemote = line.has("--allow-remote");
-	made.entry.url = line.value("--url");
+	if(line.has("--allow-remote")) made.allowRemote = true;
+	if(const std::string url = line.value("--url"); !url.empty()) made.entry.url = url;
+	if(made.provided->entry.behindProxy && made.entry.url.empty())
+		made.notes.emplace_back(
+		    "The entry is behind a proxy and nothing says the address people open: only this machine's "
+		    "own addresses are answered. Say it with --url, or with the entry's :host.");
 	made.recordCalls = !line.has("--no-record");
-	made.openGraphql = !made.allowRemote && made.entry.url.empty(); // strangers may reach it: registered ones only
+	made.openGraphql = made.openGraphql && !made.allowRemote && made.entry.url.empty(); // else registered ones only
 	for(const std::string& one : line.all("--connection")) {
 		const std::size_t equals = one.find('=');
 		const std::string connection = one.substr(0, equals);
 		if(equals == std::string::npos || !app.program->find("defconnection", connection))
 			throw WrongLine("--connection takes NAME=URL, the name of a connection of the app");
 		made.connections[connection] = one.substr(equals + 1);
+		made.refused.erase(connection);
+		made.recorded.erase(connection);
 	}
-	for(std::string& host : line.all("--private-host")) made.privateHosts.insert(std::move(host));
+	for(std::string& host : line.all("--private-host")) {
+		if(net::isPrivateHost(host)) // a public one is outside this machine still
+			std::erase_if(made.refused, [&](const auto& one) {
+				const server::Definition* connection = app.program->find("defconnection", one.first);
+				return net::parseUrl(connection->options.value("url", "")).value_or(net::Url{}).host == host;
+			});
+		made.privateHosts.insert(std::move(host));
+	}
 	return made;
 }
 
-/// Says which other systems a server will really call: an infrastructure's document, which may lead them to a sandbox,
-/// isn't read yet. @param app The app. @param infrastructure Where it runs.
+/// Says which other systems a server will really call, and which it won't. @param app The app.
+/// @param infrastructure Where it runs.
 void sayWhomItCalls(const ServerApp& app, const Infrastructure& infrastructure) {
 	if(infrastructure.exchange) return;
 	for(const server::Definition* connection : app.program->all("defconnection")) {
-		if(infrastructure.connections.contains(connection->name)) continue;
-		std::cerr << "note: " << connection->name << " is really called, at " << connection->options.value("url", "")
-		          << ": --connection " << connection->name << "=URL leads it to a sandbox, --answers FILE to a file\n";
+		const std::string& name = connection->name;
+		if(infrastructure.recorded.contains(name)) continue;
+		if(const auto why = infrastructure.refused.find(name); why != infrastructure.refused.end()) {
+			std::cerr << "note: " << why->second << " Until then a call to it fails.\n";
+			continue;
+		}
+		const auto elsewhere = infrastructure.connections.find(name);
+		std::cerr << "note: " << name << " is really called, at "
+		          << (elsewhere == infrastructure.connections.end() ? connection->options.value("url", "")
+		                                                            : elsewhere->second)
+		          << '\n';
 	}
 }
 
@@ -259,10 +280,9 @@ std::vector<std::string> tracesOf(data::Store& store, const std::string& record)
 } // namespace
 
 std::string_view usage() noexcept {
-	return "  serve <app> [--infrastructure laptop] [--data FILE] [--listen ADDRESS:PORT] [--allow-remote] [--url "
-	       "URL]\n"
-	       "              [--given FILE] [--answers FILE]... [--connection NAME=URL]... [--private-host HOST]...\n"
-	       "              [--no-record]\n"
+	return "  serve <app> [--infrastructure NAME [--process NAME]] [--data FILE] [--listen ADDRESS:PORT]\n"
+	       "              [--allow-remote] [--url URL] [--given FILE] [--answers FILE]... [--connection NAME=URL]...\n"
+	       "              [--private-host HOST]... [--no-record]\n"
 	       "  grant <app> --code ID | --token ID [--name NAME=VALUE]... [--role ROLE]... [--hours N] [--note TEXT]\n"
 	       "  grant <app> --list | --take-back PLACE\n"
 	       "  trace <app> <record or trace>\n";
@@ -271,13 +291,13 @@ std::string_view usage() noexcept {
 int serveCommand(std::span<const std::string_view> args) {
 	return answered([&] {
 		const Line line(args,
-		                {"--infrastructure", "--data", "--listen", "--url", "--given", "--answers", "--connection",
-		                 "--private-host"},
+		                {"--infrastructure", "--process", "--data", "--listen", "--url", "--given", "--answers",
+		                 "--connection", "--private-host"},
 		                {"--allow-remote", "--no-record"});
 		const ServerApp app = readApp(line.plain(0, "which app"));
 		line.atMost(1);
 		Options options;
-		options.infrastructure = infrastructureOf(line, app);
+		options.infrastructure = whereFor(line, app);
 		if(line.has("--answers")) options.infrastructure.exchange = answersIn(line.all("--answers"));
 		sayWhomItCalls(app, options.infrastructure);
 		sayWhatIsKept(options.infrastructure);
@@ -294,13 +314,13 @@ int serveCommand(std::span<const std::string_view> args) {
 
 int grantCommand(std::span<const std::string_view> args) {
 	return answered([&] {
-		const Line line(
-		    args,
-		    {"--code", "--token", "--name", "--role", "--hours", "--note", "--take-back", "--data", "--infrastructure"},
-		    {"--list"});
+		const Line line(args,
+		                {"--code", "--token", "--name", "--role", "--hours", "--note", "--take-back", "--data",
+		                 "--infrastructure", "--process"},
+		                {"--list"});
 		const ServerApp app = readApp(line.plain(0, "which app"));
 		line.atMost(1);
-		const Infrastructure where = infrastructureOf(line, app);
+		const Infrastructure where = whereFor(line, app);
 		const std::shared_ptr<signin::Vault> vault = signin::openVault(where.store);
 		if(line.has("--list")) return list(*vault), 0;
 		if(line.has("--take-back")) {
@@ -316,11 +336,11 @@ int grantCommand(std::span<const std::string_view> args) {
 
 int traceCommand(std::span<const std::string_view> args) {
 	return answered([&] {
-		const Line line(args, {"--data", "--infrastructure"}, {});
+		const Line line(args, {"--data", "--infrastructure", "--process"}, {});
 		const ServerApp app = readApp(line.plain(0, "which app"));
 		const std::string& asked = line.plain(1, "which record or trace");
 		line.atMost(2);
-		const Infrastructure where = infrastructureOf(line, app);
+		const Infrastructure where = whereFor(line, app);
 		if(!std::filesystem::exists(where.store))
 			throw std::runtime_error("nothing was served from " + where.store.string());
 		std::vector<std::string> traces{asked};

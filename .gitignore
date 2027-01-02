@@ -20,6 +20,9 @@ compile_commands.json
 # Screenshots produced by AFFRESCOUI_SCREENSHOT
 *.ppm
 
+# The secrets of a server on one's own machine (infrastructure/laptop.infrastructure.lisp)
+.secrets.lisp
+
 # The port of a host's editor server (--nrepl), written in the app's folder while it runs
 .nrepl-port
 

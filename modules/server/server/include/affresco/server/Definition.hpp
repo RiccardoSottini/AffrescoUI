@@ -112,10 +112,17 @@ struct Model : Definition {
 	data::Model fields;                       ///< Its fields and version, as the store reads them.
 };
 
+struct PullBeyond;
+
 /// What to take of a record, and of those it leads to: `[state total {:lines [count {:dish [name]}]}]`.
 struct Pull {
-	std::vector<std::string> fields;                   ///< Fields of the record itself.
-	std::vector<std::pair<std::string, Pull>> through; ///< References and relations, and what to take beyond each.
+	std::vector<std::string> fields; ///< Fields of the record itself.
+	std::vector<PullBeyond> through; ///< References and relations, and what to take beyond each.
+};
+/// What to take beyond a reference or a relation. A type of its own: a pair would have to know Pull whole.
+struct PullBeyond {
+	std::string name; ///< The reference or the relation: `lines`.
+	Pull pull;        ///< What to take there.
 };
 
 /// A named, typed read.

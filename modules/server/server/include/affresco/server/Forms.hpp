@@ -3,7 +3,7 @@
 /// @file
 /// A definition's source split into its parts, each with its exact text and place, and data read from them.
 
-#include "affresco/server/Program.hpp"
+#include <affresco/server/Program.hpp>
 
 #include <cstddef>
 #include <functional>

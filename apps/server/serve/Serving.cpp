@@ -3,6 +3,7 @@
 
 #include "Serving.hpp"
 
+#include "Collector.hpp"
 #include "TelemetryFile.hpp"
 
 #include <affresco/core/Sha256.hpp>
@@ -51,46 +52,12 @@ http::ServerOptions listenerOf(const Infrastructure& infrastructure, const Optio
 	return made;
 }
 
-/// Reads the secrets of a laptop. @param file It, which may not be there. @return Their values by name.
-json secretsIn(const std::filesystem::path& file) {
-	std::error_code error;
-	const std::filesystem::file_status status = std::filesystem::status(file, error);
-	if(!std::filesystem::exists(status)) return json::object();
-#ifndef _WIN32
-	constexpr auto others = std::filesystem::perms::group_all | std::filesystem::perms::others_all;
-	if((status.permissions() & others) != std::filesystem::perms::none)
-		throw std::runtime_error(file.string() + " may be read by others: chmod 600 makes it yours only");
-#endif
-	json read;
-	try {
-		read = notation::readDocument(textOf(file), file);
-	} catch(const std::exception&) { // what is wrong may quote a value
-		throw std::runtime_error(file.string() + " can't be read: it is a map of names to texts");
-	}
-	const bool texts =
-	    read.is_object() && std::ranges::all_of(read, [](const json& value) { return value.is_string(); });
-	if(!texts) throw std::runtime_error(file.string() + ": it is a map of names to texts");
-	return read;
-}
-
 } // namespace
 
 std::filesystem::path callsFile(const std::filesystem::path& store) {
 	if(store.empty()) return {};
 	std::filesystem::path file = store;
 	return file.replace_extension(".calls.sqlite");
-}
-
-Infrastructure laptop(const std::filesystem::path& app, const std::string& id) {
-	Infrastructure made;
-	made.store = app / (id + ".sqlite");
-	made.everySecret = false;
-	made.openGraphql = true;
-	made.secret = [secrets = secretsIn(app / ".secrets.lisp")](const std::string& name) -> std::optional<std::string> {
-		const auto found = secrets.find(name);
-		return found == secrets.end() ? std::nullopt : std::optional(found->get<std::string>());
-	};
-	return made;
 }
 
 ServerApp readApp(const std::filesystem::path& given) {
@@ -118,6 +85,10 @@ Serving::Serving(const ServerApp& app, Options options, std::vector<std::unique_
 	telemetry_.add(std::make_shared<telemetry::TableSink>(
 	    openTelemetry(infrastructure_.store),
 	    telemetry::TableSink::Bounds{.keepNanos = infrastructure_.keepMs * 1'000'000}));
+	if(!infrastructure_.collector.empty())
+		telemetry_.add(openCollector(infrastructure_.collector, app.program->server().name));
+	for(const std::string& note : infrastructure_.notes)
+		telemetry_.say(telemetry::Level::warn, note, {}, app.program->commit());
 	lookForSecrets(*app.program);
 	if(!options.clock) options.clock = server::realEnvironment().clock;
 	watched_ = std::make_shared<server::Watched>(telemetry_);

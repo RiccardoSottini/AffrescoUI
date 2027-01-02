@@ -80,8 +80,8 @@ constexpr std::array<Command, 5> siteCommands() {
 		 "--network lets its connections reach an address while they are made",
 		 writeSite},
 	    {"serve",
-		 "<app> [--infrastructure laptop] [--data FILE] [--listen ADDRESS:PORT] [--allow-remote] [--url URL] "
-		 "[--given FILE] [--answers FILE]... [--connection NAME=URL]... [--private-host HOST]... "
+		 "<app> [--infrastructure NAME [--process NAME]] [--data FILE] [--listen ADDRESS:PORT] [--allow-remote] "
+		 "[--url URL] [--given FILE] [--answers FILE]... [--connection NAME=URL]... [--private-host HOST]... "
 		 "[--no-record]",
 		 "Run an app's server on this machine until it is told to stop: its records in one file beside the app, at "
 		 "127.0.0.1:7420; --given: the records a new store begins with; --answers: what other systems answer, so "
@@ -110,7 +110,7 @@ constexpr std::array<Command, 0> siteCommands() { return {}; }
 
 /// The commands of an app's server.
 /// @return Them, in the order help lists them.
-constexpr std::array<Command, 1> serverCommands() {
+constexpr std::array<Command, 3> serverCommands() {
 	return {{
 	    {"contract",
 		 "<app> --role ROLE [--openapi [--minified] | --graphql] | <app> [--role ROLE] --write [--openapi] [--graphql] "
@@ -119,6 +119,13 @@ constexpr std::array<Command, 1> serverCommands() {
 		 "other tools; --write keeps every role's in the app's contract folder, and --check says if those are out of "
 		 "date",
 		 contractCommand},
+	    {"map", "<app> <infrastructure>",
+		 "Draw where an app's server runs, as a Mermaid diagram: its processes, its resources and who reaches which",
+		 mapCommand},
+	    {"infrastructure", "plan <app> <infrastructure> [--before APP|FILE] [--write FOLDER] [--json]",
+		 "Say what an infrastructure would make, or a change of it since --before, the rights it gives and the "
+		 "promises it keeps; --write writes the files its provider's own tools apply. It asks no provider",
+		 infrastructureCommand},
 	}};
 }
 

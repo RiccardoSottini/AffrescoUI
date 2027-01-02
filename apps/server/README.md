@@ -77,7 +77,9 @@ cmake --build build --target affrescoui_serve            # or the tool, affresco
 ```
 
 An app whose `app.lisp` names a `:server` is served by one process that keeps everything in one SQLite file beside the app
-(`<id>.sqlite`): its records, who may enter, and a day of telemetry. `--data` names another file.
+(its infrastructure's, or `<server>.sqlite`): its records, who may enter, and a day of telemetry. `--data` names another file.
+`--infrastructure` names one of the infrastructures the app has ([`modules/server/infrastructure`](../../modules/server/infrastructure/README.md)):
+`laptop` unless it says so.
 
 | Path | |
 |---|---|
@@ -91,7 +93,8 @@ An app whose `app.lisp` names a `:server` is served by one process that keeps ev
 - **To begin with:** `--given` is a map of models to lists of records, `{:dishes [{:id "dish_1" :name "Carbonara"}]}`, put in a
   store that has none of them.
 - **Secrets** (`defsecret`) are in `.secrets.lisp` beside the app, a map of names to texts that only its owner may read. A
-  missing one is said by its name as it starts.
+  missing one is said by its name as it starts, and a server that other machines reach doesn't start without it.
+- **Telemetry** goes to the infrastructure's collector as well, when it is reached over https or is on this machine.
 - **Stopping** (SIGTERM, SIGINT): it is no longer ready, its clients are told to connect elsewhere, the runs under way end, and
   what is known of them is written.
 - **Calls are recorded,** so that a change can be tried on them: `affrescoui evidence <changed app> --before <app> --runs osteria.calls.sqlite`
@@ -101,13 +104,30 @@ An app whose `app.lisp` names a `:server` is served by one process that keeps ev
   `--no-record` turns it off. Watches, the bodies of the program's own routes and the work beside them aren't recorded.
 - **Work:** queues, workflows and the clock's jobs run beside those who ask, on a thread and a store connection of their own
   ([`modules/server/work`](../../modules/server/work/README.md)). What they write reaches whoever watches it.
-- **Other systems are really called,** each at its connection's `:url`, and the server says so as it starts:
-  `--connection payments=https://sandbox.example` leads one elsewhere. A private address, such as a printer in the room, is
-  refused unless `--private-host printer.local` allows it; work that fails is tried again and then set aside. `--answers` (repeatable) reads
-  what they would answer from a file like `examples/osteria/infrastructure/cases/printer.answers.lisp`, and then no
-  call leaves the process.
-- **Not there yet:** a binding of `:serve` other than `live`, `http` and `graphql` is said as it starts, only the infrastructure `laptop`
-  runs, with its defaults (its document isn't read: a sandbox it names is given with `--connection`), and a program isn't changed while it is served.
+- **Other systems are called only where the infrastructure says so.** On a laptop, a `defconnection` outside this
+  machine is refused until the document provides it, and the server says which as it starts, with the line to add:
+  `:connections {:payments {:url "https://sandbox.example"}}` leads it to a sandbox (or, with its own address, to the real
+  one, on purpose), and `{:printer {:private true}}` allows one on this machine's own network. An infrastructure that
+  other machines reach calls each at its own `:url` unless told otherwise. A call that is refused isn't tried again: the
+  work is set aside, with why.
+- **For a try:** `--connection payments=https://sandbox.example` and `--private-host printer.local` say the same on the
+  command line, and `--answers` (repeatable) reads what every system would answer from a file like
+  `examples/osteria/infrastructure/cases/printer.answers.lisp`: then no call leaves the process.
+- **Not there yet:** a binding of `:serve` other than `live`, `http` and `graphql` is said as it starts, an infrastructure with a
+  database, a queue or files this build can't use is refused by name, and a program isn't changed while it is served.
+
+**In a container.** [`serve/Dockerfile`](serve/Dockerfile) makes the image, with no graphics in it. The file that runs it is written from the
+app's infrastructure:
+
+```sh
+docker build -f apps/server/serve/Dockerfile -t affrescoui-serve .
+affrescoui infrastructure plan examples/osteria container --write out      # out/compose.yaml
+mkdir out/secrets && printf %s "$KEY" > out/secrets/paymentsKey            # one file for each secret
+APP_FOLDER="$PWD/examples/osteria" APP_URL=https://osteria.example.com docker compose -f out/compose.yaml up -d
+```
+
+The container's user is 10001: on Linux the secrets' files have to be readable by it. The port is published on the machine's
+loopback, for the proxy that holds the certificate ([`deploy`](deploy/README.md)).
 
 The code is in [`serve`](serve): `Serving` joins the parts, and a `Part` is what a binding or a worker implements to join
 them. `tests/server/serve_osteria.py` does most of the above, `tests/server/evidence_osteria.py` tries a change on recorded calls, and `tests/server/conform_osteria.py` plays the standard's

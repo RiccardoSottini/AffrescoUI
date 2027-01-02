@@ -86,13 +86,13 @@ class Serving:
         self.process = subprocess.Popen([program, "serve", str(app), "--listen", "127.0.0.1:0", *more],
                                         stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.port = 0
-        said = []
+        self.said = ""
         for line in self.process.stderr:
-            said.append(line)
+            self.said += line
             if found := re.search(r" at http://[^:]+:(\d+)", line):
                 self.port = int(found[1])
                 return
-        raise AssertionError("it didn't start: " + "".join(said))
+        raise AssertionError("it didn't start: " + self.said)
 
     def get(self, path: str) -> tuple[int, str]:
         """Asks for a page."""
@@ -178,6 +178,32 @@ def order(program: str, app: Path, folder: Path) -> None:
     assert "placeOrder" in said, said
 
 
+def whom(program: str, app: Path, *more: str) -> str:
+    """What the server says, as it starts, of the systems it calls."""
+    serving = Serving(program, app, *more)
+    try:
+        serving.stop()
+    finally:
+        serving.process.kill()
+    return serving.said
+
+
+def stays(program: str, app: Path) -> None:
+    """The payment provider is its sandbox, as the laptop says; and a laptop that says nothing calls nobody outside."""
+    said = whom(program, app)
+    assert "payments is really called, at https://sandbox.payments.example.com" in said, said
+    laptop = app / "infrastructure" / "laptop.infrastructure.lisp"
+    text = laptop.read_text(encoding="utf-8")
+    silent = text.replace('{:payments {:url "https://sandbox.payments.example.com"}', "{")
+    assert silent != text, "the example's sandbox is written differently now"
+    laptop.write_text(silent, encoding="utf-8")
+    said = whom(program, app)
+    assert "payments (payments.example.com) is outside this machine" in said and "really called, at https://pay" not in said, said
+    assert "Add to laptop.infrastructure.lisp: :connections {:payments {:url" in said, said
+    said = whom(program, app, "--connection", "payments=https://127.0.0.1:1")
+    assert "payments is really called, at https://127.0.0.1:1" in said, said
+
+
 def main() -> int:
     """Serves a copy of the example, in a folder of its own."""
     if len(sys.argv) != 2:
@@ -197,7 +223,8 @@ def main() -> int:
         secrets.touch(mode=0o600)
         secrets.write_text('{:paymentsKey "a key"}\n', encoding="utf-8")
         order(program, app, folder)
-    print("an order was placed, paid, kept and traced")
+        stays(program, app)
+    print("an order was placed, paid, kept and traced; and nobody outside was called unasked")
     return 0
 
 
