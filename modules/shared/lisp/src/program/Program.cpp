@@ -457,8 +457,23 @@ void Program::definePure(const std::string& name, Primitive primitive) {
 	primitives_.emplace_back(name, std::move(primitive));
 }
 
+DocumentKind Program::document() const {
+	if(document_) return *document_;
+	const std::vector<const DefForm*> all = defForms();
+	if(std::ranges::none_of(all, &DefForm::namesDocument)) return DocumentKind::Screen; // nothing to look for
+	for(const Entry& entry : entries_) {
+		const std::string head = entry.kind.empty() ? headOf(entry.text) : entry.kind;
+		for(const DefForm* form : all)
+			if(form->namesDocument && form->name == head)
+				for(const DocumentKind kind : {DocumentKind::Server, DocumentKind::Infrastructure})
+					if(form->documents.contains(kind)) return kind;
+	}
+	return DocumentKind::Screen;
+}
+
 void Program::load(Interpreter& interpreter, bool everything) const {
 	Machine& machine = interpreter.machine();
+	machine.document = document();
 	static_cast<void>(leavingAsLispError(machine, [&] {
 		std::vector<std::pair<Value, const Entry*>> forms;
 		forms.reserve(entries_.size());
@@ -505,7 +520,7 @@ json Program::build(const Limits& limits) {
 			if(kept.back().named) named_[definition->name] = *kept.back().named;
 		}
 		keepTestsAndUndefined(machine);
-		json tree = treeOf(parts, defaulted_);
+		json tree = treeOf(parts, defaulted_, machine.document);
 		for(const auto& definition : machine.definitions()) // a key's starting value, as defvar's: a document's wins
 			if(definition->kind == "defstate") defaulted_.emplace("state", definition->name.substr(6));
 		keepNodePlaces(notes);

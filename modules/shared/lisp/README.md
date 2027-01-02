@@ -37,6 +37,7 @@ checked by author (`modules/ui/format/src/programs/`; SECURITY.md, "The Lisp lan
 | `Value.hpp` | `Value`, `Kind`, `Place`: JSON's values plus symbols, keywords, lists and functions |
 | `Interpreter.hpp` | `Interpreter` (`addAppVariable`, `eval`, `evaluate`, `expandsToDefinition`, `extensions`, `definitionNames`, `wrapGlobal`, `makeFunction`, `Sealed`, `addAuthorsThatRan`, `authorsOf`, `call`, `global`, `describe`, `definePrimitive`, `setGate`, `setPure`, `authorsOnStack`, `authorsThatRan`, `leastAuthority`, `authorOf`, `definitionNameOf`, `parametersOf`, `isProgramFunction`, `workOutDefinitions`, `viewJson`, `toTree`, `print`, `budget`, `setBudget`, `Transient`), `Limits`, `Budget`, `Primitive`, `Gate`, `CallContext`, `Refusal`, `LispError`, `DefinitionInfo` |
 | `Program.hpp` | `Program` (`addFile`, `addEntry`, `addEntryUnread`, `entries`, `definePure`, `load`, `build`, `rebuild`, `redefine`, `record`, `extensions`, `undefinedNames`, `truthTests`, `namesUsed`, `namedCalls`, `recordOrigins`, `nodePlaces`), `NamedCalls`, `CallsByName`, `NodePlace`, `Entry`, `splitEntries`, `isProgram`, `needsRunning`, `buildText`, `UndefinedName`; forms in a text a person has in hand: `formBefore`, `formAround`, `formsOf`, `FormAt` |
+| `DefForms.hpp` | The one table of def-forms (below): `DefForm`, `defForm`, `defForms`, `registerDefForms`, `DocumentKind`, `documentName`, `documentFormat`, `documentVersion`, `onlyBuilds`, `definesFunction` |
 | `Document.hpp` | A document holding a program: `readDocument` and `jsonText` (what a loader goes through), `sourceDocument`, `programOf`, `builtProgram`, `effectiveProgram` (`featureFiles`, `featureOfFile`), `programBuilds`, `keepFeatureBuilds`, `changedPlaces`, `nodeOrigins` (`NodeOrigin`), `buildDocument`, `checkProgramShape`, `replaceKeyword`, `keywordValueText`, and their limits; `findKeyword` and `withKeyword`, a keyword's value in any text of Lisp, read and replaced by tokens |
 
 ## Values
@@ -115,6 +116,20 @@ member is addressed as `state.view`, `computed.card`, `styles.chip`, `components
 | `(defpart name "doc"? :section value ...)` | Nothing callable | Each section's members; a list joins, a value is given once |
 | `(defdefaults name "doc"? :section {...} ...)` | Nothing callable | Members no other definition gives, which a document's own value replaces |
 | `(add-hook hook "doc"? function)`, `(remove-hook hook "doc"? function)`, `(advice target "doc"? :before/:after/:around function)` | Nothing the language runs: a host does | Nothing: recorded in `Program::extensions()`. The build refuses one whose function the program doesn't define |
+
+**One table holds them** (`DefForms.hpp`): for each word, the kinds of document it goes in (a screen, a server, an
+infrastructure), the section it builds a member of, how its address is read, what it takes after the name, how a feature names
+one, and a sentence. The compiler, the definitions, the edits of source, features, the rules and the notation read it, and
+nothing else lists the words. The language's own are in `modules/shared/notation/include/affresco/notation/words/Definitions.hpp`, as the
+notation's reader needs them too.
+
+A module that adds words keeps them in a constant table of its own and calls `registerDefForms()` as the program starts. Such a
+form is built from what the table says it takes: its options, its docstring as `description`, its function, its value. Two
+modules may give one word to different kinds of document, and never to the same kind.
+
+A program is a screen, unless a definition in it names another kind of document (`DefForm::namesDocument`) or its reader says so
+(`Program::setDocument()`). A word used in the wrong kind is an error at its line: `"defscreen" goes in a screen, and this program
+is a server`.
 
 ### The library
 
@@ -372,6 +387,7 @@ src/
     CompilerLoweringCalls.cpp  the calls in it: sets, members, the language's functions, the program's
     CompilerLoweringParts.hpp  what the two share
   machine/                     values, the heap, the machine and its definitions
+    DefForms.cpp               the def-forms another module registers, defined from what the table says
     Objects.hpp                what values point at, the heap, the instructions, compiled code
     Value.cpp                  values and the heap
     Machine.hpp, .cpp          the stack, the instructions, the choke point

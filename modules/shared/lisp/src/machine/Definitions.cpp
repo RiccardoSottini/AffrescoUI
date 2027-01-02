@@ -6,11 +6,11 @@
 #include "machine/DefinitionsParts.hpp"
 #include "machine/Machine.hpp"
 
+#include <affresco/lisp/DefForms.hpp>
 #include <affresco/lisp/Program.hpp>
 #include <affresco/notation/Lexer.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <deque>
 #include <functional>
@@ -25,15 +25,6 @@
 namespace affresco::lisp {
 
 namespace {
-
-/// The forms that define one member of a section of the document, and that section.
-constexpr std::array<std::pair<std::string_view, std::string_view>, 7> sectionForms{{{"defstate", "state"},
-                                                                                     {"defcomputed", "computed"},
-                                                                                     {"defstyle", "styles"},
-                                                                                     {"defcomponent", "components"},
-                                                                                     {"defmenu", "menus"},
-                                                                                     {"deftokens", "tokens"},
-                                                                                     {"defform", "forms"}}};
 
 /// Adds a cell.
 /// @param cells Where cells live.
@@ -74,42 +65,6 @@ Value placedAtCall(Machine& machine, const Value& form, Place place, int depth) 
 	for(std::size_t at = 0; at < form.count(); ++at)
 		items.push_back(placedAtCall(machine, form.at(at), place, depth + 1));
 	return machine.heap.sequence(form.kind(), std::move(items), place);
-}
-
-} // namespace
-
-std::string_view sectionOfForm(std::string_view head) noexcept {
-	// NOLINTNEXTLINE(readability-qualified-auto): std::array's iterator is a pointer only in some standard libraries
-	const auto found = std::ranges::find(sectionForms, head, &std::pair<std::string_view, std::string_view>::first);
-	return found == sectionForms.end() ? std::string_view() : found->second;
-}
-
-namespace {
-
-/// The definition forms, besides the sections' (sectionForms), and how many items they need at least.
-constexpr std::array<std::pair<std::string_view, std::size_t>, 14> definitionForms{{{"def", 3},
-                                                                                    {"defscreen", 3},
-                                                                                    {"defkey", 3},
-                                                                                    {"defcustom", 3},
-                                                                                    {"defn", 3},
-                                                                                    {"defmacro", 3},
-                                                                                    {"defcommand", 3},
-                                                                                    {"defview", 3},
-                                                                                    {"defpart", 3},
-                                                                                    {"defdefaults", 3},
-                                                                                    {"add-hook", 3},
-                                                                                    {"remove-hook", 3},
-                                                                                    {"advice", 3},
-                                                                                    {"defhook", 2}}};
-
-/// The definition forms that hold code or data of their own, and how many items they need at least.
-/// @param head A form's head.
-/// @return The least items, or 0 if it is no such form.
-std::size_t leastItems(std::string_view head) noexcept {
-	if(!sectionOfForm(head).empty()) return 3;
-	// NOLINTNEXTLINE(readability-qualified-auto): std::array's iterator is a pointer only in some standard libraries
-	const auto found = std::ranges::find(definitionForms, head, &std::pair<std::string_view, std::size_t>::first);
-	return found == definitionForms.end() ? 0 : found->second;
 }
 
 } // namespace
@@ -203,14 +158,39 @@ std::string extensionName(const Value& form, const std::string& head) {
 	return name;
 }
 
+/// The kinds of document a word goes in, as an error names them.
+/// @param word The word, a def-form.
+/// @return "a server", "a screen or a server".
+std::string documentsOf(std::string_view word) {
+	std::string text;
+	for(const DocumentKind kind : {DocumentKind::Screen, DocumentKind::Server, DocumentKind::Infrastructure})
+		if(defForm(word, kind)) text.append(text.empty() ? "" : " or ").append(documentName(kind));
+	return text;
+}
+
+/// The def-form a definition is written with, in the kind of document its program is.
+/// @param machine The machine.
+/// @param form The definition.
+/// @param head Its head, a def-form of some kind of document.
+/// @param name What it defines.
+/// @return It.
+/// @throws LispError If the word goes in other kinds of document only.
+const DefForm& defFormOf(const Machine& machine, const Value& form, std::string_view head, const std::string& name) {
+	if(const DefForm* known = defForm(head, machine.document)) return *known;
+	failDefinition(form, name,
+	               "\"" + std::string(head) + "\" goes in " + documentsOf(head) + ", and this program is " +
+	                   std::string(documentName(machine.document)));
+}
+
 /// Refuses a definition form that misses items, or whose name no definition may have.
 /// @param machine The machine.
 /// @param form The form.
-/// @param head Its head.
+/// @param known Its def-form.
 /// @param name What it defines.
-void checkDefinable(const Machine& machine, const Value& form, const std::string& head, const std::string& name) {
-	if(form.count() < leastItems(head)) failDefinition(form, name, head + " is missing what it defines");
-	if(head == "defkey" || isExtensionWord(head)) return;
+void checkDefinable(const Machine& machine, const Value& form, const DefForm& known, const std::string& name) {
+	if(form.count() < known.leastItems)
+		failDefinition(form, name, std::string(known.name) + " is missing what it defines");
+	if(known.address != DefAddress::Name) return;
 	checkName(form, name);
 	// A host's function (an expression's `now`, a step's `set`) means the same in every file, a shared add-on's too
 	if(const Global* existing = machine.findGlobal(name); existing && existing->host)
@@ -240,26 +220,27 @@ void checkDefinitionForm(const Value& form, std::string_view head) {
 
 } // namespace
 
-bool isDefinitionWord(std::string_view word) noexcept { return leastItems(word) != 0; }
+bool isDefinitionWord(std::string_view word) noexcept { return defForm(word) != nullptr; }
 
 bool isExtensionWord(std::string_view word) noexcept {
-	return word == "add-hook" || word == "remove-hook" || word == "advice";
+	const DefForm* form = defForm(word);
+	return form && form->address == DefAddress::Words;
 }
 
 std::pair<std::string, std::string> definitionAddress(const Value& form) {
 	const std::string head(headWord(form));
 	checkDefinitionForm(form, head);
-	if(head == "defkey") {
-		if(form.at(1).text().empty()) failDefinition(form, "", "defkey takes a key first");
+	const DefForm* known = defForm(head);
+	if(known && known->address == DefAddress::Key) {
+		if(form.at(1).text().empty()) failDefinition(form, "", head + " takes a key first");
 		return {head, head + " " + std::string(form.at(1).text())};
 	}
-	if(isExtensionWord(head)) return {head, extensionName(form, head)};
+	if(known && known->address == DefAddress::Words) return {head, extensionName(form, head)};
 	if(form.at(1).kind() != Kind::Symbol) failDefinition(form, "", head + " takes a name first");
-	if(head == "defpart" || head == "defdefaults")
-		return {head, (head == "defpart" ? "part." : "defaults.") + std::string(form.at(1).text())};
-	if(const std::string_view section = sectionOfForm(head); !section.empty()) {
-		if(form.at(1).text().contains('.')) failDefinition(form, "", head + " takes a name without a dot");
-		return {head, std::string(section) + "." + std::string(form.at(1).text())};
+	if(known && !known->prefix.empty()) {
+		if(!known->section.empty() && form.at(1).text().contains('.'))
+			failDefinition(form, "", head + " takes a name without a dot");
+		return {head, std::string(known->prefix) + "." + std::string(form.at(1).text())};
 	}
 	if(form.at(1).text() == namespaceEntry) // where a file's ns form is kept
 		failDefinition(form, "", "\"ns\" is a file's namespace form, and can't be defined");
@@ -387,12 +368,16 @@ bool Machine::isDefinitionForm(const Value& form) { return isDefinitionWord(head
 Definition& Machine::define(const Value& form, const std::string& author, const AuthorSet* authors, bool strict) {
 	const std::string head(headWord(form));
 	const auto [kind, name] = definitionAddress(form);
-	checkDefinable(*this, form, head, name);
+	const DefForm& known = defFormOf(*this, form, head, name);
+	checkDefinable(*this, form, known, name);
 	Definition& made = addDefinition(form, kind, name, author, strict);
+	made.form = &known;
 	made.authors = authors ? authors : authorSet(author);
 	const CompileContext context{name, author, made.authors, false, false, namespaces_.fileAliases(form.place().file)};
 	made.doc = docAt(form, 2);
-	if(head == "defn" || head == "defmacro" || head == "defview") {
+	if(known.owner != languageOwner) {
+		made.pending = registeredInto(*this, made, form, context);
+	} else if(head == "defn" || head == "defmacro" || head == "defview") {
 		made.global = &global(name);
 		CompileContext code = context;
 		code.view = head == "defview";

@@ -4,7 +4,9 @@
 /// What the Lisp reader, its writer and the language (modules/shared/lisp) agree on: which strings are written as bare
 /// words, the words reserved for other values, and the words the language gives a meaning to.
 
+#include "affresco/notation/DefForms.hpp"
 #include "affresco/notation/words/Core.hpp"
+#include "affresco/notation/words/Definitions.hpp"
 #include "affresco/notation/words/Forms.hpp"
 #include "affresco/notation/words/Functions.hpp"
 #include "affresco/notation/words/Namespaces.hpp"
@@ -65,14 +67,16 @@ inline constexpr auto languageWordLists = std::to_array<std::span<const std::str
 /// The language's core words (words/Core.hpp), by the name a reader of this list had before it was split.
 inline constexpr const auto& languageWords = coreWords;
 
-/// Tells whether a plain word is one the language runs (languageWordLists): in a data position of a language
-/// file it isn't a node type, and the writer writes a node of that type as `(node :type word ...)`.
+/// Tells whether a plain word is one the language runs (languageWordLists), or a def-form (defForm()): in a data
+/// position of a language file it isn't a node type, and the writer writes a node of that type as `(node :type word
+/// ...)`.
 /// @param word The word.
 /// @return true if it is.
-[[nodiscard]] constexpr bool isLanguageWord(std::string_view word) noexcept {
-	return std::ranges::any_of(languageWordLists, [&](std::span<const std::string_view> list) {
-		return std::ranges::find(list, word) != list.end();
-	});
+[[nodiscard]] inline bool isLanguageWord(std::string_view word) noexcept {
+	return defForm(word) != nullptr ||
+	       std::ranges::any_of(languageWordLists, [&](std::span<const std::string_view> list) {
+		       return std::ranges::find(list, word) != list.end();
+	       });
 }
 
 } // namespace affresco::notation

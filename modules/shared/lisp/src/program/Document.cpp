@@ -318,7 +318,10 @@ json sourceDocument(std::string_view text, const std::string& file, std::string_
 	json entries = json::object();
 	if(!declaration.empty()) entries[std::string(namespaceEntry)] = declaration; // first, as in the file
 	for(const Entry& entry : program.entries()) entries[entry.name] = entry.text;
-	return {{"format", "affrescoui-screen"}, {"version", 2}, {"program", {{file, std::move(entries)}}}};
+	const DocumentKind document = program.document();
+	return {{"format", documentFormat(document)},
+	        {"version", documentVersion(document)},
+	        {"program", {{file, std::move(entries)}}}};
 }
 
 namespace {

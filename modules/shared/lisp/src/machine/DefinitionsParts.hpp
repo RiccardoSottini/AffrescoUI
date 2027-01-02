@@ -66,6 +66,34 @@ std::function<void()> compileFunctionInto(Machine& machine, Global& global, cons
 /// @return What compiles it.
 std::function<void()> compileValueInto(Machine& machine, Global& global, const Value& form, CompileContext context);
 
+/// Makes what compiles what a definition builds, a template.
+/// @param machine The machine.
+/// @param definition The definition.
+/// @param data The template.
+/// @param context Who the code belongs to.
+/// @param code Whether it is code that gives what it builds, rather than a template.
+/// @return What compiles it.
+std::function<void()> compileDataInto(Machine& machine, Definition& definition, const Value& data,
+                                      CompileContext context, bool code = false);
+
+/// An option the running document works out (DefForm::conditions), as a template holds it.
+/// @param machine The machine.
+/// @param value What was written: a form, `true` or `false`, or a binding already.
+/// @param place The place of the definition.
+/// @return The binding: a text, or a `~form`.
+Value conditionOf(Machine& machine, const Value& value, Place place);
+
+/// Defines what a def-form another module registered stands for, from what the table says it takes
+/// (affresco/lisp/DefForms.hpp): its docstring, its function if it has one, and its part of the document.
+/// @param machine The machine.
+/// @param definition The definition; gets its docstring and its global.
+/// @param form Its form.
+/// @param context Who its code belongs to.
+/// @return What compiles what it builds: a list of its options and its value, as a template.
+/// @throws LispError If the form isn't written as the table says.
+std::function<void()> registeredInto(Machine& machine, Definition& definition, const Value& form,
+                                     const CompileContext& context);
+
 /// Sets a global waiting to be compiled.
 /// @param global The global.
 /// @param pending What compiles it.

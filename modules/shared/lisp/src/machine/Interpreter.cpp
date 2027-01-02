@@ -184,7 +184,7 @@ std::vector<std::string> Interpreter::definitionNames() const {
 std::vector<std::string> Interpreter::callableNames() const {
 	std::vector<std::string> names = machine_->globalNames();
 	for(const auto& definition : machine_->definitions()) names.push_back(definition->name);
-	for(const std::string_view form : Compiler::specialNames()) names.emplace_back(form);
+	for(const std::string_view form : Compiler::specialNames(machine_->document)) names.emplace_back(form);
 	std::ranges::sort(names);
 	const auto repeated = std::ranges::unique(names);
 	names.erase(repeated.begin(), repeated.end());
@@ -279,7 +279,7 @@ std::vector<std::string> Interpreter::parametersOf(const Value& function) {
 
 bool Interpreter::isProgramFunction(std::string_view name) const {
 	const Definition* definition = machine_->definition(name);
-	return definition && definition->global && (definition->kind == "defn" || definition->kind == "defcommand");
+	return definition && definition->global && definesFunction(definition->kind);
 }
 
 void Interpreter::workOutDefinitions() { machine_->workOutDefinitions(); }

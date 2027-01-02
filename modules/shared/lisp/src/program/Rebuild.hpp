@@ -63,6 +63,7 @@ struct BuildRecord {
 	/// The program's files' `ns` forms, as file and text, in order (Program::namespaceForms()): a later build
 	/// starts from it only when its own are the same, as names then resolve as they did.
 	std::vector<std::pair<std::string, std::string>> namespaces;
+	DocumentKind document = DocumentKind::Screen; ///< The kind of document it built.
 	bool extensions = false;    ///< The program has hooks or advice.
 	Budget spent;               ///< What the build spent, at most: a build in part adds what it spent to its base's.
 	std::size_t macroSpent = 0; ///< What macro expansion spent, at most, likewise.

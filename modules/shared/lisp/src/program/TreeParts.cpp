@@ -130,7 +130,7 @@ void buildPart(Machine& machine, const Definition& definition, const Value& data
 	}
 }
 
-/// Builds the part of a form that defines a member of a section (sectionOfForm()).
+/// Builds the part of a form that defines a member of a section and nothing else (`defstate`, `defstyle`).
 /// @param machine The machine.
 /// @param definition The definition.
 /// @param data What it built.
@@ -138,7 +138,7 @@ void buildPart(Machine& machine, const Definition& definition, const Value& data
 void buildSectionMember(Machine& machine, const Definition& definition, const Value& data, Gifts& gifts) {
 	const std::string& name = definition.name;
 	const std::string member = name.substr(name.find('.') + 1);
-	const std::string section(sectionOfForm(definition.kind));
+	const std::string section(definition.form->section);
 	if(definition.kind == "defstate") {
 		gifts.member("state", definition.kind, member, valueToTree(machine, data.at(0), name));
 		json options = valueToTree(machine, data.at(1), name);
@@ -150,6 +150,37 @@ void buildSectionMember(Machine& machine, const Definition& definition, const Va
 	} else {
 		gifts.member(section, definition.kind, member, valueToTree(machine, data, name));
 	}
+}
+
+/// Builds the part of a definition whose form another module registered, from what the table says it takes
+/// (affresco/lisp/DefForms.hpp).
+/// @param machine The machine.
+/// @param definition The definition.
+/// @param data What it built: a list of its options and its value.
+/// @param gifts Takes it.
+void buildRegistered(Machine& machine, const Definition& definition, const Value& data, Gifts& gifts) {
+	const DefForm& form = *definition.form;
+	const std::string& name = definition.name;
+	const std::string member = form.prefix.empty() ? name : name.substr(form.prefix.size() + 1);
+	json options = valueToTree(machine, data.at(0), name);
+	if(form.takes.arguments) {
+		options = commandAction(std::move(options), name, definition.doc,
+		                        Interpreter::parametersOf(definition.global->value));
+	} else if(form.takes.value || form.takes.valueFirst) {
+		json value = valueToTree(machine, data.at(1), name);
+		if(!form.takes.options) { // the value is the member
+			gifts.member(std::string(form.section), definition.kind, member, std::move(value));
+			return;
+		}
+		options["value"] = std::move(value);
+	}
+	if(!definition.doc.empty() && !options.contains("description")) options["description"] = definition.doc;
+	if(!form.namesDocument) {
+		gifts.member(std::string(form.section), definition.kind, member, std::move(options));
+		return;
+	}
+	gifts.main("name", member);
+	for(auto& [key, value] : options.items()) gifts.main(key, std::move(value));
 }
 
 } // namespace
@@ -202,8 +233,8 @@ void giveAgain(const Gift& gift, BuiltParts& parts) {
 	}
 }
 
-json treeOf(BuiltParts& parts, std::set<std::pair<std::string, std::string>>& defaulted) {
-	json tree = {{"format", "affrescoui-screen"}, {"version", 2}};
+json treeOf(BuiltParts& parts, std::set<std::pair<std::string, std::string>>& defaulted, DocumentKind document) {
+	json tree = {{"format", documentFormat(document)}, {"version", documentVersion(document)}};
 	// Room for every key first: growing an object copies the members already there (addSection())
 	tree.get_ref<json::object_t&>().reserve(tree.size() + parts.main.size() + parts.sections.size() +
 	                                        parts.values.size());
@@ -223,7 +254,9 @@ void buildDefinition(Machine& machine, const Definition& definition, Gifts& gift
 	if(!definition.data) return;
 	const Value data = machine.runThunk(definition.data);
 	const std::string& name = definition.name;
-	if(definition.kind == "defkey") {
+	if(definition.form->owner != languageOwner) {
+		buildRegistered(machine, definition, data, gifts);
+	} else if(definition.kind == "defkey") {
 		gifts.member("keys", definition.kind, name.substr(std::string_view("defkey ").size()),
 		             valueToTree(machine, data, name));
 	} else if(definition.kind == "defcommand") {
@@ -235,7 +268,7 @@ void buildDefinition(Machine& machine, const Definition& definition, Gifts& gift
 		gifts.member(
 		    "settings", definition.kind, name,
 		    customSetting(valueToTree(machine, data, name), valueToTree(machine, value, name), definition.doc));
-	} else if(!sectionOfForm(definition.kind).empty()) {
+	} else if(!definition.form->section.empty() && !definition.form->prefix.empty()) {
 		buildSectionMember(machine, definition, data, gifts);
 	} else if(definition.kind == "defpart" || definition.kind == "defdefaults") {
 		buildPart(machine, definition, data, gifts);
@@ -253,7 +286,7 @@ void buildDefinition(Machine& machine, const Definition& definition, Gifts& gift
 void checkExtensionFunction(const Machine& machine, const Definition& definition) {
 	if(definition.kind == "remove-hook" || definition.targets.empty()) return;
 	const Definition* function = machine.definition(definition.targets.back());
-	if(!function || (function->kind != "defn" && function->kind != "defcommand"))
+	if(!function || !definesFunction(function->kind))
 		throw Problem("\"" + definition.name + "\" names \"" + notation::Lexer::excerpt(definition.targets.back()) +
 		              "\", which is no function of the program");
 }

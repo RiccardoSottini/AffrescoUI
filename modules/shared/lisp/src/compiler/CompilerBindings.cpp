@@ -7,6 +7,7 @@
 
 #include "compiler/Compiler.hpp"
 #include "library/Library.hpp"
+#include "machine/Definitions.hpp"
 
 #include <affresco/notation/Lexer.hpp>
 
@@ -167,7 +168,7 @@ namespace {
 /// @return true if it does.
 bool isProgramFunction(const Global* global, const Definition* definition) {
 	if(!global || global->library || !definition) return false;
-	return definition->kind == "defn" || definition->kind == "defcommand" || definition->kind == "defview";
+	return definesCode(*definition);
 }
 
 } // namespace
@@ -431,10 +432,8 @@ void Compiler::compileViewCall(const Value& form, int depth) {
 		const Value& argument = form.at(at);
 		// A function, named, is given as itself: a view may make a handler of it
 		const Definition* named = argument.kind() == Kind::Symbol ? machine_.definition(argument.text()) : nullptr;
-		const bool function =
-		    argument.kind() == Kind::Symbol && !isLocalWord(argument.text()) &&
-		    ((named && (named->kind == "defn" || named->kind == "defcommand" || named->kind == "defview")) ||
-			 namesFunction(machine_.findGlobal(argument.text())));
+		const bool function = argument.kind() == Kind::Symbol && !isLocalWord(argument.text()) &&
+		                      ((named && definesCode(*named)) || namesFunction(machine_.findGlobal(argument.text())));
 		if(!function && isLive(argument, depth + 1)) compileLiveName(argument);
 		else compile(argument, {});
 	}

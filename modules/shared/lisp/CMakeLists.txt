@@ -15,6 +15,7 @@ affrescoui_module(lisp
 	src/machine/Value.cpp
 	src/machine/Definitions.cpp
 	src/machine/DefinitionsData.cpp
+	src/machine/DefForms.cpp
 	src/machine/Authors.cpp
 	src/machine/Namespaces.cpp
 	src/machine/Hints.cpp

@@ -15,17 +15,8 @@
 
 namespace affresco::lisp {
 
-namespace {
-
-/// Makes what compiles what a definition builds, a template.
-/// @param machine The machine.
-/// @param definition The definition.
-/// @param data The template.
-/// @param context Who the code belongs to.
-/// @param code Whether it is code that gives what it builds, rather than a template.
-/// @return What compiles it.
 std::function<void()> compileDataInto(Machine& machine, Definition& definition, const Value& data,
-                                      CompileContext context, bool code = false) {
+                                      CompileContext context, bool code) {
 	return [&machine, &definition, data, context = std::move(context), code] {
 		const std::uint64_t saved = std::exchange(machine.gensymCounter(), 0);
 		Compiler compiler(machine, context);
@@ -33,6 +24,15 @@ std::function<void()> compileDataInto(Machine& machine, Definition& definition, 
 		machine.gensymCounter() = saved;
 	};
 }
+
+Value conditionOf(Machine& machine, const Value& value, Place place) {
+	const bool binding = value.kind() == Kind::String || (value.kind() == Kind::List && headWord(value) == "unquote");
+	if(value.kind() == Kind::Boolean) // a condition is a text: the binding of the value
+		return machine.heap.string(value.asBoolean() ? "{{true}}" : "{{false}}", value.place());
+	return binding ? value : listOf(machine, "unquote", {value}, place); // worked out by the running app
+}
+
+namespace {
 
 /// Refuses an extension that doesn't say what it joins: `(add-hook hook function)`, `(advice target :how
 /// function)`.
@@ -127,12 +127,7 @@ Value Machine::formData(Definition& definition, const Value& form) {
 	std::vector<MapEntry> entries;
 	for(std::size_t key = 0; key < options.count(); ++key) {
 		if(options.keyAt(key) != "when") failDefinition(form, definition.name, "defform's only option is :when");
-		Value when = options.valueAt(key);
-		const bool binding = when.kind() == Kind::String || (when.kind() == Kind::List && headWord(when) == "unquote");
-		if(when.kind() == Kind::Boolean) // a form's "when" is a text: the binding of the value
-			when = heap.string(when.asBoolean() ? "{{true}}" : "{{false}}", when.place());
-		else if(!binding) when = listOf(*this, "unquote", {when}, form.place()); // worked out by the running app
-		entries.push_back({"when", when});
+		entries.push_back({"when", conditionOf(*this, options.valueAt(key), form.place())});
 	}
 	entries.push_back({"node", form.at(at)});
 	if(!definition.doc.empty()) entries.push_back({"note", heap.string(definition.doc)});
@@ -210,7 +205,7 @@ void Machine::defineVocabulary(Definition& definition, const Value& form, const 
 		code.view = true;
 		definition.pending = compileDataInto(*this, definition, componentData(definition, form), std::move(code), true);
 		return;
-	} else if(!sectionOfForm(kind).empty()) {
+	} else if(!definition.form->section.empty() && !definition.form->prefix.empty()) {
 		data = sectionData(definition, form);
 	} else if(kind == "defpart" || kind == "defdefaults") {
 		data = optionsData(*this, definition, form);

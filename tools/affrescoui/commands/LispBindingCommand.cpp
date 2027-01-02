@@ -11,6 +11,7 @@
 #include "ExpressionParser.hpp"
 
 #include <affresco/format/Evaluate.hpp>
+#include <affresco/lisp/DefForms.hpp>
 #include <affresco/lisp/Interpreter.hpp>
 #include <affresco/lisp/Program.hpp>
 #include <affresco/notation/Words.hpp>
@@ -132,27 +133,9 @@ public:
 		                                                 "catch",
 		                                                 "unquote",
 		                                                 "unquote-splicing",
-		                                                 "def",
-		                                                 "defn",
-		                                                 "defmacro",
-		                                                 "defscreen",
-		                                                 "defcommand",
-		                                                 "defkey",
-		                                                 "defcustom",
-		                                                 "defhook",
-		                                                 "add-hook",
-		                                                 "remove-hook",
-		                                                 "advice",
-		                                                 "defview",
-		                                                 "defcomponent",
-		                                                 "defstate",
-		                                                 "defcomputed",
-		                                                 "defstyle",
-		                                                 "defmenu",
-		                                                 "deftokens",
 		                                                 "include",
 		                                                 "repeat"};
-		return forms.contains(word);
+		return lisp::defForm(word) != nullptr || forms.contains(word);
 	}
 
 	/// The names of the program's functions the text calls through `lisp(...)`.

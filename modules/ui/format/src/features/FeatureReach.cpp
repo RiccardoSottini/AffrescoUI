@@ -7,6 +7,7 @@
 #include "FeatureWords.hpp"
 #include "Programs.hpp"
 
+#include <affresco/lisp/DefForms.hpp>
 #include <affresco/lisp/Program.hpp>
 
 #include <algorithm>
@@ -34,9 +35,6 @@ constexpr auto featureSteps = std::to_array<std::string_view>(
 
 /// The steps among them that write state, whose path must be written out under `state.<feature>`.
 constexpr auto writingSteps = std::to_array<std::string_view>({"set", "toggle", "push", "remove-state"});
-
-/// The definitions whose code runs in the app: their bodies read only what they are given and the feature's own.
-constexpr auto functionForms = std::to_array<std::string_view>({"defn", "defcommand"});
 
 /// The roots of the app's values a definition may read by name.
 constexpr auto valueRoots = std::to_array<std::string_view>({"app.", "state.", "computed.", "settings."});
@@ -214,7 +212,8 @@ struct Reach {
 	/// @param undefined What it uses that nothing defines.
 	void check(const lisp::Entry& entry, const std::vector<std::string>& names,
 	           const std::set<std::string, std::less<>>& undefined) const {
-		const bool function = among(functionForms, entry.kind);
+		const bool function =
+		    lisp::definesFunction(entry.kind); // its body reads what it is given, and the feature's own
 		// The paths a function reads: the words of its text (the build reads them as the app's, and doesn't list
 		// them), and those its macros give
 		std::vector<std::string> paths = function ? pathsWritten(entry.text, valueRoots) : std::vector<std::string>();

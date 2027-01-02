@@ -9,6 +9,7 @@
 
 #include "affresco/format/Rules.hpp"
 
+#include <affresco/lisp/DefForms.hpp>
 #include <affresco/lisp/Document.hpp>
 
 #include <algorithm>
@@ -57,23 +58,21 @@ const json* entryAt(const json& document, const std::string& file, const std::st
 }
 
 /// The kinds of definition that only build a part of the tree, with nothing a handler can call: a section's
-/// member (`defstate`, `defcomputed`, `defstyle`, `defcomponent`, `defmenu`, `deftokens`) or several (`defpart`,
-/// `defdefaults`). What one does is in what it builds, judged as a JSON section is.
+/// member (`defstate`, `defstyle`) or several (`defpart`, `defdefaults`). What one does is in what it builds, judged as
+/// a JSON section is.
 /// @param kind The form's head.
 /// @return Whether it is one.
-bool isBuiltOnly(std::string_view kind) {
-	static constexpr std::array<std::string_view, 9> kinds = {"defstate",     "defcomputed", "defstyle",
-	                                                          "defcomponent", "defmenu",     "deftokens",
-	                                                          "defpart",      "defdefaults", "defform"};
-	return std::ranges::find(kinds, kind) != kinds.end();
-}
+bool isBuiltOnly(std::string_view kind) { return lisp::onlyBuilds(kind); }
 
 /// The kinds of definition that do something beyond what they build: a function a handler may call one day, what
 /// a macro writes, a value they read, a hook.
 /// @param kind The form's head.
 /// @return Whether it is one.
-bool isBehaviour(const std::string& kind) {
-	return kind != "defscreen" && kind != "defkey" && kind != "defcustom" && !isBuiltOnly(kind);
+bool isBehaviour(std::string_view kind) {
+	const lisp::DefForm* form = lisp::defForm(kind);
+	if(!form) return true;
+	const bool code = form->runs != lisp::DefRuns::Nothing && form->runs != lisp::DefRuns::Value;
+	return code || (form->section.empty() && !isBuiltOnly(kind)); // a screen, a key or a setting is what it builds
 }
 
 /// What a change does to one view's definitions.

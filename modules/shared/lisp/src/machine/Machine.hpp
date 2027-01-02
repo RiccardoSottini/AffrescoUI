@@ -7,6 +7,8 @@
 #include "machine/Namespaces.hpp"
 #include "machine/Objects.hpp"
 
+#include <affresco/lisp/DefForms.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -34,6 +36,7 @@ inline constexpr int maxCompileDepth = 512;
 /// A definition of the running program.
 struct Definition {
 	std::string kind;                   ///< `defn`, `defscreen`...
+	const DefForm* form = nullptr;      ///< Its kind, as the table of def-forms has it.
 	std::string name;                   ///< Its address (Entry::name).
 	std::string doc;                    ///< Its docstring, or "".
 	std::string author;                 ///< Its author, or "".
@@ -113,6 +116,9 @@ public:
 	/// nullptr, as in every ordinary build, records nothing. It points at the recording build's own list, which
 	/// outlives the build.
 	std::vector<NodeNote>* nodeNotes = nullptr;
+
+	/// The kind of document its program is (Program::document()): which def-forms it may hold.
+	DocumentKind document = DocumentKind::Screen;
 
 	/// The interpreter it serves. @return It.
 	[[nodiscard]] Interpreter& owner() noexcept { return owner_; }

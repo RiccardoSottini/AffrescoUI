@@ -2,6 +2,7 @@
 /// The edit of one keyword's value in an entry's text (Document.hpp), by tokens, so that the rest of the text
 /// stays as it was written.
 
+#include <affresco/lisp/DefForms.hpp>
 #include <affresco/lisp/Document.hpp>
 
 #include "program/DocumentParts.hpp"
@@ -78,8 +79,28 @@ std::optional<Span> findKey(Lexer& lexer, Token first, std::string_view key, con
 	return found;
 }
 
-/// Moves past what comes before a definition form's options: its head, its name, its docstring, and for
-/// `defcustom` its value.
+/// Tells whether a token is the head of a definition form that takes any options (DefTakes::options).
+/// @param head The token.
+/// @return true if so.
+bool takesOptions(const Token& head) {
+	const DefForm* form = head.kind == TokenKind::Word ? defForm(head.text) : nullptr;
+	return form && form->takes.options;
+}
+
+/// A screen's definition forms that take any options, as an error lists them.
+/// @return "defcommand, defscreen and defcustom".
+std::string formsWithOptions() {
+	std::vector<std::string_view> names;
+	for(const DefForm* form : defForms())
+		if(form->takes.options && form->documents.contains(DocumentKind::Screen)) names.push_back(form->name);
+	std::string text;
+	for(std::size_t at = 0; at < names.size(); ++at)
+		text.append(at == 0 ? "" : at + 1 == names.size() ? " and " : ", ").append(names[at]);
+	return text;
+}
+
+/// Moves past what comes before a definition form's options: its head, its name, its value if it is written
+/// before them (`defcustom`), and its docstring.
 /// @param lexer The lexer, at the start of the entry's text.
 /// @param where The entry's address, for errors.
 /// @return The first token after them.
@@ -87,13 +108,12 @@ std::optional<Span> findKey(Lexer& lexer, Token first, std::string_view key, con
 Token firstOption(Lexer& lexer, const std::string& where) {
 	const Token open = lexer.next();
 	const Token head = lexer.next();
-	if(open.kind != TokenKind::OpenNode || head.kind != TokenKind::Word ||
-	   (head.text != "defcommand" && head.text != "defscreen" && head.text != "defcustom"))
-		throw problemIn(where, "only defcommand, defscreen and defcustom have keywords to edit");
+	if(open.kind != TokenKind::OpenNode || !takesOptions(head))
+		throw problemIn(where, "only " + formsWithOptions() + " have keywords to edit");
 	if(const Token name = lexer.next(); name.kind != TokenKind::Word)
 		throw problemIn(where, "the form names no definition");
 	Token token = lexer.next();
-	if(head.text == "defcustom") {
+	if(defForm(head.text)->takes.valueFirst) {
 		static_cast<void>(formEnd(lexer, token, where));
 		token = lexer.next();
 	}
@@ -171,8 +191,7 @@ std::optional<std::pair<std::size_t, std::size_t>> findKeyword(std::string_view 
 		Lexer head(form, true);
 		const Token open = head.next();
 		const Token word = head.next();
-		const bool options = open.kind == TokenKind::OpenNode && word.kind == TokenKind::Word &&
-		                     (word.text == "defcommand" || word.text == "defscreen" || word.text == "defcustom");
+		const bool options = open.kind == TokenKind::OpenNode && takesOptions(word);
 		if(open.kind != TokenKind::OpenMap && !options) continue;
 		std::string missing;
 		if(const std::optional<Span> span = keywordIn(form, keywords, true, "", missing))

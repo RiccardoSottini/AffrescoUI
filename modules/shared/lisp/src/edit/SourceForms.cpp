@@ -5,6 +5,7 @@
 #include "edit/SourceForms.hpp"
 
 #include <affresco/core/Json.hpp>
+#include <affresco/lisp/DefForms.hpp>
 
 #include <algorithm>
 #include <array>
@@ -25,13 +26,12 @@ constexpr std::size_t maxDepth = 512;
 constexpr std::array<std::string_view, 12> onceHeads = {"if",    "if-not", "when", "when-not", "cond", "case",
                                                         "condp", "let",    "do",   "and",      "or",   "when-let"};
 
-/// The definitions whose forms after the name are data, as a screen's body is.
-constexpr std::array<std::string_view, 10> dataDefinitions = {"defscreen", "defcomponent", "defstyle",  "defmenu",
-                                                              "defpart",   "defdefaults",  "deftokens", "defstate",
-                                                              "defcustom", "defform"};
-
-/// The top-level heads of a program that aren't definitions but still run.
-constexpr std::array<std::string_view, 5> programHeads = {"ns", "include", "add-hook", "remove-hook", "advice"};
+/// Tells whether a top-level form is a program's, by its head: a definition, or what a file reads first.
+/// @param head The head.
+/// @return true if so; a file's one form that isn't is a data file's node.
+bool isProgramHead(std::string_view head) noexcept {
+	return head.starts_with("def") || defForm(head) != nullptr || head == "ns" || head == "include";
+}
 
 /// Tells whether a token stands before the form it changes.
 /// @param kind The token's kind.
@@ -118,9 +118,10 @@ void SourceForms::readElements(Lexer& lexer, std::size_t index, std::size_t dept
 		// another data definition's, and a form that is no definition is a data file's node
 		const std::string_view head = headOf(index);
 		if(forms_[index].parent != noForm || forms_[index].prefix != TokenKind::End) continue;
-		const bool program = head.starts_with("def") || among(programHeads, head);
+		const bool program = isProgramHead(head);
 		if(!program) forms_[index].data = true;
-		data = !program || among(dataDefinitions, head);
+		const DefForm* definition = defForm(head);
+		data = !program || (definition && definition->takes.data);
 	}
 	forms_[index].end = lexer.lastEnd();
 }

@@ -3,6 +3,7 @@
 
 #include "compiler/Compiler.hpp"
 
+#include <affresco/lisp/DefForms.hpp>
 #include <affresco/notation/Lexer.hpp>
 
 #include <algorithm>
@@ -32,27 +33,6 @@ const std::unordered_map<std::string_view, Compiler::SpecialForm>& Compiler::spe
 	    {"catch", &Compiler::formMisplaced},
 	    {"unquote", &Compiler::formMisplaced},
 	    {"unquote-splicing", &Compiler::formMisplaced},
-	    {"def", &Compiler::formMisplaced},
-	    {"defn", &Compiler::formMisplaced},
-	    {"defmacro", &Compiler::formMisplaced},
-	    {"defscreen", &Compiler::formMisplaced},
-	    {"defcommand", &Compiler::formMisplaced},
-	    {"defkey", &Compiler::formMisplaced},
-	    {"defcustom", &Compiler::formMisplaced},
-	    {"defhook", &Compiler::formMisplaced},
-	    {"add-hook", &Compiler::formMisplaced},
-	    {"remove-hook", &Compiler::formMisplaced},
-	    {"advice", &Compiler::formMisplaced},
-	    {"defview", &Compiler::formMisplaced},
-	    {"defcomponent", &Compiler::formMisplaced},
-	    {"defstate", &Compiler::formMisplaced},
-	    {"defcomputed", &Compiler::formMisplaced},
-	    {"defstyle", &Compiler::formMisplaced},
-	    {"defform", &Compiler::formMisplaced},
-	    {"defmenu", &Compiler::formMisplaced},
-	    {"deftokens", &Compiler::formMisplaced},
-	    {"defpart", &Compiler::formMisplaced},
-	    {"defdefaults", &Compiler::formMisplaced},
 	    {"include", &Compiler::formMisplaced},
 	    {"repeat", &Compiler::formRepeat},
 	    {"%view", &Compiler::formView},
@@ -60,12 +40,19 @@ const std::unordered_map<std::string_view, Compiler::SpecialForm>& Compiler::spe
 	return forms;
 }
 
-bool Compiler::isSpecial(std::string_view name) { return specialForms().contains(name); }
+Compiler::SpecialForm Compiler::specialForm(std::string_view name) {
+	if(const auto found = specialForms().find(name); found != specialForms().end()) return found->second;
+	return defForm(name) != nullptr ? &Compiler::formMisplaced : nullptr;
+}
 
-std::vector<std::string_view> Compiler::specialNames() {
+bool Compiler::isSpecial(std::string_view name) { return specialForm(name) != nullptr; }
+
+std::vector<std::string_view> Compiler::specialNames(DocumentKind document) {
 	std::vector<std::string_view> names;
 	names.reserve(specialForms().size());
 	for(const auto& form : specialForms()) names.push_back(form.first);
+	for(const DefForm* form : defForms())
+		if(form->documents.contains(document)) names.push_back(form->name);
 	return names;
 }
 

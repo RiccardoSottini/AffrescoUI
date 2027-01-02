@@ -31,8 +31,9 @@ public:
 	/// @param name The name.
 	/// @return true if it is.
 	[[nodiscard]] static bool isSpecial(std::string_view name);
-	/// The special forms' names, for Interpreter::callableNames(). @return Them, in no order.
-	[[nodiscard]] static std::vector<std::string_view> specialNames();
+	/// The special forms' names and the def-forms' of a kind of document, for Interpreter::callableNames().
+	/// @param document The kind. @return Them, in no order.
+	[[nodiscard]] static std::vector<std::string_view> specialNames(DocumentKind document);
 
 	/// Compiles a form as code that takes nothing.
 	/// @param form The form.
@@ -109,7 +110,12 @@ private:
 		std::size_t size = 0;             ///< A `let`'s name: how long its value's text is (textSize()).
 	};
 
-	/// The special forms by name. @return The table.
+	/// What compiles a name that is a special form, or a def-form, which only a program's top level takes.
+	/// @param name The name.
+	/// @return It, or nullptr for any other name.
+	static SpecialForm specialForm(std::string_view name);
+
+	/// The special forms by name, but the def-forms (affresco/lisp/DefForms.hpp). @return The table.
 	static const std::unordered_map<std::string_view, SpecialForm>& specialForms();
 
 	/// Compiles a form.

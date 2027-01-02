@@ -8,6 +8,7 @@
 #include "Limits.hpp"
 #include "Programs.hpp"
 
+#include <affresco/lisp/DefForms.hpp>
 #include <affresco/lisp/Interpreter.hpp>
 #include <affresco/lisp/Program.hpp>
 
@@ -27,21 +28,9 @@ using featurecode::programPlace;
 /// Longest word after a feature's prefix in a definition's address.
 constexpr std::size_t maxWordLength = 64;
 
-/// The definitions whose address is `<feature>-<word>`.
-constexpr auto dashedForms = std::to_array<std::string_view>(
-    {"defview", "defn", "def", "defmacro", "defstyle", "defcomponent", "defpart", "defcustom", "defhook"});
-
-/// The definitions whose address is written as the form wants: a key's chord, an extension's targets.
-constexpr auto writtenForms = std::to_array<std::string_view>({"defkey", "add-hook", "remove-hook", "advice"});
-
-/// The definitions a feature can't hold, and why.
+/// What a feature's file can't hold besides the def-forms that say so (lisp::DefForm::notInFeature), and why.
 constexpr auto refusedForms = std::to_array<std::pair<std::string_view, std::string_view>>(
-    {{"defscreen", "a feature has no window: it adds to the app's"},
-	 {"defdefaults", "a feature's members are its own, never defaults for the app"},
-	 {"defmenu", "a feature adds menu items with a defpart's :menus, never a menu of its own"},
-	 {"deftokens", "a feature has no tokens of its own: it uses the app's"},
-	 {"defform", "a feature has no window: the app's forms are the app's"},
-	 {"include", "a feature's files are all in its record"},
+    {{"include", "a feature's files are all in its record"},
 	 {"ns", "a feature's names are written in full, with its prefix"}});
 
 /// Tells whether a text is a word after a feature's prefix: letters, digits, '_', '-' and dots, starting with a letter
@@ -67,21 +56,12 @@ bool namespaced(std::string_view name, std::string_view feature, char separator)
 	       featureWord(name.substr(feature.size() + 1));
 }
 
-/// The sections each definition form builds by itself: a defpart's are those it names.
+/// The section a definition form builds by itself: a defpart's are those it names.
 /// @param kind The form.
 /// @return The section, or "".
 std::string_view sectionOfKind(std::string_view kind) {
-	constexpr auto sections =
-	    std::to_array<std::pair<std::string_view, std::string_view>>({{"defstate", "state"},
-		                                                              {"defcomputed", "computed"},
-		                                                              {"defcommand", "actions"},
-		                                                              {"defkey", "keys"},
-		                                                              {"defcustom", "settings"},
-		                                                              {"defstyle", "styles"},
-		                                                              {"defcomponent", "components"}});
-	for(const auto& [form, section] : sections)
-		if(form == kind) return section;
-	return {};
+	const lisp::DefForm* form = lisp::defForm(kind);
+	return form ? form->section : std::string_view();
 }
 
 /// Why a feature can't hold a form, if it can't.
@@ -90,7 +70,8 @@ std::string_view sectionOfKind(std::string_view kind) {
 std::string_view refusalOf(std::string_view kind) {
 	for(const auto& [form, why] : refusedForms)
 		if(form == kind) return why;
-	return {};
+	const lisp::DefForm* form = lisp::defForm(kind);
+	return form ? form->notInFeature : std::string_view();
 }
 
 /// A definition's name, from its address: a section's definitions are kept under "<section>.<name>", a
@@ -99,11 +80,8 @@ std::string_view refusalOf(std::string_view kind) {
 /// @param address Its address.
 /// @return The name.
 std::string_view nameAt(std::string_view kind, std::string_view address) {
-	std::size_t prefix = 0;
-	if(const std::string_view section = sectionOfKind(kind);
-	   !section.empty() && kind != "defcommand" && kind != "defkey" && kind != "defcustom")
-		prefix = section.size() + 1;
-	else if(kind == "defpart") prefix = std::string_view("part.").size();
+	const lisp::DefForm* form = lisp::defForm(kind);
+	const std::size_t prefix = form && !form->prefix.empty() ? form->prefix.size() + 1 : 0;
 	address.remove_prefix(std::min(address.size(), prefix));
 	return address;
 }
@@ -126,13 +104,19 @@ std::string addressProblem(const std::string& feature, std::string_view kind, st
 	const std::string_view name = nameAt(kind, address);
 	if(const std::string_view refused = refusalOf(kind); !refused.empty())
 		return std::format("a feature can't hold a {}: {}", kind, refused);
-	if(kind == "defstate" || kind == "defcomputed")
+	const lisp::DefForm* form = lisp::defForm(kind, lisp::DocumentKind::Screen);
+	if(!form) return std::format("a feature can't hold a {}", kind);
+	switch(form->inFeature) {
+	case lisp::DefFeatureName::Feature:
 		return name == feature ? "" : std::format("a {} of a feature is named '{}'", kind, feature);
-	if(kind == "defcommand") return commandNameProblem(feature, name);
-	if(among(dashedForms, kind))
+	case lisp::DefFeatureName::Dotted:
+		return commandNameProblem(feature, name);
+	case lisp::DefFeatureName::Dashed:
 		return namespaced(name, feature, '-') ? "" : std::format("a {}'s name must start with '{}-'", kind, feature);
-	if(among(writtenForms, kind)) return "";
-	return std::format("a feature can't hold a {}", kind);
+	case lisp::DefFeatureName::Written:
+		return "";
+	}
+	return "";
 }
 
 /// A build's error as a problem, at the definition it names.

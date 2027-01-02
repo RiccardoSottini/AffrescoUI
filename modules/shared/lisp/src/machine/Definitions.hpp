@@ -5,24 +5,24 @@
 
 #include "machine/Objects.hpp"
 
+#include <affresco/lisp/DefForms.hpp>
+
 #include <string>
 #include <string_view>
 #include <utility>
 
 namespace affresco::lisp {
 
-/// Tells whether a word is the head of a definition form: `def`, `defn`, `defview`, `defmacro`, `defscreen`,
-/// `defcommand`, `defkey`, `defcustom`, `defhook`, `add-hook`, `remove-hook`, `advice`, or one that defines a member of
-/// a section (sectionOfForm()).
+struct Definition; // Machine.hpp
+
+/// The owner of the language's own def-forms, each of which has build code of its own; every other module's are
+/// built from what the table says of them (registeredInto()).
+inline constexpr std::string_view languageOwner = "lisp";
+
+/// Tells whether a word is the head of a definition form, in any kind of document: a def-form (DefForms.hpp).
 /// @param word The word.
 /// @return true if it is.
 [[nodiscard]] bool isDefinitionWord(std::string_view word) noexcept;
-
-/// The section of the document a form defines a member of: `defstate` gives "state", `defcomputed`
-/// "computed", `defstyle` "styles", `defcomponent` "components", `defmenu` "menus", `deftokens` "tokens".
-/// @param head The form's head.
-/// @return The section, or "" if it is no such form.
-[[nodiscard]] std::string_view sectionOfForm(std::string_view head) noexcept;
 
 /// Tells whether a word is the head of a form that joins something: `add-hook`, `remove-hook` or `advice`.
 /// @param word The word.
@@ -35,6 +35,11 @@ namespace affresco::lisp {
 /// @return The kind and the address.
 /// @throws LispError If it has neither.
 [[nodiscard]] std::pair<std::string, std::string> definitionAddress(const Value& form);
+
+/// Tells whether a definition is code that other code calls by name: a function's or a view's.
+/// @param definition It.
+/// @return true if so.
+[[nodiscard]] bool definesCode(const Definition& definition) noexcept;
 
 /// A place, as an error names it.
 /// @param place The place.

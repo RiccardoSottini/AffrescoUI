@@ -176,7 +176,7 @@ bool Program::redefine(Interpreter& interpreter, const Program& before, const Bu
 	Machine& machine = interpreter.machine();
 	// With the same ns forms, the aliases the machine's code was compiled with are this version's too
 	if(before.namespaces_ != namespaces_ || machine.namespaces().programless() != namespaces_.empty() ||
-	   machine.definitions().size() != before.entries_.size())
+	   machine.definitions().size() != before.entries_.size() || machine.document != document())
 		return false;
 	std::optional<InPlace> change = changeInPlace(machine, entries_, names_, before.entries_, before.names_);
 	if(!change) return false;

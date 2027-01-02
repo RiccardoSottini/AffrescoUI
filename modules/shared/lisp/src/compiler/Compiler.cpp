@@ -148,9 +148,8 @@ void Compiler::compileList(const Value& form, Position position) {
 	const std::string_view written = headWord(form);
 	if(!written.empty() && (isQualified(written) || resolve(*current_, written).kind == Variable::Kind::None)) {
 		const std::string_view head = calledName(form);
-		const auto& specials = specialForms();
-		if(const auto special = specials.find(head); special != specials.end()) {
-			(this->*special->second)(form, position);
+		if(const SpecialForm special = specialForm(head)) {
+			(this->*special)(form, position);
 			return;
 		}
 		if(const Global* global = lookUp(head); global && global->macro) {

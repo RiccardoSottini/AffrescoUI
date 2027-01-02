@@ -487,6 +487,7 @@ const RebuildStatistics& rebuildStatistics() noexcept { return statistics; }
 void Program::keepRecord(Machine& machine, std::vector<DefinitionBuilt> record, const Limits& limits) {
 	auto kept = std::make_shared<BuildRecord>();
 	kept->serial = nextBuildSerial();
+	kept->document = machine.document;
 	kept->compiled = record.size();
 	std::map<std::string, std::size_t, std::less<>> index;
 	for(std::size_t at = 0; at < record.size(); ++at) {
@@ -598,7 +599,8 @@ void Program::keepWhatWasDefined(const BuildRecord& record) {
 }
 
 std::optional<json> Program::buildInPart(const BuildRecord& previous, const Limits& limits) {
-	if(!previous.inPart || recording_ || previous.namespaces != namespaces_ || !leavesBudget(previous, limits))
+	if(!previous.inPart || recording_ || previous.namespaces != namespaces_ || previous.document != document() ||
+	   !leavesBudget(previous, limits))
 		return std::nullopt;
 	const auto shadows = [this](std::string_view name) { return shadowsName(primitives_, name); };
 	const std::optional<PartPlan> plan = planPart(previous, entries_, names_, shadows);
@@ -609,6 +611,7 @@ std::optional<json> Program::buildInPart(const BuildRecord& previous, const Limi
 	part.macroOperations -= previous.macroSpent;
 	try {
 		Program loaded; // the entries it runs and what they need, with the program's ns forms and files
+		loaded.setDocument(previous.document);
 		loaded.namespaces_ = namespaces_;
 		if(!namespaces_.empty()) loaded.definedInWhole_ = definitionsByFile(entries_);
 		for(std::size_t at = 0; at < entries_.size(); ++at)
@@ -620,10 +623,11 @@ std::optional<json> Program::buildInPart(const BuildRecord& previous, const Limi
 		BuiltParts parts;
 		for(const auto& definition : record->definitions)
 			for(const Gift& gift : definition->gifts) giveAgain(gift, parts);
-		json tree = treeOf(parts, defaulted_);
+		json tree = treeOf(parts, defaulted_, previous.document);
 		keepWhatWasDefined(*record);
 		record->touched = placesTouched(previous, *plan, record->definitions, names_);
 		record->inPart = true;
+		record->document = previous.document;
 		record->namespaces = namespaces_;
 		record->whole = false;
 		record->spent = {previous.spent.operations + ran->spent.operations, previous.spent.bytes + ran->spent.bytes};

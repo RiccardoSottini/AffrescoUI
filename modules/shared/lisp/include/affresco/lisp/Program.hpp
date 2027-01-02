@@ -5,6 +5,7 @@
 /// (README.md, RFC 0005).
 
 #include <affresco/core/Json.hpp>
+#include <affresco/lisp/DefForms.hpp>
 #include <affresco/lisp/Interpreter.hpp>
 
 #include <cstddef>
@@ -182,6 +183,15 @@ public:
 	/// @throws std::invalid_argument If it isn't pure.
 	void definePure(const std::string& name, Primitive primitive);
 
+	/// The kind of document it is: the one given (setDocument()); else the one a definition in it names, as
+	/// `defserver` names a server (DefForm::namesDocument), written out at its top level; else a screen. load() and
+	/// build() refuse a def-form that goes in other kinds only, naming the word, the kind and the place.
+	/// @return The kind.
+	[[nodiscard]] DocumentKind document() const;
+	/// Says what kind of document it is, for a program that is part of one: a server's file read by itself.
+	/// @param document The kind.
+	void setDocument(DocumentKind document) noexcept { document_ = document; }
+
 	/// Loads the definitions into an interpreter: macros first, then the rest, each compiled; a `def`'s value is
 	/// worked out when first read. Nothing is built, and the interpreter's own primitives, gate and author checks apply
 	/// when functions run. Definitions replace what the interpreter had of those names.
@@ -310,6 +320,7 @@ private:
 	NamedCalls named_;                                            ///< See namedCalls().
 	std::set<std::pair<std::string, std::string>> defaulted_;     ///< See defaulted().
 	std::vector<NodePlace> places_;                               ///< See nodePlaces().
+	std::optional<DocumentKind> document_;                        ///< See setDocument().
 	bool recording_ = false;                                      ///< See recordOrigins().
 	std::shared_ptr<BuildRecord> record_;                         ///< See record().
 };

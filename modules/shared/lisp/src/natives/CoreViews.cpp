@@ -219,7 +219,7 @@ Value callStep(Machine& machine, Arguments arguments) {
 		throw Problem("\"handler\" takes a function of the program, then its arguments");
 	const std::string& name = static_cast<const ClosureObject*>(arguments[0].pointer())->code->name;
 	const Definition* definition = name.empty() ? nullptr : machine.definition(name);
-	if(!definition || (definition->kind != "defn" && definition->kind != "defcommand"))
+	if(!definition || !definesFunction(definition->kind))
 		throw Problem("\"handler\" takes a function a defn or a defcommand of the program defines");
 	std::vector<Value> with;
 	with.reserve(arguments.size() - 1);

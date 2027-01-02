@@ -138,9 +138,11 @@ void giveAgain(const Gift& gift, BuiltParts& parts);
 /// @param parts The parts; their members are taken.
 /// @param defaulted Gets each section's member that is a default (Program::defaulted()); the state's keys a `defstate`
 /// starts are the caller's to add.
+/// @param document The kind of document it is.
 /// @return The tree.
 /// @throws Problem If `defscreen main` and a definition give the same.
-[[nodiscard]] json treeOf(BuiltParts& parts, std::set<std::pair<std::string, std::string>>& defaulted);
+[[nodiscard]] json treeOf(BuiltParts& parts, std::set<std::pair<std::string, std::string>>& defaulted,
+                          DocumentKind document);
 
 /// Builds one definition's part of the tree, its code already worked out.
 /// @param machine The machine.

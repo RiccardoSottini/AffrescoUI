@@ -9,6 +9,8 @@
 #include "Limits.hpp"
 #include "ProgramRules.hpp"
 
+#include <affresco/lisp/DefForms.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -436,6 +438,17 @@ ProgramReach settledReach(const json& doc, const std::set<std::string, std::less
 	return program;
 }
 
+/// Tells whether definitions of a kind give a tree the scan judges, and nothing code runs or reads: a view, a
+/// screen, a key, or what only builds (lisp::onlyBuilds()). A word that is no def-form is code.
+/// @param head The kind, a form's head.
+/// @return true if so.
+bool buildsTree(std::string_view head) {
+	const lisp::DefForm* form = lisp::defForm(head);
+	if(!form) return false;
+	return form->runs == lisp::DefRuns::View ||
+	       (form->runs == lisp::DefRuns::Nothing && form->address != lisp::DefAddress::Words);
+}
+
 /// The definitions of a document's program that run code (no view, screen or section's definition, which build a
 /// tree the scan judges) and reach a control or a review step, with their texts.
 /// @param doc The document.
@@ -446,14 +459,11 @@ std::map<std::string, std::string> controlDefinitions(const json& doc,
 	std::map<std::string, std::string> found;
 	if(!doc.is_object() || !doc.contains("program") || !doc["program"].is_object()) return found;
 	const ProgramReach program = settledReach(doc, granted);
-	static constexpr std::array<std::string_view, 12> builds = {
-	    "defview", "defscreen", "defcomponent", "defstate",    "defcomputed", "defstyle",
-	    "defmenu", "deftokens", "defpart",      "defdefaults", "defkey",      "defform"};
 	for(const auto& [file, entries] : doc["program"].items()) {
 		if(!entries.is_object()) continue;
 		for(const auto& [name, text] : entries.items())
 			if(program.control.contains(name) && text.is_string() &&
-			   std::ranges::find(builds, definitionHead(text.get_ref<const std::string&>())) == builds.end())
+			   !buildsTree(definitionHead(text.get_ref<const std::string&>())))
 				found.emplace(std::string(file).append(1, '\0').append(name), text.get<std::string>());
 	}
 	return found;

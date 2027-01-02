@@ -850,13 +850,17 @@ def cut_out(text, cut, taken):
 
 
 def language_words():
-    """The plain words the language runs: every list of words/ (Words.hpp, languageWordLists)."""
+    """The plain words the language runs: every list of words/ (Words.hpp, languageWordLists), and its def-forms."""
     folder = os.path.join(ROOT, "modules", "shared", "notation", "include", "affresco", "notation", "words")
     found = set()
     for name in sorted(os.listdir(folder)):
         with open(os.path.join(folder, name), encoding="utf-8") as words:
-            for block in re.findall(r"std::to_array<std::string_view>\(\{(.*?)\}\);", words.read(), re.S):
-                found.update(re.findall(r'"([^"]+)"', block))
+            text = words.read()
+        if name == "Definitions.hpp":
+            found.update(re.findall(r'\.name = "([^"]+)"', text))
+            continue
+        for block in re.findall(r"std::to_array<std::string_view>\(\{(.*?)\}\);", text, re.S):
+            found.update(re.findall(r'"([^"]+)"', block))
     return found
 
 
