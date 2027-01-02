@@ -205,7 +205,7 @@ jobs:
       needs.changes.outputs.code == 'true' &&
       (github.event_name != 'push' || github.event.before != '0000000000000000000000000000000000000000')
     runs-on: ubuntu-24.04
-    timeout-minutes: 90 # about 5 minutes, and it grows with the files a change touches (a large change: about 30)
+    timeout-minutes: 300 # about 5 minutes, and it grows with the files a change touches: 1,200 files take hours
     env:
       LLVM_BIN: /usr/lib/llvm-18/bin # the quality gate's clang and clang-tidy, from one release
       QUALITY_JOBS: "4"
@@ -219,7 +219,7 @@ jobs:
           # libatspi2.0-dev: configured as the Linux job is, so the accessibility sources are in compile_commands.json
           packages: clang-18 clang-tidy-18 llvm-18 python3-venv libatspi2.0-dev
           cache: "" # clang-tidy compiles nothing
-      - name: Generalism gate # tools/quality/README.md: apps are folders of JSON, the engine holds mechanisms
+      - name: Generalism gate # tools/quality/README.md: apps are folders of Lisp, the engine holds mechanisms
         run: tools/quality/run.sh generalism
       - name: Quality gate # tools/quality/README.md: the base's rules, on what the change touches
         if: success() || failure()

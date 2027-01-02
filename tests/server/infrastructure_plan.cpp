@@ -3,12 +3,12 @@
 
 #include "Infrastructures.hpp"
 
+#include <affresco/core/Portable.hpp>
 #include <affresco/infrastructure/Plan.hpp>
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <optional>
@@ -172,8 +172,8 @@ TEST_CASE("infrastructure: the container's Compose file has the volume, the secr
 }
 
 TEST_CASE("infrastructure: the files, written where the tools that read them can be tried" *
-          doctest::skip(!std::getenv("AFFRESCOUI_INFRASTRUCTURE_OUT"))) { // NOLINT(concurrency-mt-unsafe): only read
-	const std::filesystem::path out(std::getenv("AFFRESCOUI_INFRASTRUCTURE_OUT")); // NOLINT(concurrency-mt-unsafe)
+          doctest::skip(!environmentVariable("AFFRESCOUI_INFRASTRUCTURE_OUT"))) {
+	const std::filesystem::path out(environmentVariable("AFFRESCOUI_INFRASTRUCTURE_OUT").value_or("."));
 	for(const char* name : {"aws", "container"}) {
 		std::filesystem::create_directories(out / name);
 		const Infrastructure one = example(name);

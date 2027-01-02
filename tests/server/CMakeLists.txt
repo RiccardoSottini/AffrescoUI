@@ -11,9 +11,6 @@ target_compile_definitions(affrescoui_server_tests PRIVATE DOCTEST_CONFIG_USE_ST
 	AFFRESCOUI_EXAMPLES="${PROJECT_SOURCE_DIR}/examples" AFFRESCOUI_RFCS="${PROJECT_SOURCE_DIR}/rfcs"
 	AFFRESCOUI_TUTORIAL="${PROJECT_SOURCE_DIR}/website/tutorial/shopping") # tutorial.cpp
 target_compile_options(affrescoui_server_tests PRIVATE ${AFFRESCOUI_WARNINGS})
-if(MSVC) # infrastructure_plan.cpp reads a variable with std::getenv
-	target_compile_definitions(affrescoui_server_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
-endif()
 set_target_properties(affrescoui_server_tests PROPERTIES CXX_EXTENSIONS OFF
 	RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR})
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::server_core) # a server on the example's program
