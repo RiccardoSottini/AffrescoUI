@@ -56,11 +56,11 @@ public:
 		shape_.isPublic = options.value("public", false);
 		shape_.roles = options.value("for", std::vector<std::string>());
 		readPath();
-		shape_.inQuery = program_.typed(route_, "query");
+		shape_.inQuery = server::Program::typed(route_, "query");
 		shape_.headers = wired("headers");
 		shape_.cookies = wired("cookies");
 		shape_.hasBody = options.contains("body");
-		shape_.body = program_.typed(route_, "body");
+		shape_.body = server::Program::typed(route_, "body");
 		shape_.bodyBytes = options.value("maxKb", program_.bounds().bodyKb) * 1024;
 		if(options.contains("cache")) shape_.cache = options["cache"].get<std::size_t>();
 		if(options.contains("verify")) readVerify(options["verify"]);
@@ -74,7 +74,7 @@ private:
 	}
 	/// Reads the path's parameters.
 	void readPath() {
-		shape_.inPath = program_.typed(route_, "path");
+		shape_.inPath = server::Program::typed(route_, "path");
 		std::set<std::string> typed;
 		for(const server::Argument& argument : shape_.inPath) typed.insert(argument.name);
 		if(typed != namesIn(shape_.path)) wrong("has a path and a :path that name different things");
@@ -83,7 +83,7 @@ private:
 	[[nodiscard]] std::vector<WireArgument> wired(const char* key) const {
 		const bool header = std::string_view(key) == "headers";
 		std::vector<WireArgument> made;
-		for(server::Argument& argument : program_.typed(route_, key)) {
+		for(server::Argument& argument : server::Program::typed(route_, key)) {
 			const json& said = route_.options[key][argument.name];
 			std::string wire = said.is_object() ? said.value("name", argument.name) : argument.name;
 			if(header) wire = lower(std::move(wire));
@@ -238,28 +238,48 @@ Read<json> requestOf(const http::Call& call, const RouteShape& shape) {
 	return request;
 }
 
-http::Answer answerOf(const json& value, const RouteShape& shape, const std::string& sessionCookie) {
-	if(value.is_null()) return {.status = 204};
+namespace {
+
+/// Checks that what a route gave is an answer: a map of the four things one has. @param value It.
+/// @throws DocumentError If it isn't.
+void checkAnswer(const json& value) {
+	static constexpr auto keys = std::to_array<std::string_view>({"status", "body", "headers", "cookies"});
 	if(!value.is_object()) notAnAnswer("is a map: {:status 200 :body ...}");
 	for(const auto& [key, part] : value.items())
-		if(key != "status" && key != "body" && key != "headers" && key != "cookies")
+		if(!std::ranges::contains(keys, key))
 			notAnAnswer("has no \"" + key + "\": it is :status, :body, :headers and :cookies");
+}
+
+/// Writes an answer's status and its body. @param value What the route gave. @param answer Gets them.
+void addBody(const json& value, http::Answer& answer) {
 	const json body = value.value("body", json());
-	http::Answer answer;
 	const json status = value.value("status", json(body.is_null() ? 204 : 200));
 	if(!status.is_number_integer() || status < 200 || status > 599) notAnAnswer("has a :status that isn't one");
 	answer.status = status.get<int>();
-	if(!body.is_null()) {
-		answer.type = body.is_string() ? "text/plain; charset=utf-8" : "application/json";
-		answer.body = std::make_shared<const std::string>(
-		    body.is_string() ? body.get<std::string>() : body.dump(-1, ' ', false, json::error_handler_t::replace));
-	}
+	if(body.is_null()) return;
+	answer.type = body.is_string() ? "text/plain; charset=utf-8" : "application/json";
+	answer.body = std::make_shared<const std::string>(
+	    body.is_string() ? body.get<std::string>() : body.dump(-1, ' ', false, json::error_handler_t::replace));
+}
+
+/// Writes an answer's headers; its type is one of them. @param value What the route gave. @param answer Gets them.
+void addHeaders(const json& value, http::Answer& answer) {
 	const json headers = value.value("headers", json::object());
 	if(!headers.is_object()) notAnAnswer("has :headers that aren't a map");
 	for(const auto& [name, said] : headers.items()) {
 		if(lower(name) == "content-type") answer.type = wordOf(said, name);
 		else answer.headers.push_back({.name = name, .value = wordOf(said, name)});
 	}
+}
+
+} // namespace
+
+http::Answer answerOf(const json& value, const RouteShape& shape, const std::string& sessionCookie) {
+	if(value.is_null()) return {.status = 204};
+	checkAnswer(value);
+	http::Answer answer;
+	addBody(value, answer);
+	addHeaders(value, answer);
 	addCookies(value.value("cookies", json::object()), sessionCookie, answer);
 	if(shape.cache && shape.method == "GET" && answer.status == 200)
 		answer.cache = (shape.isPublic ? "public, max-age=" : "private, max-age=") + std::to_string(*shape.cache);

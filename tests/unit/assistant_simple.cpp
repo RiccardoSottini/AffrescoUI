@@ -151,8 +151,7 @@ struct App {
 	}
 
 	/// The id of the simulated proposal's card, which no message brought (test.warnings).
-	/// @return The node's id.
-	[[nodiscard]] const char* warned() const { return "assistantWaiting9"; }
+	static constexpr const char* warned = "assistantWaiting9";
 
 	/// Finds a panel by its accessible label.
 	/// @param in Where to look (it and its descendants), or nullptr.
@@ -253,7 +252,7 @@ TEST_CASE("assistant simple: a card says every warning of a change in words, and
 		CAPTURE(file);
 		App app(file);
 		app.run("test.warnings");
-		const std::string card = app.words(app.warned());
+		const std::string card = app.words(App::warned);
 		CAPTURE(card);
 		for(const char* line :
 		    {"Keep one address for each customer", "From the assistant", "Waiting", "Changes how 2 parts look",

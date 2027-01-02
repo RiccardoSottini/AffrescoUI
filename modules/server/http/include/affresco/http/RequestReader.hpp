@@ -88,6 +88,9 @@ private:
 	/// Reads how long the body is.
 	/// @return The status of the refusal, or 0.
 	int readFraming();
+	/// Reads whether the caller waits to be asked for the body (`Expect: 100-continue`).
+	/// @return The status of the refusal, or 0.
+	int readExpected();
 	/// Reads the body as far as it is there.
 	/// @return How far the request is.
 	State readBody();

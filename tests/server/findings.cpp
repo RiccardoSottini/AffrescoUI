@@ -6,6 +6,7 @@
 #include <affresco/lisp/DefForms.hpp>
 
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <sstream>
 
@@ -83,7 +84,7 @@ TEST_CASE("errors name the file, the line and the definition") {
 	finds("/menu/controller.lisp/menuPage", ":public true", "", "a route says who may call it");
 	finds("/days/work.lisp/closeDay", ":as owner", "", "days/work.lisp closeDay: ");
 	finds("/kitchen/work.lisp/printTicket", ":from tickets", ":from boxes", ":from is a queue's resource or a topic");
-	finds("/orders/rules.lisp/ownTable", "it.table", "it.tabel", "\"orders\" has no field \"tabel\"");
+	finds("/orders/rules.lisp/ownTable", "it.table", "it.tabel", R"("orders" has no field "tabel")");
 	finds("/orders/rules.lisp/ownTable", "placeOrder", "placeOrders", ":may: there is no command \"placeOrders\"");
 	finds("/orders/service.lisp/open-order", "data.tableOrder", "data.tableOrders",
 	      "there is no query \"tableOrders\"");
@@ -93,6 +94,13 @@ TEST_CASE("errors name the file, the line and the definition") {
 	finds("/index.server.lisp/osteria", ":watches 32", ":wathces 32", ":limits has no \"wathces\"");
 	finds("/menu/controller.lisp/setPrice", "", "(defscreen setPrice \"A price.\" [:column])", "defscreen");
 	finds("/orders/service.lisp/order-total", "(:total", "(speak \"x\") (:total", "speak");
+}
+
+TEST_CASE("no definition is named as what :may says besides the commands") {
+	for(const char* word : {"read", "run", "propose"})
+		finds(std::string("/menu/controller.lisp/") + word, "",
+		      std::format(R"((defcommand {} "It does." [] nil))", word),
+		      std::format(R"("{}" is a word of the server's own: name it otherwise)", word));
 }
 
 TEST_CASE("an area owns its models, and one at the root has no owner") {

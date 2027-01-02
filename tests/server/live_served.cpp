@@ -189,7 +189,8 @@ TEST_CASE("live: a page signs in for a cookie, is never given a session it could
 		CHECK(hear(*theirs)["type"] != "welcome");
 	}
 
-	CHECK(page.ask("POST", "/sign-out", origin + typed + "Cookie: " + cookie + "\r\n", "{}").contains(" 20"));
+	const std::string signedIn = origin + typed + "Cookie: " + cookie + "\r\n";
+	CHECK(page.ask("POST", "/sign-out", signedIn, "{}").contains(" 20"));
 	CHECK(hear(*mine)["kind"] == "signIn");
 }
 

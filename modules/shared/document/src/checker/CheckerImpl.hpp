@@ -9,6 +9,7 @@
 #include "CheckerShapes.hpp"
 
 #include "Expression.hpp"
+#include "InterfaceParts.hpp"
 #include "ProgramRules.hpp"
 #include "BuildLimits.hpp"
 #include "StateTypes.hpp"
@@ -281,6 +282,11 @@ private:
 	/// @param step The step's object.
 	/// @param place Where it is.
 	void walkImageStep(const json& step, const std::string& place);
+	/// Checks an "image" step's "with": the asset it names, and that its operation reads every key.
+	/// @param with The arguments, an object.
+	/// @param operation The operation.
+	/// @param place Where the step is.
+	void checkImageArguments(const json& with, const ImageOperationWords& operation, const std::string& place);
 
 	/* Audio (CheckerAudio.cpp) */
 

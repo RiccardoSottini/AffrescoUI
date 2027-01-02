@@ -19,6 +19,7 @@ namespace {
 /// @return Them, in the reference's order.
 [[nodiscard]] std::vector<std::string> operationNames(const std::vector<ImageOperationWords>& operations) {
 	std::vector<std::string> names;
+	names.reserve(operations.size());
 	for(const ImageOperationWords& operation : operations) names.emplace_back(operation.name);
 	return names;
 }
@@ -63,13 +64,17 @@ void Checker::walkImageStep(const json& step, const std::string& place) {
 	}
 	const auto with = step.find("with");
 	if(with == step.end() || !with->is_object()) return; // computed whole: its keys aren't known
-	if(const auto asset = with->find("asset"); asset != with->end() && literalText(*asset))
+	checkImageArguments(*with, *operation, place);
+}
+
+void Checker::checkImageArguments(const json& with, const ImageOperationWords& operation, const std::string& place) {
+	if(const auto asset = with.find("asset"); asset != with.end() && literalText(*asset))
 		refer("asset", "assets", asset->get<std::string>(), "", place + ".with.asset");
-	for(const auto& [key, value] : with->items())
-		if(std::ranges::find(operation->with, key) == operation->with.end())
-			report(std::format("{}.with.{}", place, key), std::format("'{}' doesn't read '{}'", operation->name, key),
+	for(const auto& [key, value] : with.items())
+		if(std::ranges::find(operation.with, key) == operation.with.end())
+			report(std::format("{}.with.{}", place, key), std::format("'{}' doesn't read '{}'", operation.name, key),
 			       hint([&] {
-				       const std::vector<std::string> keys(operation->with.begin(), operation->with.end());
+				       const std::vector<std::string> keys(operation.with.begin(), operation.with.end());
 				       return hintFor(key, keys, "", "it reads:");
 			       }));
 }

@@ -32,7 +32,7 @@ constexpr std::size_t maxPictures = 500; ///< The most PNG files one export writ
 /// @param s The step.
 /// @param engine The runtime, which has a window.
 /// @return The laid-out panels, in order.
-std::vector<Panel*> pagesOf(const Running& s, ViewEngine& engine) {
+std::vector<Panel*> pagesOf(const Running& s, const ViewEngine& engine) {
 	const json ids = s.list(s.step.value("pages", json()), s.where + ".pages");
 	if(!ids.is_array() || ids.empty() || ids.size() > maxPages)
 		fail(s.where + ".pages", "must be a list of 1 to 2000 node ids");
@@ -78,7 +78,7 @@ std::vector<std::uint8_t> pdfOf(const Running& s, const std::vector<Panel*>& pag
 /// @param engine The runtime.
 /// @param page The panel.
 /// @return The file's bytes, or none if the window draws nothing (headless).
-std::vector<std::uint8_t> pngOf(const Running& s, ViewEngine& engine, Panel& page) {
+std::vector<std::uint8_t> pngOf(const Running& s, const ViewEngine& engine, Panel& page) {
 	double scale = 2.0;
 	if(s.step.contains("scale")) {
 		const json given = s.value("scale");
@@ -131,7 +131,7 @@ void exportFailed(const Running& s, const std::string& message) {
 /// @param view The scene node, for a glTF.
 /// @param warnings Filled in with the glTF's warnings.
 /// @return The files, none of them empty, or nothing if the export failed.
-std::vector<std::vector<std::uint8_t>> drawFiles(const Running& s, ViewEngine& engine, const std::string& kind,
+std::vector<std::vector<std::uint8_t>> drawFiles(const Running& s, const ViewEngine& engine, const std::string& kind,
                                                  const std::vector<Panel*>& pages, const std::string& title,
                                                  const scene3d::SceneView* view, std::vector<std::string>& warnings) {
 	std::vector<std::vector<std::uint8_t>> files;
@@ -205,7 +205,7 @@ bool exportFile(const Running& s) {
 	s.steps.checkControl(s.where);
 	const ExportAsked asked = exportAsked(s);
 	const std::string& kind = asked.kind;
-	ViewEngine& engine = viewOf(s);
+	const ViewEngine& engine = viewOf(s);
 	if(!engine.window || dialogRefused(s)) return true; // a check or a preview: nothing to draw
 	const std::vector<Panel*> pages = pagesOf(s, engine);
 	if(kind == "gltf" && pages.size() != 1) fail(s.where + ".pages", "a glTF file is of one node");

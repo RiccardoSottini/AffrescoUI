@@ -77,7 +77,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 		const auto program = affresco::spaces::build(
 		    read, {.name = "clerk", .role = "clerk", .with = &shared(), .as = {"clerk"}, .commit = "1"}, limits);
 		confined(*program);
-	} catch(const affresco::server::ProgramError&) { // refused, with what is wrong
+	} catch(const affresco::server::ProgramError&) {
+		return 0; // refused, with what is wrong
 	}
 	return 0;
 }

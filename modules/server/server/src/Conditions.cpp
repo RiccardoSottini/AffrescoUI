@@ -7,6 +7,9 @@
 
 #include <algorithm>
 #include <array>
+#include <optional>
+#include <string>
+#include <string_view>
 #include <utility>
 
 namespace affresco::server {
@@ -23,6 +26,20 @@ namespace {
 /// The words that compare two sides.
 constexpr std::array<std::pair<std::string_view, Op>, 5> comparisons = {
     {{"=", Op::Equal}, {"<", Op::Less}, {"<=", Op::LessEqual}, {">", Op::Greater}, {">=", Op::GreaterEqual}}};
+
+/// What a word compares for. @param word The word. @return The operation, or std::nullopt if it compares nothing.
+std::optional<Op> comparisonOf(std::string_view word) {
+	for(const auto& [written, op] : comparisons)
+		if(written == word) return op;
+	return std::nullopt;
+}
+
+/// The word of a comparison. @param op The comparison. @return It.
+std::string wordOf(Op op) {
+	for(const auto& [written, compares] : comparisons)
+		if(compares == op) return std::string(written);
+	return ""; // no other operation compares
+}
 
 /// Makes a condition of parts. @param op All, Any or Not. @param parts Its parts. @return It.
 Condition joined(Op op, std::vector<Condition> parts) {
@@ -89,13 +106,12 @@ std::optional<Condition> comparisonOf(const std::vector<Form>& items) {
 		return head == "nil?" ? made : negated(std::move(made));
 	}
 	if(items.size() != 3) return std::nullopt;
-	const auto found = std::ranges::find(comparisons, std::string_view(head == "not=" ? "=" : head),
-	                                     &std::pair<std::string_view, Op>::first);
-	if(found == comparisons.end()) return std::nullopt;
+	const std::optional<Op> op = comparisonOf(head == "not=" ? std::string_view("=") : std::string_view(head));
+	if(!op) return std::nullopt;
 	std::optional<Operand> left = operandOf(items[1]);
 	std::optional<Operand> right = operandOf(items[2]);
 	if(!left || !right) return std::nullopt;
-	made.op = found->second;
+	made.op = *op;
 	made.left = std::move(*left);
 	made.right = std::move(*right);
 	return head == "not=" ? negated(std::move(made)) : made;
@@ -349,8 +365,7 @@ private:
 		if(value.is_null()) return std::nullopt; // neither true nor false
 		Op op = left ? turned(condition.op) : condition.op;
 		if(!so) op = opposite(op);
-		const auto written = std::ranges::find(comparisons, op, &std::pair<std::string_view, Op>::second);
-		return json{{name, {{std::string(written->first), value}}}};
+		return json{{name, {{wordOf(op), value}}}};
 	}
 
 	const json& viewer_; ///< The viewer.

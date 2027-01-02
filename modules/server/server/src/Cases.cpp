@@ -21,7 +21,7 @@ namespace affresco::server {
 
 namespace {
 
-constexpr std::uintmax_t maxCaseBytes = 1024 * 1024; ///< Of a file of cases.
+constexpr std::uintmax_t maxCaseBytes = std::uintmax_t{1024} * 1024; ///< Of a file of cases.
 
 /// Reads two digits. @param text The text. @param at Where they are. @param most The most they may be. @return Them.
 std::optional<int> digits(std::string_view text, std::size_t at, int most) {
@@ -205,7 +205,7 @@ std::vector<Case> readCases(const std::string& file) {
 	const std::uintmax_t size = std::filesystem::file_size(file, error);
 	if(error || size > maxCaseBytes)
 		throw ProgramError({{true, "it can't be read, or holds more than 1 MiB", file, 0, 0, ""}});
-	std::ifstream in(file, std::ios::binary);
+	const std::ifstream in(file, std::ios::binary);
 	std::ostringstream text;
 	text << in.rdbuf();
 	json written;

@@ -68,8 +68,10 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 		if(data[0] % 3 == 0) record(text);
 		else if(data[0] % 3 == 1) asking(affresco::parseUntrusted(text));
 		else asking(affresco::server::readGrantForm(text));
-	} catch(const affresco::DocumentError&) {     // refused, with what is wrong
-	} catch(const affresco::json::parse_error&) { // parseUntrusted()'s
+	} catch(const affresco::DocumentError&) {
+		return 0; // refused, with what is wrong
+	} catch(const affresco::json::parse_error&) {
+		return 0; // parseUntrusted()'s
 	}
 	return 0;
 }

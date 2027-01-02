@@ -67,7 +67,7 @@ struct Tablet {
 		remote::Options options;
 		options.address = remote::liveAddress(address);
 		options.client = name;
-		options.uses = [uses] { return uses; };
+		options.uses = [uses = uses] { return uses; };
 		options.later = [](int, const std::function<void()>&) {}; // it loses nothing here
 		options.chance = [] { return 0.5; };
 		options.key = [] { return std::string("a key"); };

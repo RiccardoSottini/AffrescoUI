@@ -10,23 +10,27 @@ namespace affresco::conform {
 
 namespace {
 
+/// Whether a message says a text. @param message It. @param key Under which name. @return true if so.
+bool saysText(const json& message, const char* key) { return message.contains(key) && message[key].is_string(); }
+
+/// Whether what a caller says is a request, asked a number of times that may be. @param message It. @return true if so.
+bool isRequest(const json& message) {
+	if(!saysText(message, "method") || !saysText(message, "path")) return false;
+	if(!message.contains("times")) return true;
+	const json& times = message["times"];
+	return times.is_number_unsigned() && times > 0 && times <= ExchangeLimits::times;
+}
+
 /// What a message is. @param message It. @return Its kind, or std::nullopt.
 std::optional<LineKind> kindOf(const json& message) {
 	if(!message.is_object()) return std::nullopt;
-	const auto text = [&](const char* key) { return message.contains(key) && message[key].is_string(); };
-	if(text("note")) return LineKind::Note;
-	if(text("needs")) return LineKind::Needs;
-	if(!text("from")) return std::nullopt;
-	if(text("type")) return LineKind::Live;
-	if(message["from"] != "server") {
-		if(!text("method") || !text("path")) return std::nullopt;
-		if(!message.contains("times")) return LineKind::Request;
-		const json& times = message["times"];
-		const bool some = times.is_number_unsigned() && times > 0 && times <= ExchangeLimits::times;
-		return some ? std::optional(LineKind::Request) : std::nullopt;
-	}
+	if(saysText(message, "note")) return LineKind::Note;
+	if(saysText(message, "needs")) return LineKind::Needs;
+	if(!saysText(message, "from")) return std::nullopt;
+	if(saysText(message, "type")) return LineKind::Live;
+	if(message["from"] != "server") return isRequest(message) ? std::optional(LineKind::Request) : std::nullopt;
 	if(message.contains("status") && message["status"].is_number_integer()) return LineKind::Answer;
-	if(text("stream") && text("event")) return LineKind::Event;
+	if(saysText(message, "stream") && saysText(message, "event")) return LineKind::Event;
 	return std::nullopt;
 }
 
@@ -44,6 +48,18 @@ std::string shown(const json& value) {
 	if(text.size() > most) text = text.substr(0, most) + "...";
 	return text;
 }
+
+/// What differs at a place. @param at The place. @param must What must be said. @param said What was.
+/// @return The sentence.
+std::string otherwise(const std::string& at, const json& must, const json& said) {
+	return at + ": " + shown(must) + " must be said, and " + shown(said) + " was";
+}
+
+/// The place of an object's member. @param at The object's. @param key The member's name. @return It.
+std::string memberOf(const std::string& at, const std::string& key) { return at + "." + key; }
+
+/// The place of a list's item. @param at The list's. @param index Which item. @return It.
+std::string itemOf(const std::string& at, std::size_t index) { return at + "[" + std::to_string(index) + "]"; }
 
 } // namespace
 
@@ -103,32 +119,40 @@ json Names::filled(const json& message) {
 }
 
 std::optional<std::string> Names::differs(const json& expected, const json& said, const std::string& at) {
-	if(expected.is_string()) {
-		const std::string name = onlyName(expected.get_ref<const std::string&>());
-		const auto found = values_.find(name);
-		if(!name.empty() && found == values_.end()) {
-			if(values_.size() >= ExchangeLimits::names) return at + ": this names too many values";
-			values_[name] = said;
-			return std::nullopt;
-		}
-		const json& must = name.empty() ? expected : found->second;
-		if(must == said) return std::nullopt;
-		return at + ": " + shown(must) + " must be said, and " + shown(said) + " was";
-	}
-	if(expected.is_object() && said.is_object()) {
-		for(const auto& [key, value] : expected.items()) {
-			if(!said.contains(key)) return at + "." + key + ": nothing was said, and " + shown(value) + " must be";
-			if(auto what = differs(value, said[key], at + "." + key)) return what;
-		}
-		return std::nullopt;
-	}
-	if(expected.is_array() && said.is_array() && expected.size() == said.size()) {
-		for(std::size_t i = 0; i < expected.size(); ++i)
-			if(auto what = differs(expected[i], said[i], at + "[" + std::to_string(i) + "]")) return what;
-		return std::nullopt;
-	}
+	if(expected.is_string()) return textDiffers(expected, said, at);
+	if(expected.is_object() && said.is_object()) return membersDiffer(expected, said, at);
+	if(expected.is_array() && said.is_array() && expected.size() == said.size()) return itemsDiffer(expected, said, at);
 	if(expected == said) return std::nullopt;
-	return at + ": " + shown(expected) + " must be said, and " + shown(said) + " was";
+	return otherwise(at, expected, said);
+}
+
+std::optional<std::string> Names::textDiffers(const json& expected, const json& said, const std::string& at) {
+	const std::string name = onlyName(expected.get_ref<const std::string&>());
+	const auto found = values_.find(name);
+	if(!name.empty() && found == values_.end()) {
+		if(values_.size() >= ExchangeLimits::names) return at + ": this names too many values";
+		values_[name] = said;
+		return std::nullopt;
+	}
+	const json& must = name.empty() ? expected : found->second;
+	if(must == said) return std::nullopt;
+	return otherwise(at, must, said);
+}
+
+std::optional<std::string> Names::membersDiffer(const json& expected, const json& said, const std::string& at) {
+	for(const auto& [key, value] : expected.items()) {
+		const std::string place = memberOf(at, key);
+		if(!said.contains(key))
+			return std::string(place).append(": nothing was said, and ").append(shown(value)).append(" must be");
+		if(auto what = differs(value, said[key], place)) return what;
+	}
+	return std::nullopt;
+}
+
+std::optional<std::string> Names::itemsDiffer(const json& expected, const json& said, const std::string& at) {
+	for(std::size_t i = 0; i < expected.size(); ++i)
+		if(auto what = differs(expected[i], said[i], itemOf(at, i))) return what;
+	return std::nullopt;
 }
 
 } // namespace affresco::conform

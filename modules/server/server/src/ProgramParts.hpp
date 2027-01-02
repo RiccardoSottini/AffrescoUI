@@ -68,8 +68,8 @@ private:
 	void readFile(const std::string& file, const json& definitions);
 	/// Reads a file's `ns`. @param form It.
 	void readNamespace(const Form& form);
-	/// Reads one form of a file. @param form It. @param text Its entry's text, comments and all.
-	void readForm(const Form& form, const std::string& text);
+	/// Reads one form of a file. @param form It. @param name What its entry is called: the definition's name.
+	void readForm(const Form& form, const std::string& name);
 	/// Reads a def-form of the server. @param form It. @param items Its parts. @param word Its word's entry.
 	void readDefinition(const Form& form, const std::vector<Form>& items, const WordSpec& word);
 	/// Reads a definition's name, place and sentence. @param form It. @param items What it holds. @param word Its word.
@@ -92,7 +92,7 @@ private:
 	void readCode(Definition& definition, const KeySpec& key, const Pair& pair);
 	/// Reads a connection's operations. @param definition It. @param items Its forms.
 	/// @param from The first after its keys.
-	void readOperations(Definition& definition, const std::vector<Form>& items, std::size_t from);
+	static void readOperations(Definition& definition, const std::vector<Form>& items, std::size_t from);
 	/// Reads a plain `def` that names a type. @param items Its parts. @return Whether it does.
 	bool readType(const std::vector<Form>& items);
 	/// Reads the members of `:migrations`, `:fields` or `:arguments`. @param shape Which. @param form They.

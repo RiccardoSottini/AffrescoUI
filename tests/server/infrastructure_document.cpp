@@ -6,6 +6,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <format>
 #include <string>
 
 using namespace affresco;
@@ -32,8 +33,8 @@ std::string rights(const Grant& grant, const std::string& name) {
 
 TEST_CASE("infrastructure: no text holds an expression that a provider's tool would work out") {
 	const auto photos = [](const std::string& bucket) {
-		return refusal(
-		    changed({{"photos", "(defresource photos \"Pictures.\" :is (s3 :bucket \"" + bucket + "\"))"}}, "aws"));
+		return refusal(changed(
+		    {{"photos", std::format(R"((defresource photos "Pictures." :is (s3 :bucket "{}")))", bucket)}}, "aws"));
 	};
 	CHECK(photos("osteria-photos").empty());
 	CHECK(photos("${file(1)}").contains("only itself"));
@@ -62,8 +63,7 @@ TEST_CASE("infrastructure: values shared by several are read from the file they 
 	CHECK(aws.provider() == "aws");
 	CHECK(aws.document()["limits"]["cost"]["month"] == 400);
 	CHECK(aws.document()["permissions"]["ask"][0] == "agent(/processes)");
-	REQUIRE(aws.rollout());
-	const Rollout rollout = aws.rollout().value();
+	const Rollout rollout = server::test::the(aws.rollout());
 	CHECK(rollout.steps == std::vector<int>{5, 25, 100});
 	CHECK(rollout.holdMs == 600'000);
 	CHECK(aws.objectives() == std::vector<std::string>{"ordersAnswerFast", "ticketsDontWait"});

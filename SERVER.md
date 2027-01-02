@@ -146,7 +146,8 @@ A program has these words besides the language's:
 ```
 
 - **Who may** (`:may`): these roles may read, or run these commands, on these models. `:when` narrows it to some records
-  and `:fields` to some fields. `run` stands for every command, and `:on all` for every model.
+  and `:fields` to some fields. `run` stands for every command, and `:on all` for every model. So no definition is named
+  `read`, `run` or `propose` (which a grant's `:may` says): it is refused, as a name that is one of the server's words is.
 - **What must hold** (`:always`, `:never`): asked of every record a command wrote, before anything is kept, whoever ran it.
   `was` is the record before, and `(deleted? it)` says that it went.
 - **What a viewer may not read is answered as what isn't there:** `missing`, in the same words.

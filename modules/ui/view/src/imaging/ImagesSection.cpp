@@ -130,7 +130,8 @@ constexpr std::array<std::string_view, 8> entryKeys{"width", "height", "format",
 	const json& list = expect::object(entry["tools"], at + ".tools");
 	if(list.empty()) expect::fail(at + ".tools", "expected at least one tool");
 	if(list.size() > 64) expect::fail(at + ".tools", "at most 64 tools");
-	for(const auto& [name, tool] : list.items()) tools.push_back(readTool(name, tool, limits, at + ".tools." + name));
+	for(const auto& [name, tool] : list.items())
+		tools.push_back(readTool(name, tool, limits, std::string(at).append(".tools.").append(name)));
 	return tools;
 }
 

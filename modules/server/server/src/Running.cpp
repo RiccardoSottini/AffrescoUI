@@ -6,6 +6,7 @@
 #include "affresco/server/Schedule.hpp"
 
 #include <algorithm>
+#include <format>
 
 namespace affresco::server {
 
@@ -18,13 +19,15 @@ std::string placeOfId(const json& value, const std::string& id, const std::strin
 	if(!value.is_structured()) return "";
 	std::size_t index = 0;
 	for(const auto& [key, member] : value.items()) {
-		const std::string inner = value.is_array() ? at + "[" + std::to_string(index++) + "]" : at + "." + key;
+		const std::string inner =
+		    value.is_array() ? std::format("{}[{}]", at, index++) : std::string(at).append(".").append(key);
 		if(std::string found = placeOfId(member, id, inner); !found.empty()) return found;
 	}
 	return "";
 }
 
-/// Turns what a store refuses into words. @param error It. @throws Refused Or the error, for a fault of the program.
+/// Turns what a store refuses into words, where it is caught. @param error It.
+/// @throws Refused Or the error itself, for a fault of the program.
 [[noreturn]] void refuseData(const data::DataError& error) {
 	const std::string& code = error.code();
 	Refusal refusal{.kind = RefusalKind::Rule, .message = "", .at = "", .rule = code, .mustHold = true};
@@ -34,7 +37,7 @@ std::string placeOfId(const json& value, const std::string& id, const std::strin
 	else if(code == "limit") {
 		refusal = {.kind = RefusalKind::Limit, .message = "The server keeps no more of these."};
 	} else {
-		throw error;
+		throw;
 	}
 	throw Refused(std::move(refusal));
 }
@@ -66,7 +69,7 @@ void asQueued(data::Message& message, const Definition& queue) {
 
 } // namespace
 
-void Server::Impl::wrote(const std::string& model, const std::string& id, const json& was, const json& it) {
+void Server::Impl::wrote(const std::string& model, const std::string& id, const json& was, const json& it) const {
 	session->written.try_emplace({model, id}, Written{was, nullptr}).first->second.it = it;
 	session->records.insert_or_assign({model, id}, it);
 }
@@ -111,13 +114,13 @@ void Server::Impl::remove(const std::string& model, const std::string& id) {
 	wrote(model, id, was, nullptr);
 }
 
-void Server::Impl::leave(const std::string& kind, const std::string& name, json body) {
+void Server::Impl::leave(const std::string& kind, const std::string& name, json body) const {
 	const char* word = kind == "topic" ? "deftopic" : kind == "queue" ? "defresource" : "defworkflow";
 	const Definition* definition = program->find(word, name);
 	if(!definition || (kind == "queue" && definition->options.value("is", "") != "queue"))
 		refuse(RefusalKind::Failed, "There is no " + kind + " \"" + name + "\".");
 	if(kind != "queue") {
-		const std::vector<Argument> types = program->typed(*definition, kind == "topic" ? "fields" : "arguments");
+		const std::vector<Argument> types = Program::typed(*definition, kind == "topic" ? "fields" : "arguments");
 		if(const std::optional<Refusal> wrong = checkShape(types, body, name))
 			refuse(RefusalKind::Failed, wrong->message, wrong->at);
 	}
@@ -145,7 +148,7 @@ void Server::Impl::leave(const std::string& kind, const std::string& name, json 
 	session->messages.clear();
 }
 
-std::uint64_t Server::Impl::commit(const data::RunNote& note) {
+std::uint64_t Server::Impl::commit(const data::RunNote& note) const {
 	data::RunNote kept = note;
 	kept.agent = session->viewer.agent;
 	if(session->standing) kept.chain = session->standing->chain();
@@ -172,6 +175,7 @@ Result Server::Impl::command(const Command& command, const Request& request) {
 	store.begin();
 	try {
 		std::vector<json> given;
+		given.reserve(command.parameters.size());
 		for(const std::string& parameter : command.parameters) given.push_back(arguments.value(parameter, json()));
 		const json value = run(command.function, given);
 		if(session->refused) throw Refused(*session->refused); // even if the program went on after it

@@ -101,7 +101,7 @@ TEST_CASE("notation json: a screen, an app or a part written in JSON is refused 
 
 TEST_CASE("notation json: a built document, another format's file and a file of data are read as they were") {
 	const AsPrograms closed;
-	CHECK(draftOf(Screen::fromString(std::string(draftInJson), ".")).empty()); // what the wire and a host carry
+	CHECK(draftOf(Screen::fromString(draftInJson, ".")).empty()); // what the wire and a host carry
 	const std::string card = R"({"type": "AdaptiveCard", "version": "1.5", "body": []})";
 	CHECK(affresco::notation::jsonText(card, "card.screen.json") == card);
 	const json records = json::array({{{"id", "a"}}});

@@ -16,6 +16,6 @@ void attachImageDocuments(ViewEngine& engine);
 
 /// Detaches the runtime's images from it, as it goes away: the views that outlive it publish nothing.
 /// @param engine The runtime.
-void detachImageDocuments(ViewEngine& engine) noexcept;
+void detachImageDocuments(const ViewEngine& engine) noexcept;
 
 } // namespace affresco::format

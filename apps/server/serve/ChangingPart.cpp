@@ -344,10 +344,9 @@ private:
 		if(!turn.gather) return answer(reply, turn.answer);
 		const std::shared_ptr<Aside> aside = aside_.lock();
 		const bool left =
-		    aside && aside->post([held = shared_from_this(), reply, id = asked.id, turn = std::move(turn)] {
-			    const json evidence = turn.gather();
-			    const bool finished =
-			        held->home_->post([held, reply, finish = turn.finish, evidence](server::Server& now) {
+		    aside && aside->post([held = shared_from_this(), reply = reply, id = asked.id, turn = std::move(turn)] {
+			    const bool finished = held->home_->post(
+			        [held, reply, finish = turn.finish, evidence = turn.gather()](server::Server& now) {
 				        const Lent lent(*held, now);
 				        held->answer(reply, finish(evidence));
 			        });

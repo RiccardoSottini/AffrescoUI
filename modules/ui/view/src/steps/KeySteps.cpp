@@ -62,7 +62,7 @@ std::optional<bool> runKeyStep(const Running& s) {
 } // namespace
 
 Panel* stepTarget(const Running& s) {
-	ViewEngine& engine = viewOf(s);
+	const ViewEngine& engine = viewOf(s);
 	if(!engine.window) return nullptr;
 	if(!s.step.contains("in")) return engine.window->focusedPanel();
 	std::string id = text(s.value("in"));

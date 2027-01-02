@@ -21,14 +21,14 @@ void refuse(RefusalKind kind, std::string message, std::string at) {
 
 void refuseMissing(const std::string& at) { refuse(RefusalKind::Missing, "There is no such thing for you.", at); }
 
-const json& Server::Impl::fetch(const std::string& model, const std::string& id) {
+const json& Server::Impl::fetch(const std::string& model, const std::string& id) const {
 	const auto known = session->records.find({model, id});
 	if(known == session->records.end()) fetchAll(model, {id});
 	session->looks.push_back({model, id, {}});
 	return session->records.at({model, id});
 }
 
-void Server::Impl::fetchAll(const std::string& model, const std::vector<std::string>& ids) {
+void Server::Impl::fetchAll(const std::string& model, const std::vector<std::string>& ids) const {
 	std::set<std::string> asked;
 	for(const std::string& id : ids)
 		if(!session->records.contains({model, id})) asked.insert(id);
@@ -40,7 +40,7 @@ void Server::Impl::fetchAll(const std::string& model, const std::vector<std::str
 	for(const std::string& id : asked) session->records.try_emplace({model, id}, nullptr);
 }
 
-const std::vector<const Rule*>& Server::Impl::rulesFor(const std::string& model) {
+const std::vector<const Rule*>& Server::Impl::rulesFor(const std::string& model) const {
 	if(session->action == "read" && !session->allows("read")) {
 		static const std::vector<const Rule*> none;
 		return none;
@@ -67,7 +67,7 @@ Facts Server::Impl::factsOf(const std::string& model, const json& it) {
 		at = reference->second.to;
 		return &fetch(at, id);
 	};
-	facts.run = [this, model, &it](const Expression& code) {
+	facts.run = [this, model = model, &it](const Expression& code) {
 		const bool before = std::exchange(session->asSystem, true); // a rule sees the whole record
 		json around = std::exchange(session->facts, {{"it", it}, {"was", session->facts.value("was", json())}});
 		if(session->facts["it"].is_object()) addRelations(model, session->facts["it"]);
@@ -191,7 +191,7 @@ json Server::Impl::readable(const std::string& model, const std::string& id) {
 	return kept;
 }
 
-std::optional<json> Server::Impl::whereMay(const std::string& model) {
+std::optional<json> Server::Impl::whereMay(const std::string& model) const {
 	std::optional<json> rules = whereRules(model);
 	if(!rules || !session->standing) return rules;
 	json all = rules->empty() ? json::array() : json::array({std::move(*rules)});
@@ -206,7 +206,7 @@ std::optional<json> Server::Impl::whereMay(const std::string& model) {
 	return all.size() == 1 ? all.front() : json{{"all", std::move(all)}};
 }
 
-std::optional<json> Server::Impl::whereRules(const std::string& model) {
+std::optional<json> Server::Impl::whereRules(const std::string& model) const {
 	json any = json::array();
 	for(const Rule* rule : rulesFor(model)) {
 		if(!rule->holds) return json::object();
@@ -232,7 +232,7 @@ void firstSteps(const Condition& condition, std::set<std::string>& names) {
 
 } // namespace
 
-void Server::Impl::prepare(const std::string& model, const std::vector<json>& records) {
+void Server::Impl::prepare(const std::string& model, const std::vector<json>& records) const {
 	for(const json& record : records)
 		session->records.insert_or_assign({model, record["id"].get<std::string>()}, record);
 	if(session->asSystem) return;

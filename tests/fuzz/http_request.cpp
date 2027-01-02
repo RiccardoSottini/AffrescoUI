@@ -49,9 +49,9 @@ const http::Router& routes() {
 	return made;
 }
 
-/// Checks a request that was taken.
+/// Checks that what was taken of a request is within the limits, and each value in its line.
 /// @param request The request.
-void check(const http::Request& request) {
+void checkBounds(const http::Request& request) {
 	if(request.path.empty() || request.path.front() != '/' || request.path.contains('?') ||
 	   request.path.size() + request.query.size() > limits.targetBytes)
 		affresco::fuzz::broken("a path within its limit, without its query");
@@ -61,6 +61,12 @@ void check(const http::Request& request) {
 	for(const http::Header& header : request.headers)
 		if(header.name.empty() || breaks(header.name) || breaks(header.value))
 			affresco::fuzz::broken("a header is one line");
+}
+
+/// Checks a request that was taken, and what follows its reader.
+/// @param request The request.
+void check(const http::Request& request) {
+	checkBounds(request);
 	if(request.has("content-length") && request.has("transfer-encoding"))
 		affresco::fuzz::broken("a body has one length");
 	const http::Router::Match match = routes().match(request.method, request.path);

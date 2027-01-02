@@ -30,6 +30,7 @@ class Scripted final : public ask::Model {
 public:
 	/// One. @param says What it says, in turn; the last is said again.
 	explicit Scripted(std::vector<std::string> says) : says_(std::move(says)) {}
+	/// Says what is next, and keeps what it was shown. @param prompt It. @return What it says.
 	ask::Spoken answer(const ask::Prompt& prompt) override {
 		if(before) before();
 		const std::scoped_lock lock(mutex_);
@@ -76,7 +77,7 @@ struct AskedRoom {
 		};
 	}
 	/// Asks, and waits. @param viewer Who. @param words What. @return The answer.
-	Answered say(const Viewer& viewer, const std::string& words = "What is there?") {
+	[[nodiscard]] Answered say(const Viewer& viewer, const std::string& words = "What is there?") const {
 		Question question;
 		question.words = words;
 		return asking->answer(viewer, question, "live");
@@ -103,7 +104,7 @@ Refusal no(const Answered& reply) {
 	return std::get<Refusal>(reply);
 }
 
-const std::string words = R"({"kind":"words","message":"Carbonara and tiramisu."})"; ///< An end.
+constexpr const char* words = R"({"kind":"words","message":"Carbonara and tiramisu."})"; ///< An end.
 
 /// A program changed in one place. @param at The file, then the definition, below `program`. @param text Its text.
 /// @return The program.
@@ -116,7 +117,8 @@ std::shared_ptr<const Program> changed(const json::json_pointer& at, const std::
 } // namespace
 
 TEST_CASE("asking: words end it, after looking at what the person may read") {
-	AskedRoom asked({R"({"look":"read","query":"menu"})", "Here it is:\n```json\n" + words + "\n```"});
+	const AskedRoom asked(
+	    {R"({"look":"read","query":"menu"})", std::string("Here it is:\n```json\n") + words + "\n```"});
 	const json answer = said(asked.say(Room::guest(7)));
 	CHECK(answer == json{{"kind", "words"}, {"message", "Carbonara and tiramisu."}});
 	const std::string looked = asked.model->looked();
@@ -132,14 +134,14 @@ TEST_CASE("asking: whoever answers reads as who asked, and never a private field
 	(void)done(asked.room.run(Room::guest(7), "placeOrder", carbonara()));
 	(void)said(asked.say(Room::guest(8)));
 	CHECK(json::parse(asked.model->looked())["data"]["value"].is_null()); // not table 7's
-	AskedRoom kitchen({R"({"look":"read","query":"tableOrder"})", words});
+	const AskedRoom kitchen({R"({"look":"read","query":"tableOrder"})", words});
 	(void)said(kitchen.say(Room::staff("kitchen")));
 	CHECK(json::parse(kitchen.model->looked())["data"]["refused"]["kind"] == "missing"); // a guest's query
 }
 
 TEST_CASE("asking: a command is shown with hints that are derived, and nothing runs") {
-	AskedRoom asked({R"({"kind":"command","command":"placeOrder","message":"Shall I order two?",)"
-	                 R"("with":{"lines":[{"dish":"dish_carbonara","count":2}]}})"});
+	const AskedRoom asked({R"({"kind":"command","command":"placeOrder","message":"Shall I order two?",)"
+	                       R"("with":{"lines":[{"dish":"dish_carbonara","count":2}]}})"});
 	const std::uint64_t version = asked.room.server.version();
 	const json answer = said(asked.say(Room::guest(7), "Two carbonara, please."));
 	CHECK(answer["kind"] == "command");
@@ -151,13 +153,13 @@ TEST_CASE("asking: a command is shown with hints that are derived, and nothing r
 }
 
 TEST_CASE("asking: a command the person hasn't, or arguments that don't fit, are sent back to the model") {
-	AskedRoom asked(
+	const AskedRoom asked(
 	    {R"({"kind":"command","command":"setPrice","message":"Done!","with":{"dish":"dish_carbonara","price":1}})",
 		 R"({"kind":"command","command":"placeOrder","message":"Shall I?","with":{"lines":7}})", words});
 	CHECK(said(asked.say(Room::guest(7)))["kind"] == "words");
 	CHECK(asked.model->prompts[1].said.back().text.contains("no command"));
 	CHECK(asked.model->prompts[2].said.back().text.contains("can't be given"));
-	AskedRoom stubborn({R"({"kind":"command","command":"setPrice","message":"Done!"})"});
+	const AskedRoom stubborn({R"({"kind":"command","command":"setPrice","message":"Done!"})"});
 	CHECK(no(stubborn.say(Room::guest(7))).kind == RefusalKind::Failed);
 	CHECK(stubborn.model->prompts.size() == 3);
 }
@@ -174,7 +176,7 @@ TEST_CASE("asking: a proposal is offered by the agent, never by the person, and 
 	};
 	const std::string splits =
 	    R"js({"kind":"proposal","message":"Adds a split bill.","set":{"/server/program/orders/controller.lisp/split":"(defquery split)"}})js";
-	AskedRoom asked({splits}, takes);
+	const AskedRoom asked({splits}, takes);
 	const json answer = said(asked.say(Room::guest(7), "Can we split the bill by person?"));
 	CHECK(answer["kind"] == "proposal");
 	CHECK(answer["proposal"] == "p_31");
@@ -188,7 +190,7 @@ TEST_CASE("asking: a proposal is offered by the agent, never by the person, and 
 	CHECK(wanted[0].proposal == "p_31");
 	CHECK(wanted[0].words == "Can we split the bill by person?");
 
-	AskedRoom kept({splits}); // no part takes proposals: the answer never says that one was sent
+	const AskedRoom kept({splits}); // no part takes proposals: the answer never says that one was sent
 	const json none = said(kept.say(Room::guest(7)));
 	CHECK(none == json{{"kind", "words"}, {"message", "The app can't do that yet."}, {"kept", true}});
 	CHECK(kept.ledger->all("", true, 10).size() == 1);
@@ -203,11 +205,11 @@ TEST_CASE("asking: a change that is refused can be drafted again, and its reason
 		};
 	};
 	const std::string draft = R"js({"kind":"proposal","message":"x","set":{"/server/program/a.lisp/b":"(b)"}})js";
-	AskedRoom guest({draft}, refuses);
+	const AskedRoom guest({draft}, refuses);
 	CHECK(said(guest.say(Room::guest(7)))["kept"] == true);
 	CHECK(tries == 3);
 	CHECK_FALSE(guest.model->heard().contains("menuIsOpen ...)"));
-	AskedRoom owner({draft}, refuses);
+	const AskedRoom owner({draft}, refuses);
 	(void)said(owner.say(Room::staff("owner")));
 	CHECK(owner.model->heard().contains("no such name"));
 }
@@ -226,7 +228,7 @@ TEST_CASE("asking: only who may ask is answered") {
 }
 
 TEST_CASE("asking: each viewer has a rate, a share of tokens, and all of them a budget") {
-	AskedRoom fast({words});
+	const AskedRoom fast({words});
 	for(int i = 0; i < 6; ++i) (void)said(fast.say(Room::guest(7)));
 	const Refusal often = no(fast.say(Room::guest(7)));
 	CHECK(often.kind == RefusalKind::Limit);
@@ -235,7 +237,7 @@ TEST_CASE("asking: each viewer has a rate, a share of tokens, and all of them a 
 	*fast.room.clock += 61'000;
 	(void)said(fast.say(Room::guest(7)));
 
-	AskedRoom long_({words});
+	const AskedRoom long_({words});
 	long_.model->tokens = 24'500; // two of these leave nothing of 50,000 for a third
 	(void)said(long_.say(Room::guest(7)));
 	CHECK(no(long_.say(Room::guest(7))).message == "You have asked as much as you may in a day.");
@@ -243,7 +245,8 @@ TEST_CASE("asking: each viewer has a rate, a share of tokens, and all of them a 
 	*long_.room.clock += 86'400'001;
 	(void)said(long_.say(Room::guest(7)));
 
-	AskedRoom dear({words}, [](ask::AskingOptions& options) { options.price = ask::Price{.in = 100, .out = 400}; });
+	const AskedRoom dear({words},
+	                     [](ask::AskingOptions& options) { options.price = ask::Price{.in = 100, .out = 400}; });
 	dear.model->tokens = 10'000; // five euros, which is the day's budget
 	(void)said(dear.say(Room::guest(7)));
 	CHECK(no(dear.say(Room::guest(8))).message == "The assistant has answered as much as it may in a day.");
@@ -272,7 +275,7 @@ TEST_CASE("asking: the rate is one for every process that asks at once") {
 }
 
 TEST_CASE("asking: looks are bounded, and one that gives too much is refused") {
-	AskedRoom endless({R"({"look":"find","words":"price"})"});
+	const AskedRoom endless({R"({"look":"find","words":"price"})"});
 	CHECK(no(endless.say(Room::guest(7))).kind == RefusalKind::Failed);
 	CHECK(endless.model->prompts.size() == 11); // eight looks, and three times too many
 	AskedRoom much({R"({"look":"read","query":"menu"})", words});
@@ -299,17 +302,16 @@ TEST_CASE("asking: a sentence planted in a record stays data") {
 TEST_CASE("asking: the model's answers are kept as inputs, and play the asking again") {
 	AskedRoom asked({R"({"look":"read","query":"menu"})", words});
 	const json first = said(asked.say(Room::guest(7), "What is there?"));
-	const std::optional<Asked> kept = asked.ledger->one(1);
-	REQUIRE(kept);
-	CHECK(kept->said.size() == 2);
-	CHECK(kept->commit == "c1");
-	CHECK(kept->tokens == 40);
-	CHECK(said(playedAgain(*kept, Room::guest(7), osteria(), asked.reach())) == first);
+	const Asked kept = the(asked.ledger->one(1));
+	CHECK(kept.said.size() == 2);
+	CHECK(kept.commit == "c1");
+	CHECK(kept.tokens == 40);
+	CHECK(said(playedAgain(kept, Room::guest(7), osteria(), asked.reach())) == first);
 	CHECK(asked.model->prompts.size() == 2); // nobody was asked again
 }
 
 TEST_CASE("asking: what was said is forgotten when :keep says, and what was used stays its day") {
-	AskedRoom asked({R"({"kind":"wish","message":"Not yet."})", words});
+	const AskedRoom asked({R"({"kind":"wish","message":"Not yet."})", words});
 	CHECK(said(asked.say(Room::guest(7), "Split the bill")) ==
 	      json{{"kind", "words"}, {"message", "Not yet."}, {"kept", true}});
 	*asked.room.clock += std::int64_t{31} * 86'400'000;
@@ -323,7 +325,7 @@ TEST_CASE("asking: what was said is forgotten when :keep says, and what was used
 }
 
 TEST_CASE("asking: a model that fails says so in a sentence of the server's own") {
-	AskedRoom asked({words});
+	const AskedRoom asked({words});
 	asked.model->before = [] { throw ask::ModelFailed("secret address"); };
 	const Refusal refusal = no(asked.say(Room::guest(7)));
 	CHECK(refusal.kind == RefusalKind::Failed);
@@ -408,17 +410,16 @@ TEST_CASE("definitions: words find them, by name, sentence and text, for whoever
 	REQUIRE_FALSE(found.empty());
 	CHECK(found[0].name == "setPrice");
 	CHECK(found[0].address == "/server/program/menu/controller.lisp/setPrice");
-	CHECK(owner.one(found[0].address)->at("text").get<std::string>().starts_with("(defcommand setPrice"));
+	CHECK(the(owner.one(found[0].address)).at("text").get<std::string>().starts_with("(defcommand setPrice"));
 	CHECK_FALSE(owner.one("/server/program/menu"));
 
 	const ask::Definitions guest(*osteria(), Room::guest(7));
 	CHECK(std::ranges::none_of(guest.all(),
 	                           [](const ask::Named& one) { return one.name == "setPrice" || one.kind == "defn"; }));
 	CHECK(!guest.find("price").empty());
-	const auto order = guest.one("/server/program/orders/controller.lisp/placeOrder");
-	REQUIRE(order);
-	CHECK_FALSE(order->contains("text"));
-	CHECK(order->at("offers").contains("undo"));
+	const json order = the(guest.one("/server/program/orders/controller.lisp/placeOrder"));
+	CHECK_FALSE(order.contains("text"));
+	CHECK(order.at("offers").contains("undo"));
 	CHECK_FALSE(guest.one(found[0].address)); // as if it weren't there
 }
 

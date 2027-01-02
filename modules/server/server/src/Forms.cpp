@@ -32,7 +32,7 @@ std::vector<Form> placed(std::string_view text, const std::string& file, std::si
 
 bool Form::isWord() const noexcept {
 	static constexpr std::string_view others = "([{\"~:#'`\\";
-	return !text.empty() && !others.contains(text.front()) && !(text.front() >= '0' && text.front() <= '9');
+	return !text.empty() && !others.contains(text.front()) && (text.front() < '0' || text.front() > '9');
 }
 
 void failAt(const Form& form, const std::string& definition, const std::string& message) {

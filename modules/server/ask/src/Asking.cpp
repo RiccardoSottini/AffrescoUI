@@ -78,6 +78,15 @@ telemetry::Refusal counted(RefusalKind kind) {
 	}
 }
 
+/// Hands an answer to whoever asked, who may be gone. @param reply Takes it. @param said The answer.
+void handOver(const std::function<void(Answered)>& reply, Answered said) {
+	try {
+		reply(std::move(said));
+	} catch(const std::exception&) {
+		log(LogLevel::Warning, "ask: an answer couldn't be handed over");
+	}
+}
+
 /// A refusal of the kind `limit` that ends by itself. @param message Its sentence. @return It.
 Refusal later(std::string message) {
 	Refusal refusal{.kind = RefusalKind::Limit, .message = std::move(message)};
@@ -122,7 +131,14 @@ Asking::Asking(std::shared_ptr<const server::Program> program, AskingOptions opt
 }
 
 Asking::~Asking() {
-	stop();
+	try {
+		stop();
+	} catch(...) { // no memory to tell who waits: their connections end with the server
+		const std::scoped_lock lock(mutex_);
+		stopping_ = true;
+		waiting_.clear();
+	}
+	left_.notify_all();
 	for(std::thread& thread : threads_) thread.join();
 }
 
@@ -135,7 +151,7 @@ void Asking::stop() {
 		for(const Waiting& one : left) underWay_.erase(one.viewer.id);
 	}
 	left_.notify_all();
-	for(const Waiting& one : left) one.reply(later("The server is stopping: ask again in a moment."));
+	for(const Waiting& one : left) handOver(one.reply, later("The server is stopping: ask again in a moment."));
 }
 
 void Asking::use(std::shared_ptr<const server::Program> program) {
@@ -191,11 +207,7 @@ void Asking::work() {
 			const std::scoped_lock lock(mutex_);
 			underWay_.erase(one.viewer.id);
 		}
-		try {
-			one.reply(std::move(said));
-		} catch(const std::exception&) { // whoever asked is gone
-			log(LogLevel::Warning, "ask: an answer couldn't be handed over");
-		}
+		handOver(one.reply, std::move(said));
 	}
 }
 
@@ -208,7 +220,7 @@ Answered Asking::answer(const server::Viewer& viewer, const Question& question, 
 	start.caller = telemetry::parseTraceparent(question.trace);
 	if(counts && !viewer.roles.empty()) start.role = counts->vocabulary().role(viewer.roles.front());
 	telemetry::Call watched = counts ? options_.telemetry->begin(counts, start) : telemetry::Call();
-	Answered reply = [&]() -> Answered {
+	Answered reply = [&] -> Answered {
 		if(std::optional<Refusal> no = refusal(*served, viewer)) return std::move(*no);
 		try {
 			return answered(*served, viewer, question, watched);
@@ -233,6 +245,7 @@ Answered Asking::answer(const server::Viewer& viewer, const Question& question, 
 
 Answered Asking::answered(const Served& served, const server::Viewer& viewer, const Question& question,
                           telemetry::Call& call) {
+	if(!served.terms) throw std::logic_error("refusal() lets nobody through without them");
 	const Terms& terms = *served.terms;
 	server::Viewer reader = viewer;
 	std::erase_if(reader.roles, [&](const std::string& role) { return !std::ranges::contains(terms.roles, role); });

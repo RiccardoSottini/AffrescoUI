@@ -49,7 +49,7 @@ void attachImageDocuments(ViewEngine& engine) {
 	    });
 }
 
-void detachImageDocuments(ViewEngine& engine) noexcept {
+void detachImageDocuments(const ViewEngine& engine) noexcept {
 	if(const auto& images = engine.types.imageDocuments()) images->detach();
 }
 

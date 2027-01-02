@@ -60,9 +60,9 @@ Condition conditionOf(const Model& model, const std::string& field, std::string 
 
 /// What reading a filter needs to know besides its place.
 struct Reading {
-	const Models& models;  ///< The models, to follow references.
-	Reach reach;           ///< What conditions may read.
-	std::size_t count = 0; ///< Conditions so far.
+	const Models& models;     ///< The models, to follow references.
+	Reach reach = Reach::Own; ///< What conditions may read.
+	std::size_t count = 0;    ///< Conditions so far.
 
 	/// How deep filters nest at most. @return It.
 	[[nodiscard]] int depth() const noexcept { return reach == Reach::Own ? 4 : 16; }
@@ -111,7 +111,7 @@ Followed follow(const Model& model, const std::string& field, const Reading& rea
 		const std::string reference = at.field.substr(0, dot);
 		const auto found = at.model->fields.find(reference);
 		if(found == at.model->fields.end() || found->second.type != FieldType::Reference)
-			throw DataError("model", place + ": '" + reference + "' is no reference of '" + at.model->name + "'");
+			throw DataError("model", std::format("{}: '{}' is no reference of '{}'", place, reference, at.model->name));
 		if(at.through.size() == 4) invalid(place, "at most 4 references are followed");
 		at.through.emplace_back(reference, found->second.to);
 		at.model = &reading.models.at(found->second.to);

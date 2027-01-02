@@ -40,13 +40,13 @@ struct GraphRoom {
 	/// Sends a request. @param who Whose token. @param body It. @param more More headers. @param target Where.
 	/// @return The answer.
 	http::Answer post(const std::string& who, const json& body, std::vector<http::Header> more = {},
-	                  const std::string& target = "/graphql") {
+	                  const std::string& target = "/graphql") const {
 		more.push_back({.name = "authorization", .value = "Bearer " + who});
 		more.push_back({.name = "content-type", .value = "application/json"});
 		return api.send("POST", target, std::move(more), body.dump());
 	}
 	/// Registers an operation. @param text It. @param role For whom. @param who Who does. @return The answer.
-	http::Answer add(const std::string& text, const std::string& role, const std::string& who = "owner") {
+	http::Answer add(const std::string& text, const std::string& role, const std::string& who = "owner") const {
 		return post(who, {{"query", text}}, {}, "/graphql/operations?role=" + role);
 	}
 
@@ -69,7 +69,7 @@ std::vector<http::Header> events() { return {{.name = "accept", .value = "text/e
 } // namespace
 
 TEST_CASE("graphql over HTTP: a public server answers what was registered for the caller's role, and nothing else") {
-	GraphRoom room(false);
+	const GraphRoom room(false);
 	const std::string id = "sha256:" + sha256::hex(menu);
 	const http::Answer unknown = room.post("table-7", {{"query", menu}});
 	CHECK(unknown.status == 404);
@@ -99,7 +99,7 @@ TEST_CASE("graphql over HTTP: a public server answers what was registered for th
 }
 
 TEST_CASE("graphql over HTTP: those who review the server register, what its schema can answer") {
-	GraphRoom room(false);
+	const GraphRoom room(false);
 	CHECK(room.add(menu, "guest", "table-7").status == 403);
 	CHECK(room.add(menu, "guest", "kitchen").status == 403);
 	CHECK(room.add(menu, "guest", "over").status == 401);
@@ -116,7 +116,7 @@ TEST_CASE("graphql over HTTP: those who review the server register, what its sch
 }
 
 TEST_CASE("graphql over HTTP: a request is one JSON object with an operation") {
-	GraphRoom room(true);
+	const GraphRoom room(true);
 	const auto status = [&](const std::string& type, const std::string& body) {
 		return room.api
 		    .send("POST", "/graphql",
@@ -181,7 +181,7 @@ TEST_CASE("graphql over HTTP: an answer has the type that is asked for, and a st
 }
 
 TEST_CASE("graphql over HTTP: GET reads, and never runs") {
-	GraphRoom room(false);
+	const GraphRoom room(false);
 	REQUIRE(room.add(menu, "guest").status == 200);
 	REQUIRE(room.add(place, "guest").status == 200);
 	const std::string id = "/graphql?documentId=sha256%3A" + sha256::hex(menu);
@@ -200,7 +200,7 @@ TEST_CASE("graphql over HTTP: GET reads, and never runs") {
 }
 
 TEST_CASE("graphql over HTTP: a run is done once for each key, and a refusal is among the errors") {
-	GraphRoom room(false);
+	const GraphRoom room(false);
 	REQUIRE(room.add(place, "guest").status == 200);
 	const auto order = [&](int count, const std::string& key) {
 		return room.post("table-7",
@@ -222,7 +222,7 @@ TEST_CASE("graphql over HTTP: a run is done once for each key, and a refusal is 
 }
 
 TEST_CASE("graphql over HTTP: a subscription is an event stream, told whole each time") {
-	GraphRoom room(false);
+	const GraphRoom room(false);
 	const std::string text = "subscription { order: tableOrder { total lines { count } } }";
 	REQUIRE(room.add(text, "guest").status == 200);
 	Listening const table = ApiRoom::listen(room.post("table-7", {{"query", text}}, events()));
@@ -331,7 +331,7 @@ TEST_CASE("graphql: a ledger's callers and operations are bounded") {
 }
 
 TEST_CASE("graphql over HTTP: the schema of who asks, as text") {
-	GraphRoom room(false);
+	const GraphRoom room(false);
 	const http::Answer guest = room.api.get("table-7", "/graphql/schema");
 	CHECK(guest.status == 200);
 	CHECK(guest.body->contains("type Query"));

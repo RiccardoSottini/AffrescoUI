@@ -21,8 +21,8 @@ Comparison after(const std::string& pointer, const json& value) {
 	else document[at] = value;
 	return compare(before, contractFrom(document));
 }
-/// What takes a part out.
-const json gone = json(json::value_t::discarded);
+/// What takes a part out. @return It.
+json gone() { return json(json::value_t::discarded); }
 
 /// Checks one change. @param made What was compared. @param change The kind expected. @param at Its place.
 /// @param why Part of the reason.
@@ -58,12 +58,12 @@ TEST_CASE("more than before is additive") {
 }
 
 TEST_CASE("less than before, or more asked, is breaking") {
-	check(after("/models/dishes/fields/price", gone), Change::Breaking, "models.dishes.fields.price", "gone");
+	check(after("/models/dishes/fields/price", gone()), Change::Breaking, "models.dishes.fields.price", "gone");
 	check(after("/models/dishes/fields/price/type", "number"), Change::Breaking, "models.dishes.fields.price",
 	      "number");
-	check(after("/models/dishes/fields/price/required", gone), Change::Breaking, "models.dishes.fields.price",
+	check(after("/models/dishes/fields/price/required", gone()), Change::Breaking, "models.dishes.fields.price",
 	      "may now be missing");
-	check(after("/queries/tableOrder", gone), Change::Breaking, "queries.tableOrder", "gone");
+	check(after("/queries/tableOrder", gone()), Change::Breaking, "queries.tableOrder", "gone");
 	check(after("/queries/tableOrder/pull",
 	            json::parse(R"(["state",{"lines":["count","price","note","state",{"dish":["name","price"]}]}])")),
 	      Change::Breaking, "queries.tableOrder.pull.total", "no longer given");
@@ -73,11 +73,11 @@ TEST_CASE("less than before, or more asked, is breaking") {
 	      Change::Breaking, "queries.menu.arguments.course", "drink");
 	check(after("/commands/placeOrder/arguments/lines/maxItems", 10), Change::Breaking,
 	      "commands.placeOrder.arguments.lines", "less is taken");
-	check(after("/commands/placeOrder/undo", gone), Change::Breaking, "commands.placeOrder.undo", "taken back");
+	check(after("/commands/placeOrder/undo", gone()), Change::Breaking, "commands.placeOrder.undo", "taken back");
 	check(after("/commands/payBill/refuses", json::array({"somethingToPay", "paidIsFinal"})), Change::Breaking,
 	      "commands.payBill.refuses", "paidIsFinal");
-	check(after("/topics/lineReady/fields/table", gone), Change::Breaking, "topics.lineReady.fields.table", "gone");
-	check(after("/ask", gone), Change::Breaking, "ask", "in words");
+	check(after("/topics/lineReady/fields/table", gone()), Change::Breaking, "topics.lineReady.fields.table", "gone");
+	check(after("/ask", gone()), Change::Breaking, "ask", "in words");
 }
 
 TEST_CASE("a migration that reads backwards bridges the field it changes") {

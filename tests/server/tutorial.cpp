@@ -8,6 +8,7 @@
 #include <affresco/lisp/Document.hpp>
 #include <affresco/notation/Notation.hpp>
 
+#include <format>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -49,12 +50,12 @@ TEST_CASE("the tutorial's shopping list: what somebody adds elsewhere is shown, 
 
 	test::Opened list(screen(), std::string(AFFRESCOUI_TUTORIAL) + "/clients/list", serving.port());
 	(void)list.await("computed.outside", "true");
-	(void)list.value("(set \"state.code\" \"" + code + "\")");
+	(void)list.value(std::format(R"((set "state.code" "{}"))", code));
 	(void)list.value("(enter)");
 	(void)list.await("computed.outside", "false");
 	CHECK(list.value("data.items") == "[]");
 
-	(void)list.value("(set \"state.draft\" \"Bread\")");
+	(void)list.value(R"((set "state.draft" "Bread"))");
 	(void)list.value("(add)");
 	(void)list.await("data.items", "Bread");
 	CHECK(list.await("state.draft", "\"\"") == "\"\"");

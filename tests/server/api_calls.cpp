@@ -12,7 +12,7 @@ using namespace affresco::server;
 using namespace affresco::server::test;
 
 TEST_CASE("api: a query is a GET by its name") {
-	ApiRoom api;
+	const ApiRoom api;
 	const http::Answer answer = api.get("table-7", "/api/menu?course=main");
 	CHECK(answer.status == 200);
 	CHECK(answer.type == "application/json");
@@ -35,7 +35,7 @@ TEST_CASE("api: a query is a GET by its name") {
 }
 
 TEST_CASE("api: an answer the caller has isn't sent again, and another one is") {
-	ApiRoom api;
+	const ApiRoom api;
 	const std::string tag = api.get("table-7", "/api/menu").tag;
 	CHECK(api.get("table-7", "/api/menu").tag == tag);
 	CHECK(api.post("table-7", "/api/placeOrder", carbonara(), "k1").status == 200);
@@ -44,7 +44,7 @@ TEST_CASE("api: an answer the caller has isn't sent again, and another one is") 
 }
 
 TEST_CASE("api: a command is a POST by its name, once for each key") {
-	ApiRoom api;
+	const ApiRoom api;
 	const http::Answer first = api.post("table-7", "/api/placeOrder", carbonara(), "k1");
 	REQUIRE(first.status == 200);
 	const json done = bodyOf(first);
@@ -86,7 +86,7 @@ TEST_CASE("api: too many runs are told to wait, and so is a server that is busy"
 }
 
 TEST_CASE("api: a record by its id, through the same rules") {
-	ApiRoom api;
+	const ApiRoom api;
 	CHECK(bodyOf(api.get("table-7", "/api/nodes/dish_carbonara?pull=name"))["value"] ==
 	      json{{"id", "dish_carbonara"}, {"name", "Carbonara"}});
 	CHECK(api.get("table-7", "/api/nodes/dish_secret").status == 404);
@@ -94,7 +94,7 @@ TEST_CASE("api: a record by its id, through the same rules") {
 }
 
 TEST_CASE("api: the contract and the OpenAPI document are those of who asks") {
-	ApiRoom api;
+	const ApiRoom api;
 	const contract::Contract guest = contract::contractFrom(bodyOf(api.get("table-7", "/api/contract")));
 	contract::Contract derived = contract::contractOf(*osteria(), "guest");
 	derived.ask = false; // nobody serves it here
@@ -111,7 +111,7 @@ TEST_CASE("api: the contract and the OpenAPI document are those of who asks") {
 }
 
 TEST_CASE("api: a watched query is a stream of its answer and its changes") {
-	ApiRoom api;
+	const ApiRoom api;
 	const std::vector<http::Header> events = {{.name = "accept", .value = "text/event-stream"}};
 	const http::Answer answer = api.get("table-7", "/api/tableOrder?pull=state,total", events);
 	// What happens before the stream is open waits for it
@@ -143,7 +143,7 @@ TEST_CASE("api: a watched query is a stream of its answer and its changes") {
 }
 
 TEST_CASE("api: a stream that never opens leaves no watch behind") {
-	ApiRoom api;
+	const ApiRoom api;
 	{
 		const http::Answer answer =
 		    api.get("table-7", "/api/tableOrder", {{.name = "accept", .value = "text/event-stream"}});
@@ -153,7 +153,7 @@ TEST_CASE("api: a stream that never opens leaves no watch behind") {
 }
 
 TEST_CASE("api: a session that ends takes its streams with it") {
-	ApiRoom api;
+	const ApiRoom api;
 	const Listening order =
 	    ApiRoom::listen(api.get("table-7", "/api/tableOrder", {{.name = "accept", .value = "text/event-stream"}}));
 	REQUIRE(api.ends.size() == 1);

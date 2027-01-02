@@ -83,24 +83,11 @@ void takeBack(const Open& open, Someone& owner, const json& commit) {
 	(void)owner.hear("committed");
 }
 
-} // namespace
-
-TEST_CASE("changed while served: allergens on dishes, by an assistant and the owner, and taken back") {
-	const Open open;
-	const auto guest = open.evening.guest();
-	guest->say(call("watch", 1, {{"query", "menu"}, {"with", {{"course", "main"}}}}));
-	CHECK_FALSE(guest->hear("result")["value"].dump().contains("allergens"));
-	remote::Uses uses;
-	uses.read("menu", {"name", "price"});
-	guest->say(call("uses", 2, {{"hash", uses.hash()}, {"uses", uses.toJson()}}));
-	(void)guest->hear("done");
-
-	guest->say(call("read", 3, {{"query", "menu"}, {"with", {{"course", "main"}}}}));
-	(void)guest->hear("result");
-	const auto agent = open.agent();
-	json asked = edit("proposed: allergens on dishes");
-	agent->say(call("propose", 2, asked));
-	const json first = agent->hear("proposed");
+/// The assistant proposes that dishes say their allergens, and decides nothing. @param open The restaurant.
+/// @param agent The assistant. @return What its proposal was answered with.
+json assistantProposes(const Open& open, Someone& agent) {
+	agent.say(call("propose", 2, edit("proposed: allergens on dishes")));
+	json first = agent.hear("proposed");
 	CHECK(first["author"] == "agent/assistant of leo");
 	// The guest's call was recorded and is asked of the change; what they asked isn't shown to whoever proposes it
 	const json& replay = first["evidence"]["replay"];
@@ -116,15 +103,19 @@ TEST_CASE("changed while served: allergens on dishes, by an assistant and the ow
 	// The assistant decides nothing, whatever it signs
 	json decision = call("decide", 3, {{"proposal", first["proposal"]}, {"decision", "accept"}});
 	decision.update(open.signedOver(first, "accept"));
-	agent->say(decision);
-	CHECK(agent->hear("refused")["kind"] == "rule");
+	agent.say(decision);
+	CHECK(agent.hear("refused")["kind"] == "rule");
+	return first;
+}
 
-	// The owner adds the line that is theirs to add, sees what the whole of it does, and decides
-	const auto owner = open.owner();
-	asked = edit("proposed: guests may read");
+/// The owner adds the line that is theirs to add, sees what the whole of it does, and decides.
+/// @param open The restaurant. @param owner Them. @param first What the assistant's proposal was answered with.
+/// @return The commit.
+json ownerDecides(const Open& open, Someone& owner, const json& first) {
+	json asked = edit("proposed: guests may read");
 	asked["onto"] = first["proposal"];
-	owner->say(call("propose", 3, asked));
-	const json both = owner->hear("proposed");
+	owner.say(call("propose", 3, asked));
+	const json both = owner.hear("proposed");
 	CHECK(both["parts"].size() == 2);
 	CHECK(both["impact"]["access"]["more"] == json::array({"A guest may now read dishes: allergens."}));
 	CHECK(both["impact"]["contract"]["kind"] == "additive");
@@ -135,26 +126,31 @@ TEST_CASE("changed while served: allergens on dishes, by an assistant and the ow
 	// What is broken was before: a dish's price changes after an order, and the order's total no longer adds up
 	CHECK_MESSAGE(both["evidence"]["states"].dump().contains("totalsAddUp"), both["evidence"]["states"].dump());
 
-	decision = call("decide", 4, {{"proposal", both["proposal"]}, {"decision", "accept"}});
+	const json decision = call("decide", 4, {{"proposal", both["proposal"]}, {"decision", "accept"}});
 	json stale = decision;
 	stale.update(open.signedOver(first, "accept")); // what the assistant was shown, before the owner's line
-	owner->say(stale);
-	CHECK(owner->hear("refused")["kind"] == "behind");
-	decision.update(open.signedOver(both, "accept"));
-	owner->say(decision);
-	const json committed = owner->hear("committed");
-	CHECK(owner->hear("contract")["role"] == "owner"); // theirs grew too
+	owner.say(stale);
+	CHECK(owner.hear("refused")["kind"] == "behind");
+	json agreed = decision;
+	agreed.update(open.signedOver(both, "accept"));
+	owner.say(agreed);
+	const json committed = owner.hear("committed");
+	CHECK(owner.hear("contract")["role"] == "owner"); // theirs grew too
+	return committed["commit"];
+}
 
-	// Who is there is told, and asks for what is new without connecting again
-	const json contract = heard(*guest, "contract");
+/// Who is there is told, and asks for what is new without connecting again. @param open The restaurant.
+/// @param guest Who is there. @param commit The change.
+void guestGoesOn(const Open& open, Someone& guest, const json& commit) {
+	const json contract = heard(guest, "contract");
 	CHECK(contract["role"] == "guest");
 	CHECK(contract["kind"] == "additive");
-	CHECK(contract["commit"] == committed["commit"]);
-	const json revision = heard(*guest, "revision");
+	CHECK(contract["commit"] == commit);
+	const json revision = heard(guest, "revision");
 	CHECK(revision["set"].contains("/program/menu.lisp/without"));
 	CHECK(revision["set"].value("/data/queries/menu/with/without", "") == "{{state.without}}");
-	guest->say(call("read", 5, {{"query", "menu"}, {"with", {{"course", "main"}, {"without", {"milk"}}}}}));
-	const json answer = heard(*guest, "result");
+	guest.say(call("read", 5, {{"query", "menu"}, {"with", {{"course", "main"}, {"without", {"milk"}}}}}));
+	const json answer = heard(guest, "result");
 	CHECK(answer["value"].size() == 2);
 	HttpClient http(open.evening.serving->port());
 	CHECK(http.ask("GET", "/menu.json").contains("allergens"));
@@ -162,6 +158,28 @@ TEST_CASE("changed while served: allergens on dishes, by an assistant and the ow
 	               "Authorization: Bearer " + open.evening.device() + "\r\nContent-Type: application/json\r\n",
 	               R"({"query":"{ menu { name allergens } }"})")
 	          .contains("allergens\":[]"));
+}
+
+} // namespace
+
+TEST_CASE("changed while served: allergens on dishes, by an assistant and the owner, and taken back") {
+	const Open open;
+	const auto guest = open.evening.guest();
+	guest->say(call("watch", 1, {{"query", "menu"}, {"with", {{"course", "main"}}}}));
+	CHECK_FALSE(guest->hear("result")["value"].dump().contains("allergens"));
+	remote::Uses uses;
+	uses.read("menu", {"name", "price"});
+	guest->say(call("uses", 2, {{"hash", uses.hash()}, {"uses", uses.toJson()}}));
+	(void)guest->hear("done");
+
+	guest->say(call("read", 3, {{"query", "menu"}, {"with", {{"course", "main"}}}}));
+	(void)guest->hear("result");
+
+	const auto agent = open.agent();
+	const json first = assistantProposes(open, *agent);
+	const auto owner = open.owner();
+	const json commit = ownerDecides(open, *owner, first);
+	guestGoesOn(open, *guest, commit);
 
 	// Orders are taken as before, and their tickets printed: the work goes on with the new program
 	guest->say(call("run", 6, {{"command", "placeOrder"}, {"key", "k1"}, {"with", server::test::carbonara()}}));
@@ -171,7 +189,7 @@ TEST_CASE("changed while served: allergens on dishes, by an assistant and the ow
 	CHECK_FALSE(open.evening.elsewhere.calls("print").empty());
 
 	// A week later the owner takes it back
-	takeBack(open, *owner, committed["commit"]);
+	takeBack(open, *owner, commit);
 	CHECK_FALSE(HttpClient(open.evening.serving->port()).ask("GET", "/menu.json").contains("allergens"));
 }
 

@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <utility>
 
 namespace affresco::server {
 
@@ -120,8 +121,7 @@ struct Bytes {
 	/// A count of the header, bounded by the file's size. @param at Where. @return It.
 	[[nodiscard]] std::size_t count(std::size_t at) const {
 		const std::int64_t value = number(at, 4);
-		return value < 0 || static_cast<std::uint64_t>(value) > bytes.size() ? bytes.size()
-		                                                                     : static_cast<std::size_t>(value);
+		return value < 0 || std::cmp_greater(value, bytes.size()) ? bytes.size() : static_cast<std::size_t>(value);
 	}
 };
 

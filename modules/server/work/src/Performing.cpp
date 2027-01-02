@@ -29,6 +29,7 @@ std::vector<json> argumentsOf(const Definition& definition, const data::Message&
 	if(definition.kind != "defworkflow")
 		return definition.parameters.empty() ? std::vector<json>{} : std::vector<json>(1, message.body);
 	std::vector<json> given;
+	given.reserve(definition.parameters.size());
 	for(const std::string& name : definition.parameters)
 		given.push_back(message.body.is_object() ? message.body.value(name, json()) : json());
 	return given;

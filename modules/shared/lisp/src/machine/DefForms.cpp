@@ -122,7 +122,7 @@ std::function<void()> registeredInto(Machine& machine, Definition& definition, c
 	if(takes.valueFirst) value = form.at(at++); // leastItems counts it
 	// The docstring may be the last item, unless what is last is the value
 	const bool doc = takes.doc && at < form.count() && form.at(at).kind() == Kind::String &&
-	                 !(takes.value && at + 1 == form.count());
+	                 (!takes.value || at + 1 != form.count());
 	definition.doc = doc ? std::string(form.at(at++).text()) : "";
 	const Value options = takes.options ? registeredOptions(machine, definition, form, at)
 	                                    : machine.heap.map(std::vector<MapEntry>(), form.place());

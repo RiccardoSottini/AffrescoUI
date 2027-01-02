@@ -204,7 +204,7 @@ TEST_CASE("two who watch the same and hold different contracts are each told wha
 		request.verb = Verb::Watch;
 		std::uint64_t id = 0;
 		return asked.room.server.watch(
-		    seat, request, who, [&told, who](const Change& c) { told[who].push_back(c); }, id);
+		    seat, request, who, [&told, who = who](const Change& c) { told[who].push_back(c); }, id);
 	};
 	CHECK(dishOf(watch("older", then), "Carbonara")["price"] == 1400);
 	CHECK(dishOf(watch("newer", nullptr), "Carbonara")["price"] == fourteen());

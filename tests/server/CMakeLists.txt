@@ -1,5 +1,5 @@
 # The server side's tests, and those of the shared modules a server stands on: one doctest program that links only the
-# modules it tests, and never the renderer. Every .cpp here is a test file: the glob picks a new one up.
+# modules it tests, and never the renderer. Every .cpp here is of it: the glob picks a new one up.
 FetchContent_Declare(doctest URL https://github.com/doctest/doctest/archive/refs/tags/v2.4.12.tar.gz
 	URL_HASH SHA256=73381c7aa4dee704bd935609668cf41880ea7f19fa0504a200e13b74999c2d70 SOURCE_SUBDIR doctest)
 FetchContent_MakeAvailable(doctest)

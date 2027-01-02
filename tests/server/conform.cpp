@@ -31,7 +31,7 @@ namespace {
 
 /// Reads a file. @param path It. @return Its text.
 std::string textOf(const std::filesystem::path& path) {
-	std::ifstream in(path, std::ios::binary);
+	const std::ifstream in(path, std::ios::binary);
 	REQUIRE(in.good());
 	std::stringstream text;
 	text << in.rdbuf();
@@ -119,6 +119,7 @@ public:
 	/// Asks. @param asked What. @return The answer.
 	conform::Said ask(const conform::Asked& asked) override {
 		std::vector<http::Header> headers;
+		headers.reserve(asked.headers.size() + 1);
 		for(const auto& [name, value] : asked.headers) headers.push_back({.name = name, .value = value});
 		if(asked.who != "nobody")
 			headers.push_back(
@@ -277,8 +278,8 @@ TEST_CASE("conform: a line that is no message is refused, with its place") {
 	CHECK(faultOf("{\"note\":\"a\"}\n\n{\"from\":\"guest\",\"method\":\"GET\",\"path\":\"/\"}").empty());
 	CHECK(faultOf("{\"note\":\"a\"}\nno").contains("line 2: this isn't JSON"));
 	for(const char* line :
-	    {"[]", "{}", "{\"from\":\"guest\"}", "{\"from\":\"server\"}", "{\"from\":\"server\",\"status\":\"200\"}",
-	     "{\"from\":\"guest\",\"method\":\"GET\",\"path\":\"/\",\"times\":100000}"})
+	    {"[]", "{}", R"({"from":"guest"})", R"({"from":"server"})", R"({"from":"server","status":"200"})",
+	     R"({"from":"guest","method":"GET","path":"/","times":100000})"})
 		CHECK_MESSAGE(faultOf(line).contains("line 1: this is no message"), line);
 }
 

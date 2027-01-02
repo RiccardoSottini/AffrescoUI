@@ -6,16 +6,17 @@
 #include <affresco/core/Sha256.hpp>
 
 #include <algorithm>
+#include <format>
 
 namespace affresco::server {
 
 /* Work */
 
-json Work::request(const std::string& operation, const json&) {
+json Work::request(const std::string& operation, const json& /*with*/) {
 	throw std::runtime_error("nothing here calls other systems: \"" + operation + "\"");
 }
-std::optional<json> Work::finished(const std::string&) { return std::nullopt; }
-void Work::finish(const std::string&, const json&) {}
+std::optional<json> Work::finished(const std::string& /*step*/) { return std::nullopt; }
+void Work::finish(const std::string& /*step*/, const json& /*result*/) {}
 std::string Work::stepKey(const std::string& step) { return step; }
 
 /* Impl */
@@ -74,6 +75,27 @@ const std::vector<std::string>& Server::Impl::rolesNow(const Viewer& viewer) {
 	return roles = std::move(now);
 }
 
+namespace {
+
+/// Takes from a run the roles that each link of its grant holds back, and says who acts for whom: each link but the
+/// first leaves the one before among the run's holders. @param made The run, with its standing.
+void followLinks(Session& made) {
+	constexpr std::string_view agent = "agent/";
+	std::vector<std::string>& roles = made.viewer.roles;
+	bool first = true;
+	for(const Link& link : made.standing->links) {
+		if(!first) made.holders.push_back({roles, made.viewer.toJson(), {}});
+		// Whoever acts on what was handed on isn't who they act for: they read no private field, and decide nothing
+		if(link.to.starts_with(agent)) made.viewer.agent = link.to.substr(agent.size());
+		else if(!first) made.viewer.agent = link.to;
+		first = false;
+		if(!link.roles.empty())
+			std::erase_if(roles, [&](const std::string& role) { return !std::ranges::contains(link.roles, role); });
+	}
+}
+
+} // namespace
+
 Session Server::Impl::begun(const Viewer& viewer, const std::string& trace) {
 	Session made = sessionFor(viewer, trace);
 	if(viewer.grant.empty()) return made;
@@ -94,17 +116,7 @@ Session Server::Impl::begun(const Viewer& viewer, const std::string& trace) {
 	made.viewer.whole = !narrowed && !made.standing->counted &&
 	                    std::ranges::none_of(links, [](const Link& link) { return link.may.has_value(); });
 	made.viewer.proposes = made.standing->allows("propose");
-	constexpr std::string_view agent = "agent/";
-	bool first = true;
-	for(const Link& link : made.standing->links) {
-		if(!first) made.holders.push_back({roles, made.viewer.toJson(), {}});
-		// Whoever acts on what was handed on isn't who they act for: they read no private field, and decide nothing
-		if(link.to.starts_with(agent)) made.viewer.agent = link.to.substr(agent.size());
-		else if(!first) made.viewer.agent = link.to;
-		first = false;
-		if(!link.roles.empty())
-			std::erase_if(roles, [&](const std::string& role) { return !std::ranges::contains(link.roles, role); });
-	}
+	followLinks(made);
 	if(roles.empty()) return end();
 	made.viewerJson = made.viewer.toJson();
 	if(!made.holders.empty()) made.said["through"] = made.viewer.agent;
@@ -247,10 +259,10 @@ void references(const data::Field& type, const json& value, const std::string& a
 	if(type.type == data::FieldType::Reference && value.is_string()) found(type.to, value.get<std::string>(), at);
 	if(type.type == data::FieldType::List && type.of && value.is_array())
 		for(std::size_t i = 0; i < value.size(); ++i)
-			references(*type.of, value[i], at + "[" + std::to_string(i) + "]", found);
+			references(*type.of, value[i], std::format("{}[{}]", at, i), found);
 	if(type.type == data::FieldType::Object && value.is_object())
 		for(const auto& [name, field] : type.fields)
-			if(value.contains(name)) references(field, value[name], at + "." + name, found);
+			if(value.contains(name)) references(field, value[name], std::string(at).append(".").append(name), found);
 }
 
 } // namespace
@@ -475,7 +487,7 @@ std::optional<Refusal> Server::checkShape(const std::vector<Argument>& arguments
 	if(!values.is_object()) return shape("The values are an object, by name.", at);
 	for(const auto& [name, value] : values.items())
 		if(!std::ranges::contains(arguments, name, &Argument::name))
-			return shape("There is no \"" + name + "\" to give here.", at + "." + name);
+			return shape("There is no \"" + name + "\" to give here.", std::string(at).append(".").append(name));
 	for(const Argument& argument : arguments) {
 		const std::string place = at + "." + argument.name;
 		const auto value = values.find(argument.name);
@@ -519,7 +531,7 @@ std::vector<std::string> Server::Impl::rolesGiven(const Viewer& viewer) {
 			continue;
 		}
 		Query query;
-		static_cast<Definition&>(query) = role->second;
+		static_cast<Definition&>(query) = static_cast<const Definition&>(role->second); // what every definition has
 		query.from = role->second.from;
 		query.where = role->second.where;
 		query.one = true;

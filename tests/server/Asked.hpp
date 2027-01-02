@@ -91,7 +91,7 @@ struct Asked {
 		json shown = propose(
 		    assistant, "Allergens on dishes",
 		    {{"set", {{"/server/program/menu/models.lisp/dishes", edited.text("menu", "models.lisp", "dishes")}}}});
-		REQUIRE_MESSAGE(shown["type"] == "proposed", shown.dump(1));
+		if(shown["type"] != "proposed") FAIL(shown.dump(1));
 		return shown;
 	}
 	/// A small change of a query, which asks nothing of any rule. @return The revision.

@@ -225,18 +225,14 @@ TEST_CASE("infrastructure: a secrets' file is read, unless others can read it or
 
 TEST_CASE("infrastructure: a repository's index is read in each of its versions, and never past its end") {
 	const std::string index = indexWith("a/.secrets.lisp");
-	const auto paths = pathsOfIndex(index, 20);
-	REQUIRE(paths);
-	CHECK(paths.value() == std::vector<std::string>{"a/.secrets.lisp"});
+	CHECK(server::test::the(pathsOfIndex(index, 20)) == std::vector<std::string>{"a/.secrets.lisp"});
 	for(std::size_t size = 0; size < index.size(); ++size) CHECK_FALSE(pathsOfIndex(index.substr(0, size), 20));
 	// Version 4 leaves out what a path shares with the one before: "a/b", then "a/c"
 	std::string four("DIRC\0\0\0\4\0\0\0\2", 12);
 	const std::string stat(60, 'x');
 	four += stat + std::string("\0\3", 2) + std::string("\0a/b\0", 5);
 	four += stat + std::string("\0\3", 2) + std::string("\1c\0", 3);
-	const auto shared = pathsOfIndex(four, 20);
-	REQUIRE(shared);
-	CHECK(shared.value() == std::vector<std::string>{"a/b", "a/c"});
+	CHECK(server::test::the(pathsOfIndex(four, 20)) == std::vector<std::string>{"a/b", "a/c"});
 	const std::optional<bool> own = isTracked(fs::path(AFFRESCOUI_EXAMPLES) / "osteria/app.lisp");
 	if(own) CHECK(*own); // the checkout's own index, where there is one
 }

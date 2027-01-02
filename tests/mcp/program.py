@@ -11,7 +11,6 @@ the build's. The token counts (tests/perf/tokens.py) and the agent benchmark (be
 """
 
 import atexit
-import copy
 import itertools
 import json
 import os
@@ -19,7 +18,6 @@ import queue
 import shutil
 import socket
 import subprocess
-import sys
 import tempfile
 import threading
 

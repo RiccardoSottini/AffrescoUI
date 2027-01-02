@@ -138,7 +138,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 		try {
 			const server::Program program(input);
 			(void)program.warnings();
-		} catch(const affresco::DocumentError&) { // refused, with what is wrong
+		} catch(const affresco::DocumentError&) {
+			return 0; // refused, with what is wrong
 		}
 		return 0;
 	}

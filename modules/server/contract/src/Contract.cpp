@@ -201,7 +201,8 @@ private:
 			countName(count_, at);
 			if(part.is_string()) continue;
 			if(!part.is_object()) wrong(at, "expected names, and maps to go further");
-			for(const auto& [name, inner] : part.items()) checkPull(inner, at + "." + name, depth + 1);
+			for(const auto& [name, inner] : part.items())
+				checkPull(inner, std::string(at).append(".").append(name), depth + 1);
 		}
 	}
 	/// Reads a query. @param contract Whose. @param name Its name. @param one It. @param at Its place. @return It.

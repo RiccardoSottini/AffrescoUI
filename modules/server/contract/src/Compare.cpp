@@ -29,6 +29,9 @@ constexpr auto boundKeys = std::to_array<BoundKey>({{"minimum", false},
                                                     {"maxLength", true},
                                                     {"maxItems", true}});
 
+/// The place of something in something. @param at The outer's. @param name The inner's name. @return It.
+std::string memberOf(const std::string& at, const std::string& name) { return at + "." + name; }
+
 /// Compares two contracts, noting what differs.
 class Comparer {
 public:
@@ -180,14 +183,14 @@ private:
 		if(!was.contains("fields") || !is.contains("fields")) return;
 		for(const auto& [name, old] : was["fields"].items()) {
 			const auto now = is["fields"].find(name);
-			const std::string place = at + "." + name;
+			const std::string place = memberOf(at, name);
 			if(now == is["fields"].end()) breaks(place, "\"" + name + "\" is gone.");
 			else if(areGiven) given(old, *now, place, name);
 			else asked(old, *now, place, name);
 		}
 		for(const auto& [name, now] : is["fields"].items()) {
 			if(was["fields"].contains(name)) continue;
-			const std::string place = at + "." + name;
+			const std::string place = memberOf(at, name);
 			if(!areGiven && mustGive(now)) breaks(place, "\"" + name + "\" is new, and must be given.");
 			else adds(place, "\"" + name + "\" is new.");
 		}
@@ -237,7 +240,7 @@ private:
 				adds(at + "." + part.get<std::string>(), "\"" + part.get<std::string>() + "\" is now given.");
 			if(!part.is_object()) continue;
 			for(const auto& [name, inner] : part.items())
-				if(!through(old, name)) adds(at + "." + name, "\"" + name + "\" is now given.");
+				if(!through(old, name)) adds(memberOf(at, name), "\"" + name + "\" is now given.");
 		}
 	}
 	/// Notes a field a query gave, which a bridge of its model may still answer. @param name The field. @param at The
@@ -281,15 +284,19 @@ private:
 		else pulls(old.pull, now.pull, at + ".pull", oldModel(old.returns));
 		refusals(old.refuses, now.refuses, at);
 	}
+	/// Compares how commands are taken back. @param old The old. @param now The new. @param at Their place.
+	void undoing(const Command& old, const Command& now, const std::string& at) {
+		if(old.undo && !now.undo) breaks(at + ".undo", "It can no longer be taken back.");
+		if(!old.undo && now.undo) adds(at + ".undo", "It can now be taken back.");
+		if(old.undo && now.undo && old.undo->empty() && !now.undo->empty())
+			breaks(at + ".undo", "It can be taken back only for a while now.");
+	}
 	/// Compares commands. @param old The old. @param now The new. @param at Their place.
 	void commands(const Command& old, const Command& now, const std::string& at) {
 		arguments(old.arguments, now.arguments, at);
 		if(old.returns.empty() && !now.returns.empty()) adds(at + ".returns", "It now answers with a record.");
 		else if(old.returns != now.returns) breaks(at + ".returns", "It answers with something else.");
-		if(old.undo && !now.undo) breaks(at + ".undo", "It can no longer be taken back.");
-		if(!old.undo && now.undo) adds(at + ".undo", "It can now be taken back.");
-		if(old.undo && now.undo && old.undo->empty() && !now.undo->empty())
-			breaks(at + ".undo", "It can be taken back only for a while now.");
+		undoing(old, now, at);
 		if(old.reads && !now.reads) breaks(at + ".reads", "It changed nothing before, and does now.");
 		for(const std::string& sentence : now.outside)
 			if(!std::ranges::contains(old.outside, sentence))
@@ -304,14 +311,14 @@ private:
 
 /// Adds the bridges of one migration. @param migration It. @param model Its model. @param bridges Gets them.
 void bridge(const data::Migration& migration, const std::string& model, std::vector<Bridge>& bridges) {
+	const std::string how = "The migration from version " + std::to_string(migration.from) + " to " +
+	                        std::to_string(migration.to) + ", read backwards, answers it.";
+	const std::string fields = "models." + model + ".fields.";
 	for(const data::MigrationStep& step : migration.steps) {
 		using Kind = data::MigrationStep::Kind;
 		const bool back = step.kind == Kind::Rename || !step.inverse.is_null();
 		if(!back || step.kind == Kind::Fill || step.kind == Kind::Drop) continue;
-		for(const std::string& field : step.fields)
-			bridges.push_back({"models." + model + ".fields." + field,
-			                   "The migration from version " + std::to_string(migration.from) + " to " +
-			                       std::to_string(migration.to) + ", read backwards, answers it."});
+		for(const std::string& field : step.fields) bridges.push_back({std::string(fields).append(field), how});
 	}
 }
 

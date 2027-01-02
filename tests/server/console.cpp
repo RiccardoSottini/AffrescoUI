@@ -21,7 +21,7 @@ using test::Evening;
 using test::Opened;
 
 /// Where the Console is.
-const std::string consoleFolder = std::string(AFFRESCOUI_EXAMPLES) + "/console";
+constexpr const char* consoleFolder = AFFRESCOUI_EXAMPLES "/console";
 
 /// A file of the Console. @param name Its name. @return Its text.
 std::string fileOf(const std::string& name) {

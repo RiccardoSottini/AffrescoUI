@@ -275,19 +275,16 @@ private:
 	const std::string& path_;  ///< Where the binding is served.
 };
 
-/// Writes the schema of a type's own kind. @param type The type. @param schema Gets it.
-void addKind(const json& type, json& schema) {
-	const std::string kind = kindOf(type);
-	if(kind == "number" || kind == "integer" || kind == "boolean" || kind == "object") schema["type"] = kind;
-	else if(kind == "list") schema["type"] = "array";
-	else if(kind == "map") schema["type"] = "object";
-	else if(kind == "dateTime") schema["type"] = "integer";
-	else schema["type"] = "string";
-	if(kind == "date") schema["format"] = "date";
-	if(kind == "enum") schema["enum"] = type["values"];
-	if(kind == "list" && type.contains("of")) schema["items"] = schemaOf(type["of"]);
-	if(kind == "map" && type.contains("of")) schema["additionalProperties"] = schemaOf(type["of"]);
-	if(kind != "object" || !type.contains("fields")) return;
+/// What a schema calls a kind of type. @param kind The kind. @return Its name.
+std::string schemaKind(const std::string& kind) {
+	if(kind == "number" || kind == "integer" || kind == "boolean" || kind == "object") return kind;
+	if(kind == "list") return "array";
+	if(kind == "map") return "object";
+	return kind == "dateTime" ? "integer" : "string";
+}
+
+/// Writes the schema of an object's fields. @param type The object's type. @param schema Gets it.
+void addFields(const json& type, json& schema) {
 	json required = json::array();
 	json properties = json::object();
 	for(const auto& [name, inner] : type["fields"].items()) {
@@ -296,6 +293,17 @@ void addKind(const json& type, json& schema) {
 	}
 	if(!required.empty()) schema["required"] = std::move(required);
 	schema["properties"] = std::move(properties);
+}
+
+/// Writes the schema of a type's own kind. @param type The type. @param schema Gets it.
+void addKind(const json& type, json& schema) {
+	const std::string kind = kindOf(type);
+	schema["type"] = schemaKind(kind);
+	if(kind == "date") schema["format"] = "date";
+	if(kind == "enum") schema["enum"] = type["values"];
+	if(kind == "list" && type.contains("of")) schema["items"] = schemaOf(type["of"]);
+	if(kind == "map" && type.contains("of")) schema["additionalProperties"] = schemaOf(type["of"]);
+	if(kind == "object" && type.contains("fields")) addFields(type, schema);
 }
 
 /// What a type says of itself that its schema can't. @param type The type. @return A sentence, or "".

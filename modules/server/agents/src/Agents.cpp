@@ -73,6 +73,11 @@ struct Agents::Impl {
 	/// conversations.
 	/// @return The answer.
 	http::Answer from(const http::Call& call, const Caller& caller, const std::weak_ptr<Impl>& here);
+	/// Hands a message on: to the conversation it is of, or to the one it begins. @param call The request.
+	/// @param caller Who. @param talk The conversation it names, or null. @param here The conversations.
+	/// @return The answer.
+	http::Answer handed(const http::Call& call, const Caller& caller, const std::shared_ptr<Conversation>& talk,
+	                    const std::weak_ptr<Impl>& here);
 	/// Begins a conversation with its first message. @param call The request. @param message The message, an
 	/// `initialize`. @param caller Who. @param here The conversations. @return The answer.
 	http::Answer begun(const http::Call& call, const Message& message, const Caller& caller,
@@ -225,7 +230,11 @@ http::Answer Agents::Impl::from(const http::Call& call, const Caller& caller, co
 		return fault(400, mcp::ErrorCode::InvalidRequest, "Which session? Say it in Mcp-Session-Id.");
 	if(!call.wantsEvents)
 		return fault(406, mcp::ErrorCode::InvalidRequest, "Accept both application/json and text/event-stream.");
-	if(call.method != "POST") return talk->listen();
+	return call.method == "POST" ? handed(call, caller, talk, here) : talk->listen();
+}
+
+http::Answer Agents::Impl::handed(const http::Call& call, const Caller& caller,
+                                  const std::shared_ptr<Conversation>& talk, const std::weak_ptr<Impl>& here) {
 	const std::optional<Message> message = readMessage(call.body);
 	if(!message) return fault(400, mcp::ErrorCode::InvalidRequest, "The body is one JSON-RPC 2.0 message.");
 	const bool begins = message->method == "initialize" && !message->id.is_null();
@@ -237,7 +246,13 @@ http::Answer Agents::Impl::from(const http::Call& call, const Caller& caller, co
 Agents::Agents(std::shared_ptr<const server::Program> program, AgentsOptions options)
     : impl_(std::make_shared<Impl>(std::move(program), std::move(options))) {}
 
-Agents::~Agents() { stop(); }
+Agents::~Agents() {
+	try {
+		stop();
+	} catch(...) { // no memory to end each in turn: they end as the requests that hold them do
+		impl_->over = true;
+	}
+}
 
 http::Answer Agents::answer(const http::Call& call) {
 	const auto who = impl_->reach->options.signIn(call);

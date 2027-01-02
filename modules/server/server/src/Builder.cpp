@@ -1,6 +1,7 @@
 /// @file
 /// From a server document's source to its definitions (ProgramParts.hpp).
 
+#include "HostWords.hpp"
 #include "ProgramParts.hpp"
 #include "affresco/server/Reading.hpp"
 
@@ -108,7 +109,8 @@ void Builder::readFiles() {
 			collect([&] { readFile(name, value); });
 			continue;
 		}
-		for(const auto& [file, definitions] : value.items()) collect([&] { readFile(name + "/" + file, definitions); });
+		for(const auto& [file, definitions] : value.items())
+			collect([&] { readFile(std::string(name).append("/").append(file), definitions); });
 	}
 }
 
@@ -217,6 +219,9 @@ Definition Builder::begun(const Form& form, const std::vector<Form>& items, cons
 		failAt(items[1], definition.name,
 		       "a server's names are letters and digits, starting with a letter: they are paths, "
 		       "fields and tools to its callers");
+	if(std::ranges::contains(mayWords, std::string_view(definition.name)))
+		failAt(items[1], definition.name,
+		       "\"" + definition.name + "\" is a word of the server's own: name it otherwise");
 	const std::optional<std::string> about = items.size() > 2 ? textOf(items[2]) : std::nullopt;
 	if(!about || about->empty())
 		failAt(form, definition.name, "every definition has a sentence after its name, saying what it is for");
@@ -327,9 +332,10 @@ void Builder::readCode(Definition& definition, const KeySpec& key, const Pair& p
 		const auto condition = std::ranges::find(members, "while", &Pair::name);
 		const auto note = std::ranges::find(members, "note", &Pair::name);
 		const bool noted = note != members.end();
-		if(condition == members.end() || members.size() != (noted ? 2U : 1U) || (noted && !textOf(note->value)))
+		const std::optional<std::string> words = noted ? textOf(note->value) : std::nullopt;
+		if(condition == members.end() || members.size() != (noted ? 2U : 1U) || (noted && !words))
 			failAt(pair.value, definition.name, ":undo takes {} or {:while condition :note \"until when, in words\"}");
-		if(noted) definition.options[name]["note"] = *textOf(note->value);
+		if(words) definition.options[name]["note"] = *words;
 		code = condition->value;
 		pointer += "/while";
 		definition.options[name]["while"] = {{"lisp", code.text}};
@@ -410,9 +416,10 @@ void Builder::readOperations(Definition& definition, const std::vector<Form>& it
 	json operations = json::object();
 	for(; from < items.size(); ++from) {
 		const std::vector<Form> parts = items[from].starts('(') ? inside(items[from]) : std::vector<Form>{};
-		if(parts.size() < 3 || parts.front().text != "operation" || !textOf(parts[2]))
-			failAt(items[from], definition.name, "expected (operation name \"What it does.\" :post \"/path\")");
-		json operation = {{"about", *textOf(parts[2])}};
+		const std::optional<std::string> about = parts.size() < 3 ? std::nullopt : textOf(parts[2]);
+		if(!about || parts.front().text != "operation")
+			failAt(items[from], definition.name, R"(expected (operation name "What it does." :post "/path"))");
+		json operation = {{"about", *about}};
 		std::size_t at = 3;
 		for(const Pair& pair : pairsOf(parts, at, definition.name))
 			operation[pair.name] = dataOf(pair.value, definition.name, word, "/" + pair.name, true);

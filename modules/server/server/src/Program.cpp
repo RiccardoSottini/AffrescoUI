@@ -89,7 +89,7 @@ const Definition* Program::find(std::string_view kind, std::string_view name) co
 	return found == impl_->definitions.end() ? nullptr : &*found;
 }
 
-std::vector<Argument> Program::typed(const Definition& definition, const std::string& key) const {
+std::vector<Argument> Program::typed(const Definition& definition, const std::string& key) {
 	const auto option = definition.options.find(key);
 	return option == definition.options.end() ? std::vector<Argument>{} : argumentsOf(*option, key);
 }

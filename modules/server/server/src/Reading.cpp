@@ -31,7 +31,7 @@ std::string contentOf(const fs::path& path, const std::string& name) {
 	const std::uintmax_t size = fs::file_size(path, error);
 	if(error) failFile(name, "it can't be read");
 	if(size > ProgramLimits::fileBytes) failFile(name, "a file holds at most 1 MiB");
-	std::ifstream in(path, std::ios::binary);
+	const std::ifstream in(path, std::ios::binary);
 	std::ostringstream text;
 	text << in.rdbuf();
 	if(!in) failFile(name, "it can't be read");
@@ -110,7 +110,8 @@ private:
 		std::vector<std::string> files;
 		for(const fs::directory_entry& entry : fs::directory_iterator(folder_ / path, error)) {
 			const std::string name = entry.path().filename().string();
-			if(name.ends_with(".lisp") && !name.ends_with(".cases.lisp")) files.push_back(path + "/" + name);
+			if(name.ends_with(".lisp") && !name.ends_with(".cases.lisp"))
+				files.push_back(std::string(path).append("/").append(name));
 		}
 		if(files.empty()) failAt(required, "", "the folder " + path + " has no file");
 		std::ranges::sort(files);

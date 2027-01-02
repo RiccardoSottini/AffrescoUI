@@ -244,7 +244,7 @@ Answer Server::watch(const Viewer& viewer, const Request& request, const std::st
 		if(!run.allows("read")) refuseMissing("query");
 		const auto held = std::ranges::count_if(
 		    impl.watches, [&](const auto& entry) { return entry.second.connection == connection; });
-		if(static_cast<std::size_t>(held) >= impl.program->bounds().watches)
+		if(std::cmp_greater_equal(held, impl.program->bounds().watches))
 			refuse(RefusalKind::Limit, "This connection watches as much as it may.");
 		Result result;
 		result.version = impl.records().version();
@@ -321,8 +321,7 @@ std::optional<Refusal> Server::publish(const std::string& topic, json event) {
 	const Impl& impl = *impl_;
 	const Definition* definition = impl.program->find("deftopic", topic);
 	if(!definition) return Refusal{.kind = RefusalKind::Failed, .message = "There is no topic \"" + topic + "\"."};
-	if(std::optional<Refusal> wrong = checkShape(impl.program->typed(*definition, "fields"), event, topic))
-		return wrong;
+	if(std::optional<Refusal> wrong = checkShape(Program::typed(*definition, "fields"), event, topic)) return wrong;
 	data::Message message;
 	message.kind = "topic";
 	message.name = topic;

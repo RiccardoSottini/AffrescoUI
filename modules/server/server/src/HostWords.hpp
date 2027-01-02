@@ -17,6 +17,10 @@ inline constexpr std::array<std::string_view, 18> hostWords = {
 /// The bare words the program reads through `%read`.
 inline constexpr std::array<std::string_view, 4> hostVariables = {"viewer", "data", "it", "was"};
 
+/// What `:may` says besides a command's name, in a rule and in a grant: no definition is called so, or whoever may
+/// only read, or only propose, could run a command of that name.
+inline constexpr std::array<std::string_view, 3> mayWords = {"read", "run", "propose"};
+
 /// The macros, in the language: a workflow's step is two functions, what it does and how it is taken back.
 inline constexpr std::string_view hostMacros = R"lisp(
 (defmacro step "One step of a workflow, remembered once it is done." [name about body & options]

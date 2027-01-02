@@ -77,6 +77,12 @@ private:
 	};
 	/// Waits until something is so. @param so Whether it is. @param most The longest wait. @return Whether it was.
 	bool until(const std::function<bool()>& so, std::chrono::milliseconds most) const;
+	/// A request as the network sends it: to the server's address, signed in as whoever asks. @param asked It.
+	/// @return It.
+	[[nodiscard]] network::Request requestOf(const Asked& asked) const;
+	/// What puts what comes of a transfer where it is waited for. @param exchanged Where: the transfer is in it.
+	/// @return The handlers.
+	static network::Handlers handlersFor(const std::shared_ptr<Exchanged>& exchanged);
 
 	network::Network& network_;                                 ///< Reaches the server.
 	Turn turn_;                                                 ///< See Turn.

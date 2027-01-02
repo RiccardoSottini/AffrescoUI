@@ -79,6 +79,7 @@ std::size_t onHeader(char* buffer, std::size_t size, std::size_t count, void* us
 /// @param user The Job.
 /// @param address The address, and the socket to open.
 /// @return The socket, or CURL_SOCKET_BAD to go no further.
+// NOLINTNEXTLINE(misc-const-correctness): the callback's signature is curl's
 curl_socket_t openPublic(void* user, curlsocktype /*purpose*/, curl_sockaddr* address) {
 	const char* const name = reinterpret_cast<const char*>(address) + offsetof(curl_sockaddr, addr); // addrlen bytes
 	std::array<std::uint8_t, 16> bytes{};

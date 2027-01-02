@@ -43,7 +43,7 @@ constexpr const char* asTable = "Authorization: Bearer table-7\r\n"; ///< Someon
 } // namespace
 
 TEST_CASE("api: over a real connection, an order is placed, watched, resumed and paid") {
-	Open open;
+	const Open open;
 	HttpClient client = open.client();
 	const std::string menu = client.ask("GET", "/api/menu?course=main", asTable);
 	CHECK(menu.starts_with("HTTP/1.1 200 OK"));
@@ -74,7 +74,8 @@ TEST_CASE("api: over a real connection, an order is placed, watched, resumed and
 
 	const std::string order = json::parse(placed.substr(placed.find("\r\n\r\n")))["value"]["id"];
 	const std::string body = json{{"order", order}, {"amount", 2800}}.dump();
-	const std::string signedAs = "X-Signature: " + sha256::keyedHex(*open.api.secret, body) + "\r\nX-Event-Id: e1\r\n";
+	const std::string signedAs =
+	    "X-Signature: " + sha256::keyedHex(the(open.api.secret), body) + "\r\nX-Event-Id: e1\r\n";
 	CHECK(client.ask("POST", "/hooks/payments", signedAs, body).starts_with("HTTP/1.1 204"));
 	CHECK(back.readTo("\n\n").contains("event: change")); // the first it is told, as nothing had changed before
 }

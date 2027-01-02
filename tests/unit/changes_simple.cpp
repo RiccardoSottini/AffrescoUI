@@ -41,7 +41,7 @@ struct Changes {
 	/// Builds it.
 	/// @param given The host's first answers.
 	/// @param locale The person's language.
-	Changes(std::map<std::string, json> given, const std::string& locale = "en")
+	explicit Changes(std::map<std::string, json> given, const std::string& locale = "en")
 	    : answers(std::move(given)), window(createHeadlessWindow(1120, 740, clock)),
 	      screen(host::readHostScreen(std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" /
 		                              "changes.screen.lisp")) {

@@ -32,7 +32,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _common import EXAMPLES, ROOT  # noqa: E402  pylint: disable=wrong-import-position  # beside this file
+from _common import EXAMPLES  # noqa: E402  pylint: disable=wrong-import-position  # beside this file
 
 IDIOMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "idioms")
 DATA_FOLDERS = ("locales", "seed")

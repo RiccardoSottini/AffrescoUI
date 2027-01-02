@@ -143,7 +143,7 @@ private:
 		const std::scoped_lock lock(mutex_);
 		if(next_.first == next.first) next_ = {};
 	}
-	/// Does what is due.
+	/// Does what is due. @param server The server it is of.
 	void turn(server::Server& server) {
 		constexpr std::size_t most = 16;
 		woken_ = false;

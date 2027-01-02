@@ -30,7 +30,7 @@ std::shared_ptr<const Program> with(const std::vector<std::pair<std::string, std
 class Paying final : public Work {
 public:
 	json request(const std::string& operation, const json& with) override {
-		asked.push_back({operation, with});
+		asked.emplace_back(operation, with);
 		if(fails == operation) throw std::runtime_error("It is down.");
 		return {{"id", "ch_1"}};
 	}
@@ -100,7 +100,7 @@ TEST_CASE("another program takes over between two calls") {
 	CHECK_FALSE(told[0].ended);
 	CHECK_FALSE(done(room.read(Room::guest(7), "menu")).value[0].contains("price"));
 
-	json without = room.server.program().document();
+	const json without = room.server.program().document();
 	const auto gone = with({{"/menu/controller.lisp/menu", ""},
 	                        {"/menu/controller.lisp/menuPage", ""},
 	                        {"/menu/rules.lisp/neverOversell", ""},
@@ -109,7 +109,7 @@ TEST_CASE("another program takes over between two calls") {
 	                        {"/index.server.lisp/osteria", "(defserver osteria \"A restaurant.\")"}});
 	room.server.use(gone);
 	REQUIRE(told.size() == 2);
-	CHECK(told[1].ended->kind == RefusalKind::Behind);
+	CHECK(the(told[1].ended).kind == RefusalKind::Behind);
 	CHECK(room.server.program().commit() == "c2");
 }
 
@@ -160,7 +160,7 @@ TEST_CASE("a workflow goes on from its last step, and is taken back") {
 	const Answer settled = room.said(room.server.perform(call, work));
 	(void)done(settled);
 	CHECK(work.asked[0].second == json{{"amount", 2800}, {"key", "settle-1/charge"}});
-	CHECK(room.store.get("orders", order)->fields["state"] == "paid");
+	CHECK(the(room.store.get("orders", order)).fields["state"] == "paid");
 	CHECK(work.steps.size() == 3);
 	(void)done(room.server.perform(call, work)); // the whole message again
 	CHECK(work.asked.size() == 1);
@@ -214,7 +214,7 @@ TEST_CASE("the time on a wall somewhere") {
 TEST_CASE("a unit is kept whole, or not at all") {
 	Room room;
 	{
-		data::Unit unit(room.store);
+		const data::Unit unit(room.store);
 		room.give("dishes", {{"id", "d"}, {"name", "D"}, {"course", "main"}, {"price", 1}});
 		CHECK_THROWS_AS(data::Unit(room.store), data::DataError);
 	}

@@ -71,7 +71,7 @@ std::size_t weightOf(const json& value) {
 
 } // namespace
 
-lisp::Value Server::Impl::given(json value) {
+lisp::Value Server::Impl::given(json value) const {
 	if(value.is_null()) return {};
 	const std::size_t weight = weightOf(value);
 	lisp::Budget left = interpreter->budget();
@@ -83,7 +83,7 @@ lisp::Value Server::Impl::given(json value) {
 	return interpreter->viewJson(std::make_shared<const json>(std::move(value)));
 }
 
-json Server::Impl::run(const std::string& function, const std::vector<json>& arguments) {
+json Server::Impl::run(const std::string& function, const std::vector<json>& arguments) const {
 	const std::optional<lisp::Value> found = interpreter->global(function);
 	if(!found) refuse(RefusalKind::Failed, "The program has no \"" + function + "\".");
 	std::vector<lisp::Value> values;
@@ -92,7 +92,7 @@ json Server::Impl::run(const std::string& function, const std::vector<json>& arg
 	return interpreter->toTree(interpreter->call(*found, values));
 }
 
-lisp::Value Server::Impl::step(std::span<const lisp::Value> arguments) {
+lisp::Value Server::Impl::step(std::span<const lisp::Value> arguments) const {
 	if(session->doing != Doing::Working || !session->work || arguments.size() != 3)
 		wrong("a step belongs to a workflow");
 	const std::string name(arguments[0].text());
@@ -121,7 +121,7 @@ lisp::Value Server::Impl::step(std::span<const lisp::Value> arguments) {
 	return given(std::move(*result));
 }
 
-std::string Server::Impl::nextKey() {
+std::string Server::Impl::nextKey() const {
 	return session->call->key.empty() ? "" : session->call->key + "." + session->step + std::to_string(++session->acts);
 }
 
@@ -147,9 +147,10 @@ void expectStep(const Session& run, const std::string& word) {
 		wrong("in a workflow, " + word + " belongs in a step");
 }
 
+// NOLINTBEGIN(misc-const-correctness): every word below is a WordCall, which is given the server to change
 /// `%read`: `viewer.table`, `data.menu`, `it.state`. @param server The server. @param arguments The word's. @return Its
 /// value.
-lisp::Value readWord(Server::Impl& server, lisp::Interpreter&, std::span<const lisp::Value> arguments) {
+lisp::Value readWord(Server::Impl& server, lisp::Interpreter& /*to*/, std::span<const lisp::Value> arguments) {
 	const std::string path(arguments.empty() ? "" : arguments[0].text());
 	std::vector<std::string> names;
 	for(std::size_t from = 0; from <= path.size();) {
@@ -159,7 +160,7 @@ lisp::Value readWord(Server::Impl& server, lisp::Interpreter&, std::span<const l
 	}
 	const std::string root = names.front();
 	names.erase(names.begin());
-	Session& run = *server.session;
+	const Session& run = *server.session;
 	if(root == "viewer") return server.given(valueAt(run.viewerJson, names));
 	if(root == "it" || root == "was") return server.given(valueAt(run.facts.value(root, json()), names));
 	expectStep(run, "data");
@@ -175,7 +176,7 @@ lisp::Value readWord(Server::Impl& server, lisp::Interpreter&, std::span<const l
 
 /// `(record "orders" id)`: one record, with the other ends of its references. @param server The server. @param
 /// arguments The word's. @return Its value.
-lisp::Value recordWord(Server::Impl& server, lisp::Interpreter&, std::span<const lisp::Value> arguments) {
+lisp::Value recordWord(Server::Impl& server, lisp::Interpreter& /*to*/, std::span<const lisp::Value> arguments) {
 	expectStep(*server.session, "(record ...)");
 	const WordArguments given(arguments);
 	const std::string model = textAt(given, 0, "the model");
@@ -220,7 +221,7 @@ lisp::Value updateWord(Server::Impl& server, lisp::Interpreter& to, std::span<co
 }
 
 /// `(delete "lines" :id id)`: a record gone. @param server The server. @param arguments The word's. @return Its value.
-lisp::Value deleteWord(Server::Impl& server, lisp::Interpreter&, std::span<const lisp::Value> arguments) {
+lisp::Value deleteWord(Server::Impl& server, lisp::Interpreter& /*to*/, std::span<const lisp::Value> arguments) {
 	expectWriting(server, "delete");
 	const WordArguments given(arguments);
 	server.remove(textAt(given, 0, "the model"), idOf(given));
@@ -251,7 +252,7 @@ lisp::Value leaveWord(Server::Impl& server, lisp::Interpreter& to, std::span<con
 lisp::Value runWord(Server::Impl& server, lisp::Interpreter& to, std::span<const lisp::Value> arguments) {
 	const WordArguments given(arguments);
 	const std::string name = textAt(given, 0, "the command");
-	Session& run = *server.session;
+	const Session& run = *server.session;
 	if(run.doing != Doing::Working)
 		wrong("(run " + name + " ...) is for work: a command is one transaction, so call the function that does it");
 	expectStep(run, "(run " + name + " ...)");
@@ -271,7 +272,7 @@ lisp::Value runWord(Server::Impl& server, lisp::Interpreter& to, std::span<const
 }
 
 /// `(now)`: the time the call began, in ms since 1970. @param server The server. @return Its value.
-lisp::Value nowWord(Server::Impl& server, lisp::Interpreter&, std::span<const lisp::Value>) {
+lisp::Value nowWord(Server::Impl& server, lisp::Interpreter& /*to*/, std::span<const lisp::Value> /*arguments*/) {
 	expectStep(*server.session, "(now)");
 	return lisp::Value::integer(server.session->now);
 }
@@ -286,7 +287,7 @@ lisp::Value todayWord(Server::Impl& server, lisp::Interpreter& to, std::span<con
 
 /// `(hour (now) :zone "Europe/Rome")`: the hour on a clock there. @param server The server. @param arguments The
 /// word's. @return Its value.
-lisp::Value hourWord(Server::Impl& server, lisp::Interpreter&, std::span<const lisp::Value> arguments) {
+lisp::Value hourWord(Server::Impl& server, lisp::Interpreter& /*to*/, std::span<const lisp::Value> arguments) {
 	const WordArguments given(arguments);
 	expectStep(*server.session, "(hour)");
 	const bool said = !given.values.empty() && given.values[0].isNumber();
@@ -295,7 +296,8 @@ lisp::Value hourWord(Server::Impl& server, lisp::Interpreter&, std::span<const l
 }
 
 /// `(refuse)`: a middleware lets the call go no further. @return Its value.
-lisp::Value refuseWord(Server::Impl&, lisp::Interpreter&, std::span<const lisp::Value>) {
+lisp::Value refuseWord(Server::Impl& /*server*/, lisp::Interpreter& /*to*/,
+                       std::span<const lisp::Value> /*arguments*/) {
 	refuse(RefusalKind::Rule, ""); // the middleware that says so gives its sentence
 }
 
@@ -324,7 +326,7 @@ lisp::Value requestWord(Server::Impl& server, lisp::Interpreter& to, std::span<c
 
 /// `(step-key)`: the same each time a step, or a worker's message, is tried. @param server The server. @param to The
 /// program. @return Its value.
-lisp::Value stepKeyWord(Server::Impl& server, lisp::Interpreter& to, std::span<const lisp::Value>) {
+lisp::Value stepKeyWord(Server::Impl& server, lisp::Interpreter& to, std::span<const lisp::Value> /*arguments*/) {
 	const WorkCall* const call = server.session->call;
 	if(!server.session->work || !call) wrong("(step-key) is for a worker, or a workflow's step");
 	if(server.session->step.empty()) {
@@ -336,14 +338,15 @@ lisp::Value stepKeyWord(Server::Impl& server, lisp::Interpreter& to, std::span<c
 
 /// What `step` becomes: a workflow's step, remembered once it is done. @param server The server. @param arguments The
 /// word's. @return Its value.
-lisp::Value stepWord(Server::Impl& server, lisp::Interpreter&, std::span<const lisp::Value> arguments) {
+lisp::Value stepWord(Server::Impl& server, lisp::Interpreter& /*to*/, std::span<const lisp::Value> arguments) {
 	return server.step(arguments);
 }
 
 /// `(deleted? it)`: whether the command took the record away. @param server The server. @return Its value.
-lisp::Value deletedWord(Server::Impl& server, lisp::Interpreter&, std::span<const lisp::Value>) {
+lisp::Value deletedWord(Server::Impl& server, lisp::Interpreter& /*to*/, std::span<const lisp::Value> /*arguments*/) {
 	return lisp::Value::boolean(server.session->deleted);
 }
+// NOLINTEND(misc-const-correctness)
 
 /// What each of the words does, in the order of hostWords.
 constexpr std::array<WordCall, hostWords.size()> calls = {

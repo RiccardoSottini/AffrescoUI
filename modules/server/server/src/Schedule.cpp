@@ -51,8 +51,9 @@ std::optional<std::int64_t> durationOf(std::string_view text) {
 		if(letter == text.back()) unit = length;
 	if(unit == 0) return std::nullopt;
 	std::int64_t many = 0;
-	const char* const end = text.data() + text.size() - 1;
-	const auto [read, error] = std::from_chars(text.data(), end, many);
+	const char* const begin = text.data();
+	const char* const end = begin + text.size() - 1;
+	const auto [read, error] = std::from_chars(begin, end, many);
 	if(error != std::errc() || read != end || many <= 0 || many > longestMs / unit) return std::nullopt;
 	return many * unit;
 }

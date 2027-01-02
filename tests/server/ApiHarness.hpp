@@ -93,7 +93,7 @@ struct ApiRoom {
 	/// Sends a request. @param method Its method. @param target Its path and query. @param headers Its headers, by
 	/// lower-case name. @param body Its body. @return The answer.
 	http::Answer send(const std::string& method, const std::string& target, std::vector<http::Header> headers = {},
-	                  const std::string& body = "") {
+	                  const std::string& body = "") const {
 		http::Request request;
 		request.method = method;
 		const std::size_t mark = target.find('?');
@@ -112,13 +112,14 @@ struct ApiRoom {
 	}
 	/// Reads. @param who Whose token. @param target The path and query. @param headers More headers. @return The
 	/// answer.
-	http::Answer get(const std::string& who, const std::string& target, std::vector<http::Header> headers = {}) {
+	http::Answer get(const std::string& who, const std::string& target, std::vector<http::Header> headers = {}) const {
 		headers.push_back({.name = "authorization", .value = "Bearer " + who});
 		return send("GET", target, std::move(headers));
 	}
 	/// Runs. @param who Whose token. @param target The path. @param body The arguments. @param key The key.
 	/// @return The answer.
-	http::Answer post(const std::string& who, const std::string& target, const json& body, const std::string& key) {
+	http::Answer post(const std::string& who, const std::string& target, const json& body,
+	                  const std::string& key) const {
 		return send("POST", target,
 		            {{.name = "authorization", .value = "Bearer " + who}, {.name = "idempotency-key", .value = key}},
 		            body.dump());

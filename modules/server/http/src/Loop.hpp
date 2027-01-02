@@ -144,6 +144,12 @@ private:
 
 	/// Runs until the destructor.
 	void run();
+	/// Waits until something can be done or is due.
+	/// @param ready Gets the connections that can go on.
+	void wait(std::vector<Poller::Ready>& ready);
+	/// Goes on with what can: the listener, or a connection that is still there.
+	/// @param one Which, and whether it can be read.
+	void goOn(const Poller::Ready& one);
 	/// Takes the connections that wait.
 	void acceptAll();
 	/// Whether there is room for another connection.

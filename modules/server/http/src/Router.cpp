@@ -72,26 +72,33 @@ bool reservedHeader(std::string_view name) noexcept {
 	       name.starts_with("access-control-");
 }
 
+const char* Router::readPart(std::string_view text, std::set<std::string, std::less<>>& names, Part& part) {
+	if(!text.starts_with('{')) {
+		const bool plain = std::ranges::all_of(
+		    text, [](char c) { return c > 0x20 && c < 0x7F && !std::string_view("{}?#%\\").contains(c); });
+		if(!plain || text == "." || text == "..") return "holds a character that a route's path can't";
+		part = {.kind = Part::Kind::Written, .text = std::string(text)};
+		return nullptr;
+	}
+	if(!text.ends_with('}')) return "has a parameter that isn't a whole part";
+	text = text.substr(1, text.size() - 2);
+	const bool rest = text.ends_with("...");
+	if(rest) text.remove_suffix(3);
+	if(!isName(text) || !names.insert(std::string(text)).second) return "has a parameter without a name of its own";
+	part = {.kind = rest ? Part::Kind::Rest : Part::Kind::Any, .text = std::string(text)};
+	return nullptr;
+}
+
 std::vector<Router::Part> Router::partsOf(const std::string& path) {
 	const auto fail = [&path](const char* why) { throw std::invalid_argument("The path '" + path + "' " + why); };
 	if(!path.starts_with('/')) fail("doesn't start with '/'");
 	std::vector<Part> parts;
 	std::set<std::string, std::less<>> names;
-	for(std::string_view text : split(path)) {
+	for(const std::string_view text : split(path)) {
 		if(!parts.empty() && parts.back().kind == Part::Kind::Rest) fail("goes on after what takes the rest");
-		if(!text.starts_with('{')) {
-			const bool plain = std::ranges::all_of(
-			    text, [](char c) { return c > 0x20 && c < 0x7F && !std::string_view("{}?#%\\").contains(c); });
-			if(!plain || text == "." || text == "..") fail("holds a character that a route's path can't");
-			parts.push_back({.kind = Part::Kind::Written, .text = std::string(text)});
-			continue;
-		}
-		if(!text.ends_with('}')) fail("has a parameter that isn't a whole part");
-		text = text.substr(1, text.size() - 2);
-		const bool rest = text.ends_with("...");
-		if(rest) text.remove_suffix(3);
-		if(!isName(text) || !names.insert(std::string(text)).second) fail("has a parameter without a name of its own");
-		parts.push_back({.kind = rest ? Part::Kind::Rest : Part::Kind::Any, .text = std::string(text)});
+		Part part;
+		if(const char* const why = readPart(text, names, part)) fail(why);
+		parts.push_back(std::move(part));
 	}
 	return parts;
 }

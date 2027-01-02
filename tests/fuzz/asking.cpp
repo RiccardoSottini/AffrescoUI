@@ -49,8 +49,8 @@ void step(std::string_view text) {
 		for(const json& one : ending->set)
 			if(!one.is_string() && !one.is_null()) broken("a proposal holds more than texts");
 	}
-	if(const auto* look = std::get_if<Look>(&read))
-		if(look->name.empty() || !look->with.is_object()) broken("a look says nothing of what");
+	const auto* look = std::get_if<Look>(&read);
+	if(look && (look->name.empty() || !look->with.is_object())) broken("a look says nothing of what");
 }
 
 /// A model's answer over HTTP. @param text Its body.
@@ -58,7 +58,8 @@ void chat(std::string_view text) {
 	try {
 		if(readChat({.status = 200, .body = std::string(text)}).text.size() > Model::mostBytes)
 			broken("it is too long");
-	} catch(const ModelFailed&) { // what it may do
+	} catch(const ModelFailed&) {
+		return; // what it may do
 	}
 }
 

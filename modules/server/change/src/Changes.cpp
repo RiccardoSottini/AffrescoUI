@@ -327,7 +327,7 @@ json Changes::shownTo(const server::Viewer& viewer, json review) const {
 
 Turn Changes::shown(const std::string& key, const json& after, json about, const server::Viewer& viewer,
                     const json& id) {
-	const auto answer = [this, viewer, id](json review) {
+	const auto answer = [this, viewer = viewer, id = id](json review) {
 		review = shownTo(viewer, std::move(review));
 		review["saw"] = hashOf(review);
 		review["type"] = review.contains("proposal") ? "proposed" : "checked";
@@ -354,7 +354,7 @@ Turn Changes::shown(const std::string& key, const json& after, json about, const
 			    {"others", {{"verdict", "unknown"}, {"says", std::string("gathering it failed: ") + error.what()}}}};
 		}
 	};
-	turn.finish = [this, key, review = std::move(review), answer](const json& evidence) mutable {
+	turn.finish = [this, key = key, review = std::move(review), answer = answer](const json& evidence) mutable {
 		if(evidence.is_object())
 			for(const auto& [name, piece] : evidence.items())
 				if(name != "access") review["evidence"][name] = piece;

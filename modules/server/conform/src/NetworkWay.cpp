@@ -35,7 +35,7 @@ bool NetworkWay::until(const std::function<bool()>& so, std::chrono::millisecond
 	return true;
 }
 
-Said NetworkWay::ask(const Asked& asked) {
+network::Request NetworkWay::requestOf(const Asked& asked) const {
 	network::Request request;
 	request.method = asked.method;
 	request.url = options_.address + asked.path;
@@ -46,10 +46,11 @@ Said NetworkWay::ask(const Asked& asked) {
 		request.headers.emplace_back("content-type", "application/json");
 		request.body = asked.body->dump();
 	}
-	const bool stream = !asked.stream.empty();
-	if(stream) request.stream = network::Stream::Events;
+	if(!asked.stream.empty()) request.stream = network::Stream::Events;
+	return request;
+}
 
-	const auto exchanged = std::make_shared<Exchanged>();
+network::Handlers NetworkWay::handlersFor(const std::shared_ptr<Exchanged>& exchanged) {
 	const std::weak_ptr<Exchanged> held = exchanged; // the transfer is in it, and its handlers in the transfer
 	network::Handlers handlers;
 	handlers.done = [held](network::Response response) {
@@ -70,7 +71,13 @@ Said NetworkWay::ask(const Asked& asked) {
 		if(const auto to = held.lock())
 			to->events.push_back({.event = event.type, .id = event.id, .data = bodyOf(event.data)});
 	};
-	exchanged->transfer = network_.start(std::move(request), std::move(handlers));
+	return handlers;
+}
+
+Said NetworkWay::ask(const Asked& asked) {
+	const bool stream = !asked.stream.empty();
+	const auto exchanged = std::make_shared<Exchanged>();
+	exchanged->transfer = network_.start(requestOf(asked), handlersFor(exchanged));
 	const bool answered =
 	    until([&] { return exchanged->said || !exchanged->failure.empty() || !exchanged->events.empty(); },
 		      stream ? options_.quiet : options_.patience);

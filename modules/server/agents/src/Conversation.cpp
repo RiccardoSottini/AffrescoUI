@@ -56,7 +56,13 @@ Conversation::Conversation(std::shared_ptr<const Reach> reach, std::shared_ptr<c
     : reach_(std::move(reach)), offer_(std::move(offer)), whom_(std::make_shared<Whom>(std::move(whom))),
       session_(std::move(session)) {}
 
-Conversation::~Conversation() { end(); }
+Conversation::~Conversation() {
+	try {
+		end();
+	} catch(...) { // no memory to say so: its streams stay open until whoever reads them leaves
+		over_ = true;
+	}
+}
 
 void Conversation::begin() {
 	const std::weak_ptr<Conversation> here = weak_from_this();

@@ -80,6 +80,18 @@ private:
 	[[nodiscard]] json filledText(const std::string& text);
 	/// A name's value. @param name It. @return It.
 	[[nodiscard]] json valueOf(const std::string& name);
+	/// Compares a text that is written, which may be a name (differs()).
+	/// @param expected The text. @param said What came. @param at The place. @return What differs, or std::nullopt.
+	[[nodiscard]] std::optional<std::string> textDiffers(const json& expected, const json& said, const std::string& at);
+	/// Compares what is written of an object with an object (differs()).
+	/// @param expected What is written. @param said What came. @param at The place.
+	/// @return What differs first, or std::nullopt.
+	[[nodiscard]] std::optional<std::string> membersDiffer(const json& expected, const json& said,
+	                                                       const std::string& at);
+	/// Compares two lists of the same length (differs()).
+	/// @param expected What is written. @param said What came. @param at The place.
+	/// @return What differs first, or std::nullopt.
+	[[nodiscard]] std::optional<std::string> itemsDiffer(const json& expected, const json& said, const std::string& at);
 
 	Fresh fresh_;                        ///< Makes new values.
 	std::map<std::string, json> values_; ///< The values.

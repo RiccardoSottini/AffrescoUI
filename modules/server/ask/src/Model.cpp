@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <exception>
 #include <ranges>
+#include <string_view>
 #include <utility>
 
 namespace affresco::ask {
@@ -22,7 +23,7 @@ std::string wordsOf(const Prompt& prompt) {
 
 /// The role a part of a prompt has in a chat. Data is the user's side of it: a model gives it no authority.
 /// @param by Who says it. @return The role.
-std::string roleOf(Said::By by) {
+std::string_view roleOf(Said::By by) {
 	if(by == Said::By::Server) return "system";
 	return by == Said::By::Model ? "assistant" : "user";
 }

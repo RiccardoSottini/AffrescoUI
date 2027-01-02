@@ -35,7 +35,7 @@ Connections still(const Reply& reply = {.status = 200, .body = {}}) {
 	options.secret = [](const std::string& name) {
 		return name == "key" ? std::optional<std::string>("sesame") : std::nullopt;
 	};
-	return {options, [reply](const OutgoingCall&) { return reply; }};
+	return {options, [reply = reply](const OutgoingCall&) { return reply; }};
 }
 
 /// Why a call can't be built. @param program The server. @param with What it is given. @return Why, or "".

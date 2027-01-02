@@ -11,6 +11,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -94,6 +95,13 @@ private:
 	/// @return Its parts.
 	/// @throws std::invalid_argument If it is malformed.
 	[[nodiscard]] static std::vector<Part> partsOf(const std::string& path);
+	/// Reads one part of a route's path.
+	/// @param text The part, as it is written.
+	/// @param names The names of the parameters before it. A parameter's is added.
+	/// @param part Gets it.
+	/// @return Why it can't be one, as the end of a sentence on the path; nullptr if it can.
+	[[nodiscard]] static const char* readPart(std::string_view text, std::set<std::string, std::less<>>& names,
+	                                          Part& part);
 	/// Whether a path as sent has a route's shape.
 	/// @param parts The route's.
 	/// @param sent The path's parts, as sent.

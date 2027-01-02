@@ -120,6 +120,7 @@ json Server::Impl::ask(const Query& query, const json& arguments, const Pull* pu
 	json value;
 	if(query.from.empty()) {
 		std::vector<json> given;
+		given.reserve(query.parameters.size());
 		for(const std::string& parameter : query.parameters) given.push_back(arguments.value(parameter, json()));
 		value = run(query.function, given);
 	} else {
@@ -136,8 +137,9 @@ json Server::Impl::ask(const Query& query, const json& arguments, const Pull* pu
 	return value;
 }
 
-std::vector<json> Server::Impl::found(const Query& query, const json& arguments) {
+std::vector<json> Server::Impl::found(const Query& query, const json& arguments) const {
 	std::vector<json> given;
+	given.reserve(query.arguments.size());
 	for(const Argument& argument : query.arguments) given.push_back(arguments.value(argument.name, json()));
 	const Filled::Run code = [&](const std::string& pointer) { return run(query.code.at(pointer).function, given); };
 	json all = json::array();
@@ -219,6 +221,7 @@ private:
 		ids.erase(std::ranges::unique(ids).begin(), ids.end());
 		server_.fetchAll(to, ids);
 		std::vector<json> ends;
+		ends.reserve(ids.size());
 		for(const std::string& id : ids) ends.push_back(server_.fetch(to, id));
 		const std::vector<json> taken = server_.shaped(to, ends, &pull);
 		std::map<std::string, const json*> byId;
@@ -375,10 +378,8 @@ json Server::Impl::read(const Request& request) {
 	json arguments = request.with;
 	checkArguments(query.arguments, arguments);
 	before(request.verb, query, query.arguments, arguments);
-	if(query.own) {
-		json value = own(query, arguments);
-		return request.pull.is_null() ? value : narrowed(std::move(value), request.pull);
-	}
+	if(query.own && request.pull.is_null()) return own(query, arguments);
+	if(query.own) return narrowed(own(query, arguments), request.pull);
 	if(request.pull.is_null()) return ask(query, arguments, nullptr);
 	if(query.from.empty()) return narrowed(ask(query, arguments, nullptr), request.pull);
 	const Pull pull =

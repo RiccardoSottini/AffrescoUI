@@ -92,7 +92,7 @@ CloudEvent eventOf(const Program& program, const data::Message& message, const s
 		event.traceparent = telemetry::traceparent(*trace);
 	const Definition* topic = program.find("deftopic", message.name);
 	if(!topic || !message.body.is_object()) return event;
-	for(const Argument& field : program.typed(*topic, "fields")) { // the first record it names
+	for(const Argument& field : server::Program::typed(*topic, "fields")) { // the first record it names
 		const auto value = message.body.find(field.name);
 		if(field.type.type != data::FieldType::Reference || value == message.body.end() || !value->is_string())
 			continue;

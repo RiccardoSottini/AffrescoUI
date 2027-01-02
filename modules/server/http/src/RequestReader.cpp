@@ -165,6 +165,10 @@ int RequestReader::readFraming() {
 	if(hasLength && !readNumber(length, 10, length_)) return 400;
 	const bool mayHaveBody = request_.method != "GET" && request_.method != "HEAD" && request_.method != "OPTIONS";
 	if(!mayHaveBody && (chunked_ || length_ > 0)) return 400;
+	return readExpected();
+}
+
+int RequestReader::readExpected() {
 	const std::string_view expected = request_.header("expect");
 	expects_ = !expected.empty();
 	if(expects_ && lowered(expected) != "100-continue") return 417;

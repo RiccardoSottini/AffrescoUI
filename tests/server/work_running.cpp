@@ -69,7 +69,7 @@ struct Kitchen : Room {
 		WorksOptions made;
 		made.store = &store;
 		made.clock = [this] { return *clock; };
-		made.ids = [this, process] { return process + "-" + std::to_string(++claims); };
+		made.ids = [this, process = process] { return process + "-" + std::to_string(++claims); };
 		ConnectionOptions connections;
 		connections.privateHosts = {"printer.local"};
 		connections.secret = [](const std::string&) { return "sesame"; };

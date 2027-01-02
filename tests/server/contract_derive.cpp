@@ -19,6 +19,7 @@ namespace {
 /// The names of some parts of a contract. @param parts They. @return Their names, in order.
 template <typename Kind> std::vector<std::string> namesOf(const std::vector<Kind>& parts) {
 	std::vector<std::string> names;
+	names.reserve(parts.size());
 	for(const Kind& part : parts) names.push_back(part.name);
 	return names;
 }

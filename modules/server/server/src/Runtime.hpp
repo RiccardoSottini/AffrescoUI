@@ -273,26 +273,26 @@ struct Server::Impl {
 	void defineWords(lisp::Interpreter& to);
 	/// Calls a function of the program. @param function Its name. @param arguments Its arguments. @return Its value.
 	/// @throws Refused If something refused. @throws lisp::LispError If it fails.
-	json run(const std::string& function, const std::vector<json>& arguments);
+	json run(const std::string& function, const std::vector<json>& arguments) const;
 	/// A value as JSON the program can read. @param value It. @return A view of it.
-	lisp::Value given(json value);
+	lisp::Value given(json value) const;
 	/// Reads a query of the server this program stands beside, as the run's viewer. @param name It. @return Its value.
 	/// @throws Refused As that server refuses it.
 	json fromOutside(const std::string& name) const;
 	/// The key of what a piece of work does next: the same each time it is tried, so that it is done once.
 	/// @return It, or "" for work with no key of its own.
-	std::string nextKey();
+	std::string nextKey() const;
 	/// Does what a step does, or answers from what is remembered. @param arguments `%step`'s. @return Its result.
-	lisp::Value step(std::span<const lisp::Value> arguments);
+	lisp::Value step(std::span<const lisp::Value> arguments) const;
 
 	// Access.cpp
 	/// A record as it is stored. @param model The model. @param id The record. @return It, or null.
-	const json& fetch(const std::string& model, const std::string& id);
+	const json& fetch(const std::string& model, const std::string& id) const;
 	/// Reads records into the run at once. @param model The model. @param ids Their ids.
-	void fetchAll(const std::string& model, const std::vector<std::string>& ids);
+	void fetchAll(const std::string& model, const std::vector<std::string>& ids) const;
 	/// The rules that let the viewer do what the run does with a model: read it, or what its command says.
 	/// @param model The model. @return They.
-	const std::vector<const Rule*>& rulesFor(const std::string& model);
+	const std::vector<const Rule*>& rulesFor(const std::string& model) const;
 	/// Whether the viewer, and everyone their grant came through, may do something: a grant never lets more through
 	/// than whoever gave it had. The rules are asked again for them only where a program tells them apart.
 	/// @param may Asks for whoever the session is at the moment. @return Whether all of them may.
@@ -320,14 +320,14 @@ struct Server::Impl {
 	json readable(const std::string& model, const std::string& id);
 	/// The rules as conditions of a store's query. @param model The model.
 	/// @return They; std::nullopt when no record can match.
-	std::optional<json> whereMay(const std::string& model);
+	std::optional<json> whereMay(const std::string& model) const;
 	/// whereMay(), by the rules alone. @param model The model. @return See whereMay().
-	std::optional<json> whereRules(const std::string& model);
+	std::optional<json> whereRules(const std::string& model) const;
 	/// Whether a record is within what the viewer's grants are about. @param model The model. @param record It.
 	/// @return true if so, or without a grant.
 	bool granted(const std::string& model, const json& record);
 	/// Reads the records that rules' paths lead to, at once. @param model The model. @param records The records.
-	void prepare(const std::string& model, const std::vector<json>& records);
+	void prepare(const std::string& model, const std::vector<json>& records) const;
 	/// What a condition is worked out on. @param model The record's model. @param it The record. @return It.
 	Facts factsOf(const std::string& model, const json& it);
 	/// Checks that the run may write a record so. @param model The model. @param was Before, or null.
@@ -348,7 +348,7 @@ struct Server::Impl {
 	json ask(const Query& query, const json& arguments, const Pull* pull);
 	/// The records a query in the form of a shape finds, that some rule may let through. @param query The query.
 	/// @param arguments Its arguments. @return They.
-	std::vector<json> found(const Query& query, const json& arguments);
+	std::vector<json> found(const Query& query, const json& arguments) const;
 	/// Takes what a pull says of records the run has read. @param model Their model. @param found They, as stored.
 	/// @param pull What to take, or nullptr for all their fields. @return Each one's, null where it may not be seen.
 	std::vector<json> shaped(const std::string& model, const std::vector<json>& found, const Pull* pull);
@@ -383,11 +383,11 @@ struct Server::Impl {
 	/// Deletes. @param model The model. @param id The record.
 	void remove(const std::string& model, const std::string& id);
 	/// Notes a write. @param model The model. @param id The record. @param was Before. @param it After.
-	void wrote(const std::string& model, const std::string& id, const json& was, const json& it);
+	void wrote(const std::string& model, const std::string& id, const json& was, const json& it) const;
 	/// Leaves a message for others. @param kind `queue`, `topic` or `workflow`. @param name Which. @param body What.
-	void leave(const std::string& kind, const std::string& name, json body);
+	void leave(const std::string& kind, const std::string& name, json body) const;
 	/// Keeps the open unit. @param note What ran. @return The version.
-	std::uint64_t commit(const data::RunNote& note);
+	std::uint64_t commit(const data::RunNote& note) const;
 
 	// Watching.cpp
 	/// Tells the watches whose answer writes changed. @param written What was written; nullptr: anything may have been.

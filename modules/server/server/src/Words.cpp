@@ -188,7 +188,7 @@ constexpr auto forms = std::to_array<lisp::DefForm>({
 
 /// Their keys, in the same order.
 constexpr auto words = std::to_array<WordSpec>({
-    {.form = &forms[0], .keys = serverKeys},
+    {.form = forms.data(), .keys = serverKeys},
     {.form = &forms[1], .keys = resourceKeys, .openKeys = true},
     {.form = &forms[2], .keys = {}},
     {.form = &forms[3], .keys = modelKeys},
@@ -213,8 +213,9 @@ void registerServerForms() { lisp::registerDefForms(forms); }
 std::span<const WordSpec> serverWords() noexcept { return words; }
 
 const WordSpec* serverWord(std::string_view word) noexcept {
-	const auto found = std::ranges::find(words, word, [](const WordSpec& one) { return one.form->name; });
-	return found == words.end() ? nullptr : &*found;
+	for(const WordSpec& one : words)
+		if(one.form->name == word) return &one;
+	return nullptr;
 }
 
 } // namespace affresco::server

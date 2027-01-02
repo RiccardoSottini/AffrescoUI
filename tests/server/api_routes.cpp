@@ -58,7 +58,7 @@ std::shared_ptr<const Program> programOf(const std::string& text) {
 
 /// The provider's call, signed. @param api The server. @param body What it says. @param event The event's id.
 /// @param key The key it signs with. @return The answer.
-http::Answer paid(ApiRoom& api, const json& body, const std::string& event, const std::string& key) {
+http::Answer paid(const ApiRoom& api, const json& body, const std::string& event, const std::string& key) {
 	const std::string text = body.dump();
 	return api.send("POST", "/hooks/payments",
 	                {{.name = "x-signature", .value = "sha256=" + sha256::keyedHex(key, text)},
@@ -74,19 +74,19 @@ TEST_CASE("api: the example's payment hook marks an order paid, once, and only w
 	const json body = {{"order", order["id"]}, {"amount", 2800}, {"currency", "EUR"}}; // it sends more than it declares
 	CHECK(paid(api, body, "evt_1", "another key").status == 401);
 	CHECK(api.send("POST", "/hooks/payments", {{.name = "x-event-id", .value = "evt_1"}}, body.dump()).status == 401);
-	const http::Answer done = paid(api, body, "evt_1", *api.secret);
+	const http::Answer done = paid(api, body, "evt_1", the(api.secret));
 	CHECK(done.status == 204);
-	CHECK(paid(api, body, "evt_1", *api.secret).status == 204);
+	CHECK(paid(api, body, "evt_1", the(api.secret)).status == 204);
 	CHECK(bodyOf(api.get("owner", "/api/nodes/" + order["id"].get<std::string>()))["value"]["state"] == "paid");
-	CHECK(paid(api, {{"order", order["id"]}}, "evt_2", *api.secret).status == 422);
-	CHECK(bodyOf(paid(api, {{"amount", -1}, {"order", order["id"]}}, "evt_2", *api.secret))["at"] == "body.amount");
-	CHECK(bodyOf(paid(api, body, "", *api.secret))["kind"] != "failed");
+	CHECK(paid(api, {{"order", order["id"]}}, "evt_2", the(api.secret)).status == 422);
+	CHECK(bodyOf(paid(api, {{"amount", -1}, {"order", order["id"]}}, "evt_2", the(api.secret)))["at"] == "body.amount");
+	CHECK(bodyOf(paid(api, body, "", the(api.secret)))["kind"] != "failed");
 	api.secret.reset(); // a secret that isn't set lets nobody in
 	CHECK(paid(api, body, "evt_3", "").status == 500);
 }
 
 TEST_CASE("api: a route is given what it declares, and nothing else") {
-	ApiRoom api(programOf(desk));
+	const ApiRoom api(programOf(desk));
 	const http::Answer answer = api.send("GET", "/notes/3?limit=5&other=1",
 	                                     {{.name = "accept-language", .value = "it"},
 	                                      {.name = "x-other", .value = "1"},
@@ -110,7 +110,7 @@ TEST_CASE("api: a route is given what it declares, and nothing else") {
 }
 
 TEST_CASE("api: a route that isn't public is for its roles") {
-	ApiRoom api(programOf(desk));
+	const ApiRoom api(programOf(desk));
 	CHECK(api.send("GET", "/mine").status == 401);
 	CHECK(*api.get("table-7", "/mine").body == "table-7");
 	CHECK(api.get("table-7", "/mine").type == "text/plain; charset=utf-8");
@@ -152,7 +152,7 @@ TEST_CASE("api: a route that acts as a role isn't reached with a part of somebod
 }
 
 TEST_CASE("api: a route takes a form or JSON, and its answer is checked") {
-	ApiRoom api(programOf(desk));
+	const ApiRoom api(programOf(desk));
 	const http::Answer form =
 	    api.send("POST", "/form", {{.name = "content-type", .value = "application/x-www-form-urlencoded"}},
 		         "name=Ada&count=2&more=1");
@@ -172,7 +172,7 @@ TEST_CASE("api: a route takes a form or JSON, and its answer is checked") {
 }
 
 TEST_CASE("api: the program says where its queries and commands are served") {
-	ApiRoom api(programOf(desk));
+	const ApiRoom api(programOf(desk));
 	CHECK(api.send("GET", "/v1/notes").status == 401);
 	CHECK(api.send("GET", "/api/notes").status == 404);
 }

@@ -147,7 +147,7 @@ std::vector<std::pair<std::string, std::string>> Unit::takeBack(const RunNote& r
 		impl.held.insert(at.first);
 		written.push_back(at);
 	}
-	impl.changes += written.empty() ? 0 : 1;
+	impl.changes += written.empty() ? 0U : 1U;
 	return written;
 }
 

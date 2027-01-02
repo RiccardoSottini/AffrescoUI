@@ -64,7 +64,7 @@ std::optional<bool> runImageStep(const Running& s) {
 	const json& step = s.step;
 	if(!step.contains("image")) return std::nullopt;
 	const std::string& where = s.where;
-	ViewEngine& engine = viewOf(s);
+	const ViewEngine& engine = viewOf(s);
 	const std::string operation = string(step["image"], where + ".image");
 	const editing::ImageOperation* found = editing::findImageOperation(operation);
 	if(found == nullptr) fail(where + ".image", "unknown image operation \"" + operation + "\"");

@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <array>
+#include <format>
 #include <set>
 
 namespace affresco::server {
@@ -53,10 +54,11 @@ struct Checks {
 			const std::string& name = side.path[i];
 			if(data::isSystemField(name)) return;
 			const auto field = fields.fields.find(name);
-			if(field == fields.fields.end()) return builder.find(rule, "\"" + at + "\" has no field \"" + name + "\"");
+			if(field == fields.fields.end())
+				return builder.find(rule, std::format(R"("{}" has no field "{}")", at, name));
 			if(i + 1 == side.path.size() || field->second.type == data::FieldType::Object) return;
 			if(field->second.type != data::FieldType::Reference)
-				return builder.find(rule, "\"" + name + "\" of \"" + at + "\" is no reference to follow");
+				return builder.find(rule, std::format(R"("{}" of "{}" is no reference to follow)", name, at));
 			at = field->second.to;
 		}
 	}
@@ -78,7 +80,7 @@ struct Checks {
 			if(rule.holds) condition(rule, *rule.holds, name);
 			for(const std::string& field : rule.fields.value_or(std::set<std::string>{}))
 				if(!model->second.fields.fields.contains(field) && !data::isSystemField(field))
-					builder.find(rule, ":fields: \"" + name + "\" has no field \"" + field + "\"");
+					builder.find(rule, std::format(R"(:fields: "{}" has no field "{}")", name, field));
 		}
 		builder.expectNames(rule, "who", "defrole");
 		for(const std::string& action : rule.actions)
@@ -93,7 +95,7 @@ struct Checks {
 	/// The fields a query's conditions and order name. @param query It.
 	void shape(const Query& query) {
 		if(query.from.empty()) return;
-		json asked = {{"from", query.from}, {"where", withoutCode(query.where)}, {"sort", query.sort}};
+		const json asked = {{"from", query.from}, {"where", withoutCode(query.where)}, {"sort", query.sort}};
 		try {
 			(void)data::parseQuery(asked, out.dataModels, "query", data::Reach::References);
 		} catch(const data::DataError& error) {
@@ -160,7 +162,7 @@ struct Checks {
 		if(work.options.contains("at") == work.options.contains("every"))
 			builder.find(work, "a job says :at or :every");
 		else if(!scheduleOf(work))
-			builder.find(work, ":at is a time, \"03:00\", and :every a duration, \"5m\", of a second or more");
+			builder.find(work, R"(:at is a time, "03:00", and :every a duration, "5m", of a second or more)");
 		if(!zoneOffset(work.options.value("zone", "UTC"), 0))
 			builder.find(work, "this machine knows no time zone \"" + work.options.value("zone", "") + "\"");
 	}
@@ -190,7 +192,7 @@ struct Checks {
 	void kept(const Model& model) {
 		for(const auto& [field, resource] : model.files)
 			if(!isResource(resource, "files"))
-				builder.find(model, "\"" + field + "\": there is no resource of files \"" + resource + "\"");
+				builder.find(model, std::format(R"("{}": there is no resource of files "{}")", field, resource));
 		if(!isResource(model.store, "store"))
 			builder.find(model, "there is no store \"" + model.store + "\" (defresource ... :is store)");
 	}
@@ -205,7 +207,7 @@ struct Checks {
 	}
 
 	/// Whether a name is a resource of a kind. @param name The name. @param kind `store`. @return Whether it is.
-	bool isResource(const std::string& name, std::string_view kind) {
+	bool isResource(const std::string& name, std::string_view kind) const {
 		const Definition* found = builder.named(name);
 		return found && found->kind == "defresource" && found->options.value("is", "") == kind;
 	}
@@ -247,9 +249,9 @@ void Builder::writeDocument() {
 			if(definition.body) member["parameters"] = definition.parameters;
 			section[definition.name] = std::move(member);
 		}
-		if(word.form->name == "defmiddleware") { // the server's key of that name is the order they run in
-			if(document.contains("middleware")) document["middlewareOrder"] = document["middleware"];
-		}
+		if(word.form->name == "defmiddleware" && document.contains("middleware"))
+			document["middlewareOrder"] =
+			    document["middleware"]; // the server's key of that name: the order they run in
 		document[std::string(word.form->section)] = std::move(section);
 	}
 	document["program"] = source_["program"];

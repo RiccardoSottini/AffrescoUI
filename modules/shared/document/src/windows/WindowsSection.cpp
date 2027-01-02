@@ -27,9 +27,8 @@ constexpr std::size_t longestText = 200; ///< The longest title or image name, i
 [[nodiscard]] bool validName(std::string_view name) noexcept {
 	const auto letter = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); };
 	if(name.empty() || name.size() > 64 || !letter(name.front()) || name == "main") return false;
-	for(const char c : name)
-		if(!letter(c) && !(c >= '0' && c <= '9') && c != '-' && c != '_') return false;
-	return true;
+	return std::ranges::all_of(name,
+	                           [&](char c) { return letter(c) || (c >= '0' && c <= '9') || c == '-' || c == '_'; });
 }
 
 /// Checks one property of a window's entry.
@@ -66,9 +65,10 @@ void checkEntry(const json& entry, const std::string& at) {
 void checkWindowsSection(const json& section, const std::string& at) {
 	if(expect::object(section, at).size() > maxSecondWindows) expect::fail(at, "declares more than 4 windows");
 	for(const auto& [name, entry] : section.items()) {
+		const std::string place = std::string(at).append(".").append(name);
 		if(!validName(name))
-			expect::fail(at + "." + name, "a name is a letter, then letters, digits, - or _ (64 at most), not main");
-		checkEntry(entry, at + "." + name);
+			expect::fail(place, "a name is a letter, then letters, digits, - or _ (64 at most), not main");
+		checkEntry(entry, place);
 	}
 }
 

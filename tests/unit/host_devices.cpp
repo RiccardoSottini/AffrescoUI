@@ -473,21 +473,20 @@ DeviceShare share(fake.link(), "Flow");
 share.open();
 const std::vector<std::string> outcomes{"continued",   "taken", "notTaken", "shown",  "notConnected",
                                         "unsupported", "busy",  "hidden",   "missing"};
-for(const std::string notation : {"json", "lisp"})
-	for(const std::string language : {"en", "es", "fr"}) {
-		Opened panel(share, 440, 720, language);
-		CHECK(panel.screen.find("devicesTold") == nullptr);
-		for(const std::string& outcome : outcomes) {
-			CAPTURE(language);
-			CAPTURE(outcome);
-			json view = share.status();
-			view["told"] = {{"what", outcome}, {"name", "iPhone"}};
-			panel.push(view);
-			const std::string text = textOf(panel.screen, "devicesTold");
-			CHECK(text.find("devices.") == std::string::npos);
-			CHECK(text.size() > 10);
-		}
+for(const std::string language : {"en", "es", "fr"}) {
+	Opened panel(share, 440, 720, language);
+	CHECK(panel.screen.find("devicesTold") == nullptr);
+	for(const std::string& outcome : outcomes) {
+		CAPTURE(language);
+		CAPTURE(outcome);
+		json view = share.status();
+		view["told"] = {{"what", outcome}, {"name", "iPhone"}};
+		panel.push(view);
+		const std::string text = textOf(panel.screen, "devicesTold");
+		CHECK(text.find("devices.") == std::string::npos);
+		CHECK(text.size() > 10);
 	}
+}
 }
 
 TEST_CASE("devices: a device's offer is plain text, bounded, and answered once") {

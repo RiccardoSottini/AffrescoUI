@@ -39,7 +39,7 @@ struct AgentRoom {
 		options.signIn = [](const http::Call& call) -> std::variant<agents::Caller, Refusal> {
 			auto who = ApiRoom::whoIs(call);
 			if(auto* refusal = std::get_if<Refusal>(&who)) return std::move(*refusal);
-			auto& caller = std::get<api::Caller>(who);
+			const auto& caller = std::get<api::Caller>(who);
 			return agents::Caller{.viewer = caller.viewer, .session = caller.session};
 		};
 		options.begins = [this](const std::string& session, std::function<void()> end) -> std::function<void()> {
@@ -200,7 +200,7 @@ TEST_CASE("agents: the same message sent again is the same run") {
 }
 
 TEST_CASE("agents: queries are resources, which can be followed") {
-	AgentRoom room;
+	const AgentRoom room;
 	Agent guest(room, "table-7");
 	CHECK(std::ranges::contains(guest.names("resources"), "menu"));
 	const json read = guest.say("resources/read", {{"uri", "app://queries/menu"}});
@@ -279,7 +279,7 @@ TEST_CASE("agents: what isn't one message of the protocol is refused") {
 }
 
 TEST_CASE("agents: conversations are bounded, each sign-in's and all of them, and an idle one ends") {
-	AgentRoom room([](agents::AgentsOptions& options) {
+	const AgentRoom room([](agents::AgentsOptions& options) {
 		options.limits.conversations = 3;
 		options.limits.conversationsEach = 2;
 	});
@@ -401,7 +401,7 @@ TEST_CASE("agents: the program is read by who may read it, and a trace and what 
 }
 
 TEST_CASE("agents: another program changes what is offered, and says so") {
-	AgentRoom room;
+	const AgentRoom room;
 	Agent guest(room, "table-7");
 	const Listening feed = ApiRoom::listen(room.send("GET", headersOf("table-7", guest.session)));
 	json document = readServer(std::string(AFFRESCOUI_EXAMPLES) + "/osteria/server/index.server.lisp");

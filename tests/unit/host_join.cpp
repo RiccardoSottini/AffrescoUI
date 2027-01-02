@@ -132,7 +132,7 @@ struct Panel {
 	/// Opens it.
 	/// @param join What it shows.
 	/// @param language Its language.
-	Panel(Join& join, const std::string& language = "en")
+	explicit Panel(Join& join, const std::string& language = "en")
 	    : window(createHeadlessWindow(460, 320, clock)),
 	      screen(host::readHostScreen(std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" /
 		                              "join.screen.lisp")) {

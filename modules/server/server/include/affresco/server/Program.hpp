@@ -164,7 +164,7 @@ public:
 	/// @param definition The definition.
 	/// @param key The key that holds them: `body`.
 	/// @return Them; none if it has no such key.
-	[[nodiscard]] std::vector<Argument> typed(const Definition& definition, const std::string& key) const;
+	[[nodiscard]] static std::vector<Argument> typed(const Definition& definition, const std::string& key);
 
 	/// The names of a workflow's steps, also those in functions it calls: what a run in flight must still find.
 	/// @param workflow The workflow. @return They.

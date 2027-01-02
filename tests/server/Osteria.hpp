@@ -33,7 +33,8 @@ public:
 		spans.push_back(span);
 		if(!span.failure.empty()) failures += span.name + ": " + span.failure + "\n";
 	}
-	void logged(const std::string& level, const std::string& message, const json& fields, const std::string&) override {
+	void logged(const std::string& level, const std::string& message, const json& fields,
+	            const std::string& /*trace*/) override {
 		lines.push_back({{"level", level}, {"message", message}, {"fields", fields}});
 	}
 	void queued() override { ++wakes; }
@@ -45,11 +46,7 @@ public:
 };
 
 /// The example's program, read once. @return It.
-inline std::shared_ptr<const Program> osteria() {
-	static const std::shared_ptr<const Program> program = std::make_shared<const Program>(
-	    readServer(std::string(AFFRESCOUI_EXAMPLES) + "/osteria/server/index.server.lisp"), "c1");
-	return program;
-}
+std::shared_ptr<const Program> osteria();
 
 /// A server in memory with a menu and nothing else.
 struct Room {
@@ -107,7 +104,7 @@ struct Room {
 		return said(server.call(viewer, request));
 	}
 	/// Prints why an answer failed, which the answer keeps to itself. @param answer It. @return It.
-	Answer said(Answer answer) {
+	[[nodiscard]] Answer said(Answer answer) const {
 		const auto* refusal = std::get_if<Refusal>(&answer);
 		if(refusal && refusal->kind == RefusalKind::Failed) MESSAGE(heard->failures);
 		return answer;
@@ -122,14 +119,12 @@ struct Room {
 
 /// The value of an answer, which must not be a refusal. @param answer It. @return The result.
 inline Result done(const Answer& answer) {
-	const auto* refusal = std::get_if<Refusal>(&answer);
-	REQUIRE_MESSAGE(!refusal, (refusal ? refusal->toJson().dump() : ""));
+	if(const auto* refusal = std::get_if<Refusal>(&answer)) FAIL(refusal->toJson().dump());
 	return std::get<Result>(answer);
 }
 /// A refusal, which it must be. @param answer It. @return The refusal.
 inline Refusal refused(const Answer& answer) {
-	const auto* result = std::get_if<Result>(&answer);
-	REQUIRE_MESSAGE(!result, (result ? result->value.dump() : ""));
+	if(const auto* result = std::get_if<Result>(&answer)) FAIL(result->value.dump());
 	return std::get<Refusal>(answer);
 }
 

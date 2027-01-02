@@ -47,6 +47,7 @@ TEST_CASE("spaces: what a space may not say is refused where it stands, and what
 	    {"(defworker w \"Takes tickets.\" :from tickets [t] nil)", "queue"},
 	    {"(defquery bad \"Bad.\" [] data.nothing)", "no query"},
 	    {"(defquery step \"Counted.\" [] 1)", "a word of the server's own"},
+	    {"(defcommand propose \"Proposes.\" [] nil)", "a word of the server's own"},
 	    // what the server has, and doesn't offer the kitchen: as if it weren't there
 	    {"(defquery bad \"Bad.\" [] data.tableOrder)", "no query"},
 	    {R"((defjob j "Nightly." :every "5m" [] (run setPrice {:dish "d" :price 1})))", "nothing is called"},

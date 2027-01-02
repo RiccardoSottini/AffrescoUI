@@ -32,7 +32,7 @@ TEST_CASE("an order is placed whole, and what it reads and says is the table's")
 	CHECK(order.value["total"] == 2800);
 	CHECK(order.value["state"] == "open");
 	CHECK(order.value["id"].get<std::string>().starts_with("order_"));
-	CHECK(room.store.get("dishes", "dish_carbonara")->fields["left"] == 3);
+	CHECK(the(room.store.get("dishes", "dish_carbonara")).fields["left"] == 3);
 	const json table = done(room.read(Room::guest(7), "tableOrder")).value;
 	CHECK(table["lines"][0]["dish"] == json{{"id", "dish_carbonara"}, {"name", "Carbonara"}, {"price", 1400}});
 	CHECK(table["lines"][0]["count"] == 2);
@@ -93,7 +93,7 @@ TEST_CASE("refusals: what must hold, with its sentence, its place and what to do
 		"instead":{"query":"menu","note":"The menu, to choose something else."}})"));
 	CHECK(oversold.mustHold);
 	CHECK(room.store.size("orders") == 0); // nothing of it was written
-	CHECK(room.store.get("dishes", "dish_carbonara")->fields["left"] == 5);
+	CHECK(the(room.store.get("dishes", "dish_carbonara")).fields["left"] == 5);
 	CHECK(data::waiting(room.store, evening, 10).empty());
 }
 
@@ -177,7 +177,7 @@ TEST_CASE("a run is taken back while its condition holds") {
 	CHECK(done(room.server.undo(Room::guest(7), order.undo, "")).version == 2);
 	CHECK(room.store.size("orders") == 0);
 	CHECK(room.store.size("lines") == 0);
-	CHECK(room.store.get("dishes", "dish_carbonara")->fields["left"] == 5);
+	CHECK(the(room.store.get("dishes", "dish_carbonara")).fields["left"] == 5);
 
 	const Result second = done(room.run(Room::guest(7), "placeOrder", carbonara()));
 	const std::string line = room.store.query({.from = "lines", .where = {}, .sort = {}}).front().id;
@@ -197,7 +197,7 @@ TEST_CASE("the day is added up and closed") {
 	const json day = done(room.run(Room::staff("owner"), "endDay")).value;
 	CHECK(day["takings"] == 2800);
 	CHECK(day["date"] == "2027-01-15");
-	CHECK_FALSE(room.store.get("dishes", "dish_carbonara")->fields.contains("left"));
+	CHECK_FALSE(the(room.store.get("dishes", "dish_carbonara")).fields.contains("left"));
 	CHECK(refused(room.run(Room::staff("owner"), "endDay")).rule == "unique");
 }
 

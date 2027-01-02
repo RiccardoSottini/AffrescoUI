@@ -10,9 +10,13 @@
 #include <array>
 #include <atomic>
 #include <memory>
+#include <iterator>
 #include <mutex>
+#include <span>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace affresco::notation {
 
@@ -24,11 +28,16 @@ constexpr std::size_t places = 256;
 /// The most def-forms there may be.
 constexpr std::size_t maxDefForms = places / 2;
 
-/// Every def-form, and where each word is.
+/// Every def-form, and where each word is. In arrays, so that a reader, which is noexcept, can make the first one.
 struct Table {
-	std::vector<const DefForm*> forms;          ///< In the order registered.
-	std::array<const DefForm*, places> found{}; ///< By word: a form is at placeOf() its word, or right after.
+	std::array<const DefForm*, maxDefForms> forms{}; ///< In the order registered; null after the last.
+	std::size_t count = 0;                           ///< How many there are.
+	std::array<const DefForm*, places> found{};      ///< By word: a form is at placeOf() its word, or right after.
+
+	/// The forms there are. @return They, in the order registered.
+	[[nodiscard]] std::span<const DefForm* const> all() const noexcept { return std::span(forms).first(count); }
 };
+static_assert(std::size(languageDefForms) <= maxDefForms);
 
 /// Where a search for a word starts: a program's words are short, and few share a length and these three letters.
 /// @param word The word, not empty.
@@ -40,18 +49,18 @@ std::size_t placeOf(std::string_view word) noexcept {
 }
 
 /// Adds a form to a table, after those of the same word.
-/// @param table The table.
+/// @param table The table, which has room for it (check()).
 /// @param form The form.
-void add(Table& table, const DefForm& form) {
+void add(Table& table, const DefForm& form) noexcept {
 	std::size_t at = placeOf(form.name);
 	while(table.found[at] != nullptr) at = (at + 1) % places;
 	table.found[at] = &form;
-	table.forms.push_back(&form);
+	table.forms[table.count++] = &form;
 }
 
 /// The language's own forms, in a table.
 /// @return It.
-const Table* languageTable() {
+const Table* languageTable() noexcept {
 	static const Table table = [] {
 		Table made;
 		for(const DefForm& form : languageDefForms) add(made, form);
@@ -62,7 +71,7 @@ const Table* languageTable() {
 
 /// The table there is now.
 /// @return Where it is held.
-std::atomic<const Table*>& current() {
+std::atomic<const Table*>& current() noexcept {
 	static std::atomic<const Table*> table = languageTable();
 	return table;
 }
@@ -91,8 +100,8 @@ void check(const Table& table, const DefForm& form) {
 	if(!isPlainWord(form.name)) refuse("isn't a plain word");
 	if(form.owner.empty() || form.sentence.empty()) refuse("needs its module's name and a sentence");
 	if(form.takes.arguments && form.runs == DefRuns::Nothing) refuse("takes arguments, so it defines a function");
-	if(table.forms.size() >= maxDefForms) refuse("is one too many");
-	for(const DefForm* other : table.forms) {
+	if(table.count >= maxDefForms) refuse("is one too many");
+	for(const DefForm* other : table.all()) {
 		if(other->name != form.name) continue;
 		if(other->documents.meets(form.documents))
 			refuse("is \"" + std::string(other->owner) + "\"'s already, in the same kind of document");
@@ -104,14 +113,17 @@ void check(const Table& table, const DefForm& form) {
 } // namespace
 
 const DefForm* defForm(std::string_view word) noexcept {
-	return find(word, [](const DefForm&) { return true; });
+	return find(word, [](const DefForm&) noexcept { return true; });
 }
 
 const DefForm* defForm(std::string_view word, DocumentKind document) noexcept {
-	return find(word, [document](const DefForm& form) { return form.documents.contains(document); });
+	return find(word, [document](const DefForm& form) noexcept { return form.documents.contains(document); });
 }
 
-std::vector<const DefForm*> defForms() { return current().load(std::memory_order_acquire)->forms; }
+std::vector<const DefForm*> defForms() {
+	const std::span<const DefForm* const> all = current().load(std::memory_order_acquire)->all();
+	return {all.begin(), all.end()};
+}
 
 void registerDefForms(std::span<const DefForm> forms) {
 	static std::mutex adding;
@@ -120,11 +132,11 @@ void registerDefForms(std::span<const DefForm> forms) {
 	const Table& before = *current().load(std::memory_order_acquire);
 	auto made = std::make_unique<Table>(before);
 	for(const DefForm& form : forms) {
-		if(std::ranges::find(before.forms, &form) != before.forms.end()) continue;
+		if(std::ranges::contains(before.all(), &form)) continue;
 		check(*made, form);
 		add(*made, form);
 	}
-	if(made->forms.size() == before.forms.size()) return;
+	if(made->count == before.count) return;
 	current().store(made.get(), std::memory_order_release);
 	kept.push_back(std::move(made));
 }

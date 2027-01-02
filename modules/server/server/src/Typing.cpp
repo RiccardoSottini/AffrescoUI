@@ -5,6 +5,9 @@
 
 #include <algorithm>
 #include <array>
+#include <functional>
+#include <map>
+#include <string_view>
 #include <utility>
 
 namespace affresco::server {
@@ -33,7 +36,8 @@ std::vector<Argument> argumentsOf(const json& arguments, const std::string& wher
 		const bool wrapped = argument.contains("type") && argument["type"].is_object();
 		const json& type = wrapped ? argument["type"] : argument;
 		std::size_t count = 0;
-		read.push_back({name, argument.value("description", ""), data::parseField(type, where + "." + name, 0, count)});
+		const std::string place = std::string(where).append(".").append(name);
+		read.push_back({name, argument.value("description", ""), data::parseField(type, place, 0, count)});
 	}
 	return read;
 }
@@ -289,7 +293,7 @@ void Builder::typeRule(const Definition& definition) {
 void Builder::typeServer() {
 	const json& limits = out_.server.options.value("limits", json::object());
 	Bounds& bounds = out_.bounds;
-	const std::array<std::pair<const char*, std::function<void(std::uint64_t)>>, 8> known = {{
+	const std::map<std::string_view, std::function<void(std::uint64_t)>> known = {
 	    {"runMs", [&](std::uint64_t n) { bounds.runMs = static_cast<std::int64_t>(n); }},
 	    {"operations", [&](std::uint64_t n) { bounds.operations = n; }},
 	    {"memoryMb", [&](std::uint64_t n) { bounds.bytes = n << 20U; }},
@@ -299,9 +303,9 @@ void Builder::typeServer() {
 	    {"bodyKb", [&](std::uint64_t n) { bounds.bodyKb = n; }},
 	    {"watches", [&](std::uint64_t n) { bounds.watches = n; }},
 	    {"runsPerMinute", [&](std::uint64_t n) { bounds.runsPerMinute = n; }},
-	}};
+	};
 	for(const auto& [name, value] : limits.items()) {
-		const auto limit = std::ranges::find_if(known, [&](const auto& one) { return name == one.first; });
+		const auto limit = known.find(name);
 		if(limit == known.end()) find(out_.server, ":limits has no \"" + name + "\"");
 		else if(!value.is_number_unsigned() && !(value.is_number_integer() && value > 0))
 			find(out_.server, ":limits :" + name + " is a whole number, 1 or more");

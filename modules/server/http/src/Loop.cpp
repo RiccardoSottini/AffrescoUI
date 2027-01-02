@@ -135,27 +135,34 @@ void Server::Loop::beginDrain() {
 	}
 }
 
+void Server::Loop::wait(std::vector<Poller::Ready>& ready) {
+	const Clock::time_point next = std::min(soonest_, acceptAgain_);
+	std::optional<std::chrono::milliseconds> most;
+	if(next != Clock::time_point::max())
+		most = std::chrono::ceil<std::chrono::milliseconds>(std::max(next - Clock::now(), Clock::duration::zero()));
+	if(!poller_.wait(most, ready)) {
+		log(LogLevel::Error, "http: waiting for the connections failed");
+		std::this_thread::sleep_for(acceptRest); // an error that lasts mustn't spin
+	}
+	now_ = Clock::now();
+}
+
+void Server::Loop::goOn(const Poller::Ready& one) {
+	if(one.id == listenerId) return acceptAll();
+	Connection* const connection = find(one.id);
+	if(connection == nullptr) return;
+	if(one.read && connection->phase != Phase::Handling && connection->phase != Phase::Answering) readFrom(*connection);
+	else pump(*connection);
+}
+
 void Server::Loop::run() {
 	std::vector<Poller::Ready> ready;
 	while(!stopping_) {
-		const Clock::time_point next = std::min(soonest_, acceptAgain_);
-		std::optional<std::chrono::milliseconds> wait;
-		if(next != Clock::time_point::max())
-			wait = std::chrono::ceil<std::chrono::milliseconds>(std::max(next - Clock::now(), Clock::duration::zero()));
-		if(!poller_.wait(wait, ready)) {
-			log(LogLevel::Error, "http: waiting for the connections failed");
-			std::this_thread::sleep_for(acceptRest); // an error that lasts mustn't spin
-		}
-		now_ = Clock::now();
+		wait(ready);
 		bool mail = false;
 		for(const Poller::Ready& one : ready) {
 			if(one.id == mailboxId) mail = true;
-			else if(one.id == listenerId) acceptAll();
-			else if(Connection* const connection = find(one.id); connection != nullptr) {
-				if(one.read && connection->phase != Phase::Handling && connection->phase != Phase::Answering)
-					readFrom(*connection);
-				else pump(*connection);
-			}
+			else goOn(one);
 		}
 		if(mail)
 			for(const Task& task : mailbox_->take()) task();

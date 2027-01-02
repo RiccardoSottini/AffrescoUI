@@ -168,11 +168,11 @@ void DocumentRuntime::runOnce(const json& steps, const std::string& commit) {
 		engine_->runner.handle(steps, engine_->rootSender(), event, *noVariables(), where);
 		return;
 	}
-	engine_->scheduler.defer(
-	    [engine = engine_.get(), alive = std::weak_ptr<bool>(engine_->alive), steps, event, where] {
-		    if(!alive.lock() || !engine->loop) return;
-		    engine->runner.handle(steps, engine->rootSender(), event, *noVariables(), where);
-	    });
+	engine_->scheduler.defer([engine = engine_.get(), alive = std::weak_ptr<bool>(engine_->alive), steps = steps,
+	                          event = event, where = where] {
+		if(!alive.lock() || !engine->loop) return;
+		engine->runner.handle(steps, engine->rootSender(), event, *noVariables(), where);
+	});
 }
 
 void DocumentRuntime::setHandlersSuspended(bool suspended) noexcept { engine_->handlersSuspended = suspended; }
