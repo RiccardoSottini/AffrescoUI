@@ -180,6 +180,7 @@ endif()
 #   themes   kits' components and themes' tokens, as JSON files built in            core
 #   vcs      version control: commits, branches, permission rules, review, change sets  core
 #   channel  communication: process/stdio channels, the live protocol                core, notation
+#   mcp      the Model Context Protocol: a server of tools and resources, an app's    core, channel
 #   net      network: HTTP(S), SSE and WebSocket over libcurl                        core
 #   services services: folders, programs and JSON-RPC servers a screen calls         core
 #   audio    audio: an output that mixes files, bytes, streams and generators       core   (AFFRESCOUI_AUDIO)
@@ -315,9 +316,10 @@ if(AFFRESCOUI_BUILD_TESTS AND AFFRESCOUI_BOTH_SIDES) # today's tests use all of 
 	if(AFFRESCOUI_BUILD_CAPI)
 		add_subdirectory(tests/capi) # the C API's test, compiled as C
 	endif()
-	# The MCP server's queries (outline, find_nodes, the guide by topic), which need no host
+	# What affrescoui mcp tells an agent, with the test as the running app; it starts the program itself
 	if(Python3_FOUND)
-		add_test(NAME mcp COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/mcp/test_affrescoui_mcp.py)
+		add_test(NAME mcp COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/mcp/test_affrescoui_mcp.py)
+		set_tests_properties(mcp PROPERTIES ENVIRONMENT "AFFRESCOUI_PROGRAM=$<TARGET_FILE:affrescoui_cli>")
 		# tests/perf/tokens.py reads a screen's includes as the host merges them
 		# examples/shared/languages/ is what tools/notation/lisp_examples.py writes from its JSON; every app's lisp/ is
 		# written by hand

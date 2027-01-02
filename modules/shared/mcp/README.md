@@ -1,12 +1,16 @@
-# AffrescoUI MCP server
+# The `mcp` module: agents over the Model Context Protocol
 
-Connects an AI agent (Claude Code, or any [Model Context Protocol](https://modelcontextprotocol.io) client) to a
-running AffrescoUI host, **in both directions**:
+The module has two parts, and `affrescoui mcp` is the program made of them:
+
+- **the protocol** ([Model Context Protocol](https://modelcontextprotocol.io), JSON-RPC in and out, apart from any
+  transport): a `Server` to which an application adds tools, resources, resource templates and prompts, and a `Session`
+  for each client ("The protocol", below);
+- **the bridge**: the server that connects an AI agent to a running AffrescoUI app, **in both directions**:
 
 ```
-requests   the app's chat ──"request"──▶ affrescoui_launcher ──agent.sock──▶ affrescoui_mcp.py ──channel event──▶ AI agent
+requests   the app's chat ──"request"──▶ affrescoui_launcher ──agent.sock──▶ affrescoui mcp ──channel event──▶ AI agent
                                                                                 (or wait_for_request)
-changes    AI agent ──tools──▶ affrescoui_mcp.py ──agent.sock──▶ affrescoui_launcher ──revision──▶ rendering engine
+changes    AI agent ──tools──▶ affrescoui mcp ──agent.sock──▶ affrescoui_launcher ──revision──▶ rendering engine
                                                                        └──review, reply──▶ the app's chat
 ```
 
@@ -27,73 +31,60 @@ changes    AI agent ──tools──▶ affrescoui_mcp.py ──agent.sock─�
   the app's chat, unless the mode is `acceptEdits` or the reviewer said "don't ask again" for that kind of change. The
   agent answers the person with `reply`.
 
-The server connects to the host's `agent.sock`, so its changes are authored as `agent/<client name>`. It needs only the
-Python standard library (3.9+). The socket directory is found the way the host finds it:
+The program connects to the host's `agent.sock`, so its changes are authored as `agent/<client name>`. The socket directory is found the way the host finds it:
 1. `--socket DIR`;
 2. else `$AFFRESCOUI_SOCKET_DIR`;
 3. else `/tmp/affrescoui-<uid>` on macOS and Linux, and `%LOCALAPPDATA%\affrescoui\sockets` on Windows.
 
-## Set up
+## Connecting an agent
 
-1. Build and start the host on an app (with no file it opens the Launcher, which lists every app):
-   ```sh
-   cmake -S . -B build && cmake --build build
-   ./build/affrescoui_launcher examples/flow/lisp/index.screen.lisp &   # the Kanban board; its assistant chat asks and reviews
-   ```
-2. Register the server with Claude Code:
-   ```sh
-   claude mcp add affrescoui -- python3 /path/to/AffrescoUI/mcp/affrescoui_mcp.py
-   ```
-   From a release, the server is also a Python package (`mcp/pyproject.toml`):
-   `pipx install ./affrescoui_mcp-<version>-py3-none-any.whl` (from the release's files) or
-   `pipx install "git+https://github.com/RiccardoSottini/AffrescoUI#subdirectory=mcp"`, then `claude mcp add affrescoui -- affrescoui-mcp`.
-3. Start Claude Code so requests are pushed into the session (channels are a research preview; a server you add
-   yourself needs the development flag):
-   ```sh
-   claude --dangerously-load-development-channels server:affrescoui
-   ```
-   Requests now arrive as `<channel source="affrescoui" request_id="request-1" sender="studio" origin="studio">`
-   (`origin="app"` for a request typed inside the app).
+Build the library (or take a release's download, which holds the same programs) and open an app; with no file
+the host opens the Launcher, which lists every app:
 
-Without channels (or with another MCP client), ask the agent to use the `serve_studio` prompt, or just tell it to
-"wait for requests from the AffrescoUI app and handle them": it loops on `wait_for_request`.
-
-Options: `--socket DIR` if the host listens elsewhere (`affrescoui_launcher --socket DIR`); `--launch PROGRAM` to start
-the host if none is running, e.g. `--launch /path/to/build/affrescoui_launcher`, with each of its arguments in a
-`--launch-arg ARG` of its own (never split from one string); and `--root DIR` (repeatable) for a folder outside the
-repository and the working folder whose screens and scenarios the tools may read. The socket folder must be the
-user's own and closed to others (`0700`).
-
-Other clients (JSON configuration):
-```json
-{ "mcpServers": { "affrescoui": { "command": "python3", "args": ["/path/to/AffrescoUI/mcp/affrescoui_mcp.py"] } } }
+```sh
+cmake -S . -B build && cmake --build build
+./build/affrescoui_launcher examples/flow/lisp/index.screen.lisp &   # a board; its assistant's chat asks and reviews
 ```
 
-## Windows
+Then tell the agent's client to start `affrescoui mcp`. One line each, with the path of your own build:
 
-The host listens on a Unix domain socket (`AF_UNIX`), which Windows has supported since Windows 10 version 1803.
-**Python can't use it yet:** no released CPython (3.9 to 3.15) has `socket.AF_UNIX` on Windows. The work to add it is
-[python/cpython#77589](https://github.com/python/cpython/issues/77589), with an open pull request. So on Windows
-the server starts and lists its tools, but every tool that needs the host (all but `get_format_guide`) answers that
-this Python has no Unix domain sockets. Nothing else is needed for the day a Python with `socket.AF_UNIX` comes: the
-server uses it as it is.
+| Client | The command |
+|---|---|
+| Claude Code | `claude mcp add affrescoui -- /path/to/build/affrescoui mcp` |
+| Codex | `codex mcp add affrescoui -- /path/to/build/affrescoui mcp` |
+| Gemini CLI | `gemini mcp add affrescoui /path/to/build/affrescoui mcp` |
+| VS Code | `code --add-mcp '{"name":"affrescoui","command":"/path/to/build/affrescoui","args":["mcp"]}'` |
 
-The setup, once the host builds on Windows (work in progress) and Python can connect:
-1. Build and start the host (Windows 10 version 1803 or later). By default it and this server meet in
-   `%LOCALAPPDATA%\affrescoui\sockets`, a folder in your profile that only you (and administrators) can open:
-   ```powershell
-   cmake -S . -B build
-   cmake --build build --config Release
-   Start-Process .\build\Release\affrescoui_launcher.exe
-   ```
-2. Register the server with Claude Code. Use `py` (the Python launcher) or `python`, since `python3` is often missing
-   on Windows:
-   ```powershell
-   claude mcp add affrescoui -- py C:\path\to\AffrescoUI\mcp\affrescoui_mcp.py
-   ```
-   In a JSON configuration, double the backslashes: `"args": ["C:\\path\\to\\AffrescoUI\\mcp\\affrescoui_mcp.py"]`.
-3. `--socket DIR` and `AFFRESCOUI_SOCKET_DIR` work as on the other platforms. `--launch` takes the program's
-   path, e.g. `--launch C:\path\to\build\Release\affrescoui_launcher.exe`.
+Any other client takes a JSON configuration (in it, double a Windows path's backslashes):
+
+```json
+{ "mcpServers": { "affrescoui": { "command": "/path/to/build/affrescoui", "args": ["mcp"] } } }
+```
+
+**Requests from the app reach the agent** in one of two ways. Claude Code can take them as they come (its channels are a
+research preview; a server you add yourself needs the development flag):
+
+```sh
+claude --dangerously-load-development-channels server:affrescoui
+```
+
+They arrive as `<channel source="affrescoui" request_id="request-1" sender="studio" origin="studio">` (`origin="app"` for
+a request typed inside the app). Without channels, or with another client, ask the agent to use the `serve_studio`
+prompt, or tell it to "wait for requests from the AffrescoUI app and handle them": it loops on `wait_for_request`.
+
+| Option | What it does |
+|---|---|
+| `--socket DIR` | Where the host listens, when it was started with `--socket DIR` too. The folder must be the user's own and closed to others (`0700`) |
+| `--launch PROGRAM` | Starts the host if none is running, e.g. `/path/to/build/affrescoui_launcher` |
+| `--launch-arg ARG` | One argument of that program, never split; repeat it for more |
+| `--root DIR` | A folder outside the repository and the working folder whose screens and scenarios the tools may read; repeat it for more |
+| `--guide FILE` | Another format guide than the one built in |
+| `--outline-map N`, `--source-depth N` | What large reads give ("The outline map", below) |
+
+The tools that prove a feature or play scenarios run `$AFFRESCOUI_CLI` if it is set, else the program itself. On Windows
+the host and the program meet in `%LOCALAPPDATA%\affrescoui\sockets`, a folder in your profile that only you (and
+administrators) can open; Windows 10 version 1803 or later has the sockets they use. What the program logs goes to its
+standard error: its output is the client's.
 
 ## Tools
 
@@ -135,7 +126,7 @@ The setup, once the host builds on Windows (work in progress) and Python can con
 Prompt: `serve_studio` (work through the people's requests one after another; the name is kept for existing clients).
 
 **Pictures show the settled app.** In the person's window a change animates for a moment
-([Morph](../SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)), but every picture an agent gets
+([Morph](../../../SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)), but every picture an agent gets
 (`render_screen`, `get_evidence`, a command's pictures) is drawn after it, as the app is once it has settled: never a
 frame in flight. A node's own `transition` (a colour that fades, say) is not Morph: a picture shows it as far as it
 has gone. Reading and checking a change never wait for its animation.
@@ -155,14 +146,14 @@ pick's `source.address` with `get_source`, and reads the outline only if the cha
 outline is 316 to 584 tokens for the templates (a full read 1,548 to 4,197), an outline to depth 2 is 87 to 305, a
 re-read after a commit about 20, and the guide's contents 583 (the whole guide 9,221).
 
-**The outline map.** On a large screen the outline itself is long: `outline_map(document, most)` (`document.py`) is
+**The outline map.** On a large screen the outline itself is long: `outlineMap(document, most)` (`ScreenQueries.hpp`) is
 the outline at the deepest depth whose text fits in `most` characters (at depth 0, the components on one line when
 that is shorter), behind a first line of fixed text and numbers that says the depth, how many nodes there are and how
-to go deeper; a screen whose outline fits is its outline. Two switches in the package, off by default, change what
-agents read: `OUTLINE_FIRST_MAP` (`document.py`) makes `get_screen` with `outline=true` and neither `depth` nor `at`
-give the map, of at most `OUTLINE_MAP` characters (2,400); `SOURCE_DEPTH` (`picks.py`) cuts the JSON node
-`get_source` gives to that many levels (deeper ones by their address). A third, `GUIDE_TOPIC` (`guide.py`, 6,000
-characters, on), is the most one page of a guide topic gives, a longer topic going on in "title (2)" and on. Measured with
+to go deeper; a screen whose outline fits is its outline. Two options change what
+agents read: `--outline-map N` makes `get_screen` with `outline=true` and neither `depth` nor `at`
+give the map, of at most N characters (2,400 is a good size); `--source-depth N` cuts the JSON node
+`get_source` gives to that many levels (deeper ones by their address). One page of a guide topic gives at most 6,000
+characters, a longer topic going on in "title (2)" and on. Measured with
 `tests/perf/tokens.py` (its `outline-map` rows), the templates' maps at 2,400 characters are 246 to 540 tokens, where
 their whole outlines are 2,164 to 10,174.
 
@@ -222,30 +213,54 @@ When a person asks for something the app can already do (move, add, play, open),
 one; when they ask for the app to be different, it sends a revision; when it isn't clear which, it asks. A host from
 before commands answers `this host is older and has no commands`.
 
-## Code
+## The protocol
 
-`affrescoui_mcp.py` is what clients run from a checkout; the server is the package next to it, `affrescoui_mcp/`
-(also what the `affrescoui-mcp` wheel installs), one concern per module:
+`affresco/mcp/Server.hpp` is a server for any application, with no transport of its own: bytes in, messages out.
 
-| Module | What it does |
+```cpp
+mcp::Server server({.name = "board", .version = "1.0"});
+server.add(mcp::Tool{.name = "add-card",
+                     .description = "Adds a card to the board",
+                     .inputSchema = {{"type", "object"}, {"properties", {{"title", {{"type", "string"}}}}}},
+                     .run = mcp::immediately([&](mcp::Request& request) {
+	                     return mcp::toolText(board.add(request.arguments().at("title")));
+                     })});
+mcp::Stdio stdio;                                            // or any transport that carries messages both ways
+mcp::Session session(server, stdio.sender());                // one for each client
+stdio.run([&](std::string_view line) { session.receive(line); });
+```
+
+- **What it speaks:** versions 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05: the handshake, `ping`, tools,
+  resources with templates and subscriptions, prompts, progress, cancelling, and the lists' change notifications.
+- **A call may answer later.** A handler keeps its `Request` and answers from any thread, reports its progress and is
+  told when the client cancels; `ServerOptions::runner` runs the calls elsewhere (`CallThreads` gives each a thread).
+- **A session is one client's**, with a `context` of the application's own (who the client is). `Session::Send` gets each
+  message with the id of the request it belongs to, which is what a transport of several streams needs (streamable HTTP
+  sends a call's progress on that call's stream). `receive()` returns whether an answer will come, which tells such a
+  transport whether to answer 202.
+- **What comes from a client is bounded** before it is read further: its size (`maxMessageBytes`), its nesting, the
+  calls at once (`maxCalls`), the resources a client subscribes to. A message it can't use costs an error, never the
+  session.
+
+| Header | What it has |
 |---|---|
-| `server.py` | The MCP side: JSON-RPC over stdio, each tool call answered from the host or the `affrescoui` tool |
-| `host.py` | The host side: where it listens (the socket folder, checked like the host checks it), the connection, the messages it sends |
-| `tools.py` | The tools, prompt and instructions the server offers, as clients and the website's reference read them |
-| `document.py` | A screen document read the way an agent needs it: compact JSON, changes since a read, outline, one node, search, JSON Patch |
-| `guide.py` | `SCREEN_FORMAT.md` one topic at a time |
-| `picks.py` | What the person pointed at or drew (pick records, drawings' records), cleaned to a record's keys and told in plain lines |
-| `commands.py` | Using the app: the commands listed a line each, a run's outcome and its changes in a few lines, undo |
-| `replies.py` | What the agent is told of the host's replies and of messages the server can't use |
-| `undo.py` | `revert_revision`'s choices, checked before the host is asked, and the undo's plan cut to what an agent needs |
-| `repository.py` | Where the guide and the `affrescoui` tool are found |
+| `Server.hpp` | `Server`, `Session`, `Request`, what a server offers, and the results' shapes |
+| `Stdio.hpp` | The transport of a program a client starts: a message a line; and `CallThreads` |
+| `Bridge.hpp` | The bridge to a running app, whatever its transport: what `affrescoui mcp` runs |
+| `ScreenQueries.hpp` | A screen read the way an agent needs it: outline, one node, search, the guide by topic. The assistant inside the apps uses the same |
 
-**Queries are tested** without a host: `python3 mcp/test_affrescoui_mcp.py` (ctest `mcp`). The outline, the outline
-map, `find_nodes`, one node and the guide's topics have one definition, `tests/intelligence/queries.json`: each case
-is a query and the text it gives, and both this test and the assistant's (`tests/unit/intelligence_queries.cpp`, on
-`modules/ui/intelligence/src/ScreenQueries.cpp`) must give it. A change to a query changes that file, then both sides.
+`tools.json` holds what the bridge offers (the tools with their schemas, the prompt, the instructions), built into the
+program; the website's reference is made from it. The bridge's parts are in `src/bridge/`: `HostLink` (the connection,
+the answers waited for, the news), `Tools` (one function a tool), `Requests` and `PointedAt` (what the person asked,
+pointed at or drew, cleaned to its keys), `AppCommands` (using the app), `Files` (what the tools may read).
+
+**Tests.** `python3 tests/mcp/test_affrescoui_mcp.py` (ctest `mcp`) starts `affrescoui mcp` and is the app at the other
+end of its socket; `tests/mcp/answers.json` keeps every tool's answer on one app, with what each side said for it.
+`tests/unit/mcp_server.cpp` and `mcp_bridge.cpp` test the two parts, `tests/fuzz/mcp.cpp` the messages' reader, and the
+examples' end-to-end tests connect an agent to their apps. The outline, the outline map, `find_nodes`, one node and the
+guide's topics have one definition, `tests/intelligence/queries.json`: each case is a query and the text it gives.
 
 There are no tools to accept or reject proposals, set the mode or revoke grants: only reviewers (the person, in the
 app or a client on `studio.sock`, as the template's `permissions.reviewers` says) can, and the host refuses those
 messages from `agent`. See
-[VERSION_CONTROL.md](../VERSION_CONTROL.md).
+[VERSION_CONTROL.md](../../../VERSION_CONTROL.md).

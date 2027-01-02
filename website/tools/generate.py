@@ -13,7 +13,6 @@ import posixpath
 import re
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
@@ -240,18 +239,17 @@ def catalog(schema):
 
 
 def mcp_tools():
-    """Writes reference/mcp.md from the MCP server's tool list (TOOLS in mcp/affrescoui_mcp.py)."""
-    sys.path.insert(0, str(REPO / "mcp"))
-    import affrescoui_mcp  # noqa: E402 (the server's module; importing it starts nothing)
-
+    """Writes reference/mcp.md from the list of tools built into `affrescoui mcp` (modules/shared/mcp/tools.json)."""
+    module = "modules/shared/mcp/"
+    tools = json.loads((REPO / module / "tools.json").read_text(encoding="utf-8"))["tools"]
     parts = [
         "# MCP tools",
         "",
-        "The tools [`mcp/affrescoui_mcp.py`](" + BLOB + "mcp/affrescoui_mcp.py) offers an agent, generated from "
-        "its tool list when the site is built. Setup: [`mcp/README.md`](" + BLOB + "mcp/README.md).",
+        "The tools `affrescoui mcp` offers an agent, generated from [its list](" + BLOB + module + "tools.json) when the "
+        "site is built. Setup: [connecting an agent](" + BLOB + module + "README.md#connecting-an-agent).",
         "",
     ]
-    for tool in affrescoui_mcp.TOOLS:
+    for tool in tools:
         parts += [f"## `{tool['name']}`", "", tool["description"], ""]
         properties = tool.get("inputSchema", {}).get("properties", {})
         required = set(tool.get("inputSchema", {}).get("required", []))

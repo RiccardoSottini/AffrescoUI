@@ -1,15 +1,14 @@
 # Builds the downloads: the host (which opens the Launcher) and the affrescoui tool for macOS (one universal binary for arm64 and
-# x86_64), Linux (x86_64) and Windows (x86_64), plus the MCP server's Python package; then checks each
+# x86_64), Linux (x86_64) and Windows (x86_64); then checks each
 # archive on a clean machine of its system, with no source tree there.
 #
-# - A pushed tag v* (only the maintainer pushes tags) also makes a draft GitHub Release with five files: the three
-#   archives, the MCP package's wheel and SHA256SUMS, with build-provenance attestations. The rest is built and
-#   checked on the tag too, and kept as that run's artifacts, not release files: the MCP sdist (python-sdist), the
-#   web build (web-build), the docs site (docs-site), the AppImage and the filled package recipes (packages), and the
-#   SBOM (sbom). The draft is reviewed and published by the maintainer:
+# - A pushed tag v* (only the maintainer pushes tags) also makes a draft GitHub Release with four files: the three
+#   archives and SHA256SUMS, with build-provenance attestations. The rest is built and checked on the tag too, and kept
+#   as that run's artifacts, not release files: the web build (web-build), the docs site (docs-site), the AppImage and
+#   the filled package recipes (packages), and the SBOM (sbom). The draft is reviewed and published by the maintainer:
 #   no PyPI, marketplace, Pages, CDN, registry, tap or package index is ever touched.
 # - workflow_dispatch, and a pull request that changes the release files, are dry runs: everything is built, packed
-#   and checked, and the files are kept as this run's artifacts (the release's five as release-files); nothing is
+#   and checked, and the files are kept as this run's artifacts (the release's four as release-files); nothing is
 #   released or published.
 name: Release
 
@@ -21,7 +20,6 @@ on:
     paths:
       - .github/workflows/release.yml
       - tools/release/**
-      - mcp/pyproject.toml
 
 permissions: {} # each job asks for what it needs
 
@@ -97,38 +95,6 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  python:
-    name: MCP server package
-    needs: version
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build # with the pinned build tools only (tools/release/requirements.txt)
-        run: |
-          python3 -m venv .venv
-          .venv/bin/pip install --require-hashes -r tools/release/requirements.txt
-          .venv/bin/python tools/release/build_mcp.py --out dist
-      - name: Install and start it
-        run: |
-          python3 -m venv /tmp/installed
-          /tmp/installed/bin/pip install dist/*.whl
-          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
-            | /tmp/installed/bin/affrescoui-mcp | grep -q '"serverInfo"'
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: python-wheel # a release file
-          path: dist/*.whl
-          if-no-files-found: error
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: python-sdist # this run's artifact only
-          path: dist/*.tar.gz
-          if-no-files-found: error
-
   # Each archive on a machine of its system without the source tree, so the programs must find their assets next to
   # themselves, as on a user's machine
   verify:
@@ -171,6 +137,12 @@ jobs:
           ./affrescoui --version
           for app in assets/*/json/app.json assets/*/lisp/app.lisp; do ./affrescoui check "$(dirname "$app")"; done
           for screen in assets/*/json/*.screen.json assets/*/lisp/*.screen.lisp; do ./affrescoui check "$screen"; done
+      - name: The MCP server starts # affrescoui mcp, which an agent's client starts
+        shell: bash
+        run: |
+          cd affrescoui-*/
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+            | ./affrescoui mcp --socket sockets | grep -q '"serverInfo"'
       - name: Universal (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -280,11 +252,11 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  # The release's five files, gathered on every run with read-only permissions, so a dry run shows exactly what a tag
+  # The release's four files, gathered on every run with read-only permissions, so a dry run shows exactly what a tag
   # would release (the artifact release-files). The SBOM is made here too, as this run's artifact (sbom).
   files:
     name: Release files
-    needs: [version, binaries, python]
+    needs: [version, binaries]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -294,7 +266,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
-          pattern: "{binaries-*,python-wheel}" # the release's files; the other artifacts stay with this run
+          pattern: binaries-* # the release's files; the other artifacts stay with this run
           merge-multiple: true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -311,15 +283,14 @@ jobs:
           name: sbom
           path: sbom/*
           if-no-files-found: error
-      - name: Checksums, and five files in all # the three archives, the wheel and SHA256SUMS
+      - name: Checksums, and four files in all # the three archives and SHA256SUMS
         working-directory: dist
         run: |
           sha256sum affrescoui* > SHA256SUMS && cat SHA256SUMS
           for platform in macos-universal.tar.gz linux-x86_64.tar.gz windows-x86_64.zip; do
             test -s "affrescoui-$VERSION-$platform"
           done
-          test -s "affrescoui_mcp-$VERSION-py3-none-any.whl"
-          test "$(ls | wc -l)" -eq 5 || { ls -l; echo "::error::the release must hold five files"; exit 1; }
+          test "$(ls | wc -l)" -eq 4 || { ls -l; echo "::error::the release must hold four files"; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-files
@@ -350,7 +321,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "AffrescoUI $VERSION" \
-            --notes "Downloads for macOS (universal), Linux (x86_64) and Windows (x86_64), and the MCP server's wheel. Check them with \`sha256sum -c SHA256SUMS\` and \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`. The MCP server installs from the release's wheel (\`pipx install ./affrescoui_mcp-$VERSION-py3-none-any.whl\`) or from GitHub (\`pipx install \"git+https://github.com/$GITHUB_REPOSITORY#subdirectory=mcp\"\`)." \
+            --notes "Downloads for macOS (universal), Linux (x86_64) and Windows (x86_64). Check them with \`sha256sum -c SHA256SUMS\` and \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`. To connect an AI agent to a running app, its client starts \`affrescoui mcp\`." \
             dist/*
 
   # The recipes of packaging/, filled in for this run's files and tried out: the AppImage is built and started, the

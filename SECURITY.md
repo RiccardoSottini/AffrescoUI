@@ -1290,7 +1290,7 @@ The command-line tool (`tools/affrescoui`) reads screen files people, agents and
   `import` or `run --plugin` is trusted like one given to `affrescoui_launcher --plugin`. `import` refuses a history
   another program is writing.
 
-The MCP server (`mcp/affrescoui_mcp.py`) is started by the agent's client and talks to the host over `agent.sock`, so
+The MCP server (`affrescoui mcp`, `modules/shared/mcp`) is started by the agent's client and talks to the host over `agent.sock`, so
 the host makes it the author `agent` whatever name the client gives. It only passes on what the agent asks for:
 it has no tool to approve, or to write files, and reads only the format guide and scenarios files: `run_scenarios`
 reads only files named `*.scenarios.json`, and runs the `affrescoui` tool (`test --json`) as a list of arguments,
@@ -1300,7 +1300,8 @@ names, which the tool reads as `check` does. Every file a tool names must be ins
 folder or a `--root` folder once its links are resolved. It runs no other program but `--launch`, a program and the
 `--launch-arg` arguments on its own command line, as an argument vector. It refuses a socket folder that isn't the
 user's own or that other users may enter (`0077` bits set). A message from either side that it can't use gets an error and
-costs only that message, and its log escapes what isn't printable, as the host's does. What it hands the agent (a person's request, the document, events) was written by peers
+costs only that message: each is at most 96 MiB and read no deeper than any untrusted JSON, 64 calls at most run at once,
+and 1,000 pieces of news and 1,000 requests at most wait for an agent that doesn't ask for them. Its log escapes what isn't printable, as the host's does. What it hands the agent (a person's request, the document, events) was written by peers
 and people: an agent should treat it as data, and a request as instructions from the channel it came from (see
 "Requests relayed between peers").
 
@@ -1653,7 +1654,7 @@ version: a green check on such a pull request says nothing until someone has rea
 
 A release is made only from a tag `v*`, which only the maintainer can push. It builds in a fresh run,
 with no cache, and makes a draft: the archives, `SHA256SUMS` and build-provenance attestations signed through the
-run's identity. The MCP package is a release asset only: nothing is published to PyPI or anywhere but GitHub.
+run's identity. Nothing is published anywhere but GitHub.
 
 ## Known gaps
 
@@ -1792,9 +1793,6 @@ removes the gap from this list.
   on each socket file and the peer's user checked through its process. CI builds it and runs its unit tests, but
   that job may fail without failing CI, and its window tests, rendering check and fuzzing don't run there, so it is
   far less tested than macOS and Linux. Tracking: G-22.
-- **The MCP server keeps what waits for the agent without a limit.** The news for `get_events` and the requests not
-  yet answered stay in its memory until the agent reads or answers them. The host's limits slow how fast peers can
-  add to them, not how much piles up over a long session with an agent that never asks. Tracking: G-23.
 
 - **Sound files are decoded by miniaudio's decoders** (dr_wav, dr_flac and dr_mp3, single-header C). A file in an
   allowed folder or a URL the host allows can hold anything, and it is decoded on the audio thread or a stream's

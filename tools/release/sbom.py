@@ -8,8 +8,8 @@ an SPDX 2.3 software bill of materials and THIRD_PARTY_NOTICES.md.
     python3 tools/release/sbom.py --sbom out.spdx.json writes the SBOM (SOURCE_DATE_EPOCH, if set, dates it)
 
 What --check compares the manifest with: every FetchContent_Declare in the CMake files (each must have a URL_HASH,
-listed in the manifest), the vendored files (external/ and every font in the tree), and the hashed requirements of
-tools/release/requirements.txt. A licence that isn't permissive passes only with a "licenseReview" saying why it is
+listed in the manifest), the vendored files (external/ and every font in the tree), and the hashed requirements
+files its Python entries name ("pinnedIn"). A licence that isn't permissive passes only with a "licenseReview" saying why it is
 acceptable. Only the standard library is needed.
 """
 
@@ -283,7 +283,7 @@ def check_python(root, dependencies):
     problems = []
     entries = {(e["pinnedIn"], e["name"].lower()): e for e in dependencies if e.get("kind") == "python"}
     pinned = set()
-    for path in sorted({e["pinnedIn"] for e in entries.values()} | {"tools/release/requirements.txt"}):
+    for path in sorted({e["pinnedIn"] for e in entries.values()}):
         for line in read_text(root, path).replace("\\\n", " ").splitlines():  # joins continued lines
             found = re.match(r"\s*([A-Za-z0-9_.-]+)==(\S+)(.*)", line)
             if not found:

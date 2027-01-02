@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Unit tests for the MCP server's queries, which need no host: the outline (and its depth), one node (and its depth),
-find_nodes, the format guide by topic, the changes a re-read returns, a proposal's evidence, composing features from other apps (with a fake affrescoui), using the app (its commands, with a fake host), and messages it can't use. ctest "mcp", or:
+"""What `affrescoui mcp` tells an agent, asked of the program itself with the test as the running app (program.py): the
+outline (and its depth), one node (and its depth), find_nodes, the format guide by topic, the changes a re-read returns, a
+proposal's evidence, composing features from other apps (with a fake affrescoui), using the app (its commands, with a
+fake host), and messages it can't use. ctest "mcp", or:
 
-    python3 mcp/test_affrescoui_mcp.py
+    AFFRESCOUI_PROGRAM=build/affrescoui python3 tests/mcp/test_affrescoui_mcp.py
 """
 
-import contextlib
 import importlib.util
-import io
 import json
 import os
+import re
+import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -20,7 +23,20 @@ import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import affrescoui_mcp as mcp  # noqa: E402
+import program as mcp  # noqa: E402
+
+
+def setUpModule():
+    if not hasattr(socket, "AF_UNIX"):  # CPython on Windows, so far: tests/unit/mcp_*.cpp cover it there
+        raise unittest.SkipTest("the test is the app at the other end of a Unix socket")
+
+
+class Case(unittest.TestCase):
+    """A test that leaves no program running."""
+
+    def tearDown(self):
+        mcp.close_all()
+
 
 SCREEN = {
     "styles": {"caption": {"type": "label", "textColor": "#888888"}, "note": {"style": "caption"}},
@@ -36,17 +52,7 @@ SCREEN = {
         {"id": "textarea-new-card", "type": "textarea", "bind": "state.newCard", "placeholder": "New card"}]}}
 
 
-class Entry(unittest.TestCase):
-    def test_the_file_clients_run_offers_the_package(self):
-        # tests/perf/tokens.py and benchmarks/agents/run.py load affrescoui_mcp.py by path, outside sys.path
-        spec = importlib.util.spec_from_file_location("affrescoui_mcp_entry", os.path.join(HERE, "affrescoui_mcp.py"))
-        entry = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(entry)
-        for name in mcp.__all__:
-            self.assertIs(getattr(entry, name), getattr(mcp, name), name)
-
-
-class Outline(unittest.TestCase):
+class Outline(Case):
     def test_every_node_once_with_what_it_shows(self):
         self.assertEqual(mcp.outline(SCREEN), "\n".join([
             "#panel-root",
@@ -102,23 +108,26 @@ def large_screen(rows=40):
                                                 for r in range(rows)]}}
 
 
+def header_count(document):
+    """How many lines an outline of a document starts with before its nodes: one for each kind of fact it declares, and
+    one for each definition of its program."""
+    facts = sum(bool(document.get(key)) for key in ("stateTypes", "models", "assets", "forms"))
+    return facts + sum(len(definitions) for definitions in (document.get("program") or {}).values())
+
+
 def tree_part(document, text):
     """The lines of an outline after its header (state, models, assets, definitions), each as (level, the JSON
     Pointer its address names, the rest): outline(at=...) writes an id-less start node by its pointer."""
-    lines = text.split("\n")[len(mcp.document.header_lines(document)):]
+    lines = text.split("\n")[header_count(document):]
     return [normalised(document, line, 0) for line in lines]
 
 
 def normalised(document, line, base):
-    """One outline line as (level + base, its address's JSON Pointer, the rest); an address locate can't read (an id
-    written with a binding, which no node has until it is built) as it is."""
+    """One outline line as (level + base, its address's JSON Pointer, the rest); an address no node
+    has (an id written with a binding, until it is built) as it is."""
     level = len(line) - len(line.lstrip(" "))
     address, _, rest = line.strip().partition(" ")
-    try:
-        address = mcp.locate(document, address)[0]
-    except ValueError:
-        pass
-    return level + base, address, rest
+    return level + base, mcp.pointers(document).get(address, address), rest
 
 
 def expanded(document, text):
@@ -127,7 +136,7 @@ def expanded(document, text):
     first, *rest = text.split("\n")
     depth = int(first.split(" ")[3].rstrip(","))
     lines = []
-    for line in rest[len(mcp.document.map_header_lines(document)):]:
+    for line in rest[header_count(document):]:
         if line.startswith("components: "):
             for item in line[len("components: "):].split(", "):
                 whole = mcp.outline(document, at=f"/components/{item.rsplit(' +', 1)[0]}/node")
@@ -142,7 +151,7 @@ def expanded(document, text):
     return lines
 
 
-class OutlineValues(unittest.TestCase):
+class OutlineValues(Case):
     """What an outline line says of a value that isn't a text: JSON, cut as a text is, never Python's own notation."""
 
     def test_a_repeat_and_a_use_of_other_values_are_written_as_json(self):
@@ -158,7 +167,7 @@ class OutlineValues(unittest.TestCase):
                          ['models: notes vtrue: done: ["boolean"]', "assets: a.png (null, 3 bytes)"])
 
 
-class OutlineMaps(unittest.TestCase):
+class OutlineMaps(Case):
     """The outline map (outline_map): a large screen's first outline read, from which nothing is lost."""
 
     def test_a_small_screen_gives_its_whole_outline(self):
@@ -185,7 +194,7 @@ class OutlineMaps(unittest.TestCase):
 
     def test_every_template_maps_within_its_size_and_loses_nothing(self):
         tokens = load_tokens()
-        for name, document in tokens.screens(os.path.join(HERE, "..")):
+        for name, document in tokens.screens(mcp.ROOT):
             text = mcp.outline_map(document)
             self.assertLessEqual(len(text), mcp.OUTLINE_MAP, name)
             self.assertEqual(expanded(document, text), tree_part(document, mcp.outline(document)), name)
@@ -199,20 +208,20 @@ class OutlineMaps(unittest.TestCase):
         self.assertIn(", x y +1", text)
 
     def test_get_screen_gives_the_map_only_when_asked_for_the_first_outline(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
         screen = large_screen()
-        server.host = Evidence.FakeHost({"type": "document", "document": screen, "state": {}, "revision": 3})
-        info = mcp.compact(mcp.screen_info(server.host.reply))
+        reply = {"type": "document", "document": screen, "state": {}, "revision": 3}
+        info = mcp.compact(mcp.screen_info(reply))
         for flag, args, expected in ((False, {}, mcp.outline(screen)), (True, {}, mcp.outline_map(screen)),
                                      (True, {"depth": 1}, mcp.outline(screen, depth=1)),
                                      (True, {"at": "#row-1"}, mcp.outline(screen, at="#row-1"))):
-            with unittest.mock.patch.object(mcp.document, "OUTLINE_FIRST_MAP", flag):
-                text, failed = server.call_tool("get_screen", {"outline": True, **args})
+            server = mcp.Server(options=["--outline-map", str(mcp.OUTLINE_MAP)] if flag else [])
+            server.host = Evidence.FakeHost(reply)
+            text, failed = server.call_tool("get_screen", {"outline": True, **args})
             self.assertFalse(failed)
             self.assertEqual(text, info + "\n" + expected, (flag, args))
 
 
-class Programs(unittest.TestCase):
+class Programs(Case):
     """A program's definitions: their addresses, in the outline and the search, and what get_screen reads."""
 
     DOCUMENT = {"program": {"lib/kill.lisp": {
@@ -247,18 +256,18 @@ class Programs(unittest.TestCase):
                 return {"type": "document", "revision": 1, "document": {**Programs.DOCUMENT, "state": {}},
                         "source": {"program": Programs.DOCUMENT["program"]}, "state": {"n": 1}}
 
-        server = mcp.Server.__new__(mcp.Server)
-        server.host, server.seen, server.client = Stub(), None, "agent"
-        text, failed = server.get_screen({})
+        server = mcp.Server()
+        server.host = Stub()
+        text, failed = server.call_tool("get_screen", {})
         self.assertFalse(failed)
         self.assertNotIn("panel-root", text)
         self.assertIn("kill-line", text)
-        self.assertIn("panel-root", server.get_screen({"built": True, "full": True})[0])
-        text = server.get_screen({"at": "/program/lib~1kill.lisp/kill-line", "notation": "lisp"})[0]
+        self.assertIn("panel-root", server.call_tool("get_screen", {"built": True, "full": True})[0])
+        text = server.call_tool("get_screen", {"at": "/program/lib~1kill.lisp/kill-line", "notation": "lisp"})[0]
         self.assertTrue(text.endswith(';; Kills.\n(defcommand kill-line "Kills." :title "Kill" [] nil)'), text)
 
 
-class Nodes(unittest.TestCase):
+class Nodes(Case):
     def test_locate_by_id_and_pointer(self):
         self.assertEqual(mcp.locate(SCREEN, "#logo"), ("/root/children/0/children/0", SCREEN["root"]["children"][0]
                                                        ["children"][0]))
@@ -285,7 +294,7 @@ class Nodes(unittest.TestCase):
         self.assertTrue(mcp.find_nodes(SCREEN, limit=2).endswith("... and 7 more: narrow the search or raise limit"))
 
 
-class Guide(unittest.TestCase):
+class Guide(Case):
     GUIDE = "# Format\n\nIntro.\n\n## Nodes\nAbout nodes.\n\n### `label`\nText.\n\n```\n## not a heading\n```\n" \
             "\n## Revisions\nEdits."
 
@@ -301,15 +310,17 @@ class Guide(unittest.TestCase):
         self.assertEqual(mcp.format_guide(self.GUIDE, "all"), self.GUIDE)
 
     def test_the_real_guide_has_its_topics(self):
-        with open(mcp.guide_path(), encoding="utf-8") as file:
+        with open(os.path.join(mcp.ROOT, "SCREEN_FORMAT.md"), encoding="utf-8") as file:
             text = file.read()
-        contents = mcp.format_guide(text)
+        contents = mcp.own_guide()
+        self.assertEqual(contents, mcp.format_guide(text))  # the guide built in is the repository's
         for topic in ("Revisions", "Events", "Actions", "The checker"):
             self.assertIn(topic, contents)
-            self.assertIn(topic, mcp.format_guide(text, topic).split("\n")[0])
+            self.assertIn(topic, mcp.own_guide(topic).split("\n")[0])
         self.assertLess(len(contents), len(text) / 5)
-        for title, part in mcp.guide_sections(text):
-            self.assertLessEqual(len(part), mcp.GUIDE_TOPIC, title)
+        titles = [line.lstrip("#").strip().replace("`", "") for line in text.split("\n") if line.startswith("##")]
+        for title in titles:
+            self.assertLessEqual(len(mcp.own_guide(title)), mcp.GUIDE_TOPIC, title)
 
     def test_a_long_topic_names_its_subsections(self):
         guide = "# Format\n\n## Nodes\nAbout nodes.\n\n### label\n" + "x" * mcp.GUIDE_TOPIC + "\n\n### image\nPictures."
@@ -320,7 +331,7 @@ class Guide(unittest.TestCase):
         rows = "".join(f"| `key{n}` | {'x' * 90} |\n" for n in range(100))
         guide = "# Format\n\n### table\nAbout it.\n\n| Key | Meaning |\n|---|---|\n" + rows + "\n### code\n```\n" + \
             "line\n" * 2000 + "```\nAfter."
-        sections = dict(mcp.guide_sections(guide))
+        sections = {title: mcp.format_guide(guide, title) for title in ("table", "table (2)", "code", "code (2)")}
         self.assertIn('Continued in the topic "table (2)".', sections["table"])
         self.assertTrue(sections["table (2)"].startswith("| Key | Meaning |\n|---|---|\n| `key"))
         self.assertTrue(sections["code (2)"].startswith("```\nline"))
@@ -330,10 +341,48 @@ class Guide(unittest.TestCase):
         self.assertEqual("".join(sections[t] for t in sections if t.startswith("table")).count("`key"), 100)
 
 
-class Scenarios(unittest.TestCase):
+class Scenarios(Case):
+    """run_scenarios, with a fake affrescoui that keeps the document it is given and prints a report."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp(prefix="afr-t-")
+        self.addCleanup(shutil.rmtree, self.folder)
+        self.file = os.path.join(self.folder, "index.scenarios.json")
+        with open(self.file, "w", encoding="utf-8") as file:
+            json.dump({"scenarios": []}, file)
+
+    def playing(self, document, patch, report):
+        """A server whose app shows `document`, with proposal 3 changing it by `patch`."""
+        cli = os.path.join(self.folder, "affrescoui")
+        with open(cli, "w", encoding="utf-8") as file:
+            file.write(f"""#!/usr/bin/env python3
+import shutil, sys
+shutil.copy(sys.argv[sys.argv.index("--document") + 1], {os.path.join(self.folder, "played.json")!r})
+print({json.dumps(report)!r})
+sys.exit({int(bool(report.get("failed")))})
+""")
+        os.chmod(cli, 0o755)
+        server = mcp.Server(roots=[self.folder])
+        server.host = Notation.ScriptedHost({"getDocument": {"type": "document", "document": document, "revision": 1},
+                                             "diff": {"type": "diff", "patch": patch}})
+        with unittest.mock.patch.dict(os.environ, {"AFFRESCOUI_CLI": cli}):
+            server.start()
+        return server
+
+    def played(self, document, patch=None):
+        """The document the scenarios are played on: main's, or the proposal's when it has a patch; None if refused."""
+        server = self.playing(document, patch, {"file": "x", "passed": 1, "failed": 0, "failures": []})
+        kept = os.path.join(self.folder, "played.json")
+        text, failed = server.call_tool("run_scenarios", {"file": self.file, **({"proposal": 3} if patch else {})})
+        if failed:
+            self.assertFalse(os.path.exists(kept) and patch and patch[0]["op"] == "test" and "passed" in text)
+            return None
+        with open(kept, encoding="utf-8") as file:
+            return json.load(file)
+
     def test_a_proposals_patch_applies_to_a_copy(self):
         document = {"root": {"children": [{"id": "a"}, {"id": "b"}]}, "colors": {"accent": "#111111"}}
-        patched = mcp.apply_patch(document, [
+        patched = self.played(document, [
             {"op": "replace", "path": "/colors/accent", "value": "#222222"},
             {"op": "add", "path": "/root/children/1", "value": {"id": "new"}},
             {"op": "add", "path": "/root/children/-", "value": {"id": "last"}},
@@ -343,47 +392,49 @@ class Scenarios(unittest.TestCase):
             {"op": "test", "path": "/colors/main", "value": "#222222"}])
         self.assertEqual(patched, {"root": {"children": [{"id": "new"}, {"id": "b"}, {"id": "last"}]},
                                    "colors": {"main": "#222222", "a/b": "#222222"}})
-        self.assertEqual(document["colors"], {"accent": "#111111"})  # the original is untouched
-        with self.assertRaises(ValueError):
-            mcp.apply_patch(document, [{"op": "test", "path": "/colors/accent", "value": "#000000"}])
+        self.assertEqual(self.played(document), document)  # main is untouched
+        self.assertIsNone(self.played(document, [{"op": "test", "path": "/colors/accent", "value": "#000000"}]))
 
     def test_the_report_is_a_few_lines(self):
         report = {"file": "index.scenarios.json", "passed": 6, "failed": 1, "failures": [
             {"scenario": "add-a-card", "step": 5, "problem": "state columns[0].cards.length is 4, expected 5"},
             {"scenario": "broken", "step": 0, "problem": "could not start: no such file"}]}
-        self.assertEqual(mcp.scenarios_report(report, "proposal 3"), "\n".join([
+        server = self.playing({}, [], report)
+        text, failed = server.call_tool("run_scenarios", {"file": self.file, "proposal": 3})
+        self.assertFalse(failed)
+        self.assertEqual(text, "\n".join([
             "index.scenarios.json on proposal 3: 6 passed, 1 failed",
             "FAILED add-a-card, step 5: state columns[0].cards.length is 4, expected 5",
             "FAILED broken: could not start: no such file"]))
 
     def test_only_a_scenarios_file_is_read(self):
         with tempfile.TemporaryDirectory() as folder:
-            server = mcp.Server(os.path.join(HERE, "no-such-folder"), None, [folder])
+            server = mcp.Server(roots=[folder])
             other = os.path.join(folder, "settings.json")  # any other file the agent names, JSON or not
             with open(other, "w", encoding="utf-8") as file:
                 json.dump({"token": "not for the agent"}, file)
-            self.assertEqual(server.run_scenarios({"file": other}),
+            self.assertEqual(server.call_tool("run_scenarios", {"file": other}),
                              ("error: file: expected a *.scenarios.json file", True))
 
     def test_only_files_within_reach_are_read(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         with tempfile.TemporaryDirectory() as folder:
             outside = os.path.join(os.path.realpath(folder), "x.scenarios.json")  # outside every root
             with open(outside, "w", encoding="utf-8") as file:
                 json.dump({"token": "not for the agent"}, file)
             refused = (mcp.OUTSIDE.format("file"), True)
-            self.assertEqual(server.run_scenarios({"file": outside}), refused)
-            self.assertEqual(server.get_contributions({"file": outside.replace("scenarios", "screen")}), refused)
-            self.assertEqual(server.compose({"screen": outside, "feature": "f"}, False),
+            self.assertEqual(server.call_tool("run_scenarios", {"file": outside}), refused)
+            self.assertEqual(server.call_tool("get_contributions", {"file": outside.replace("scenarios", "screen")}), refused)
+            self.assertEqual(server.call_tool("check_composition", {"screen": outside, "feature": "f"}),
                              (mcp.OUTSIDE.format("screen"), True))
             if hasattr(os, "symlink"):  # a link inside the repository leads out of it: refused, too
                 with tempfile.TemporaryDirectory(dir=mcp.ROOT) as inside:
                     link = os.path.join(inside, "y.scenarios.json")
                     os.symlink(outside, link)
-                    self.assertEqual(server.run_scenarios({"file": link}), refused)
+                    self.assertEqual(server.call_tool("run_scenarios", {"file": link}), refused)
 
 
-class Evidence(unittest.TestCase):
+class Evidence(Case):
     """get_evidence shows what the host gathered, and nothing it didn't."""
 
     class FakeHost:
@@ -395,7 +446,7 @@ class Evidence(unittest.TestCase):
             return self.reply
 
     def test_both_pictures_then_the_facts(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         picture = {"format": "png", "data": "iVBORw==", "width": 4, "height": 3}
         server.host = self.FakeHost({"type": "evidence", "proposal": 2, "revision": 7, "scale": 1, "evidence": {
             "before": picture, "after": picture, "region": [1, 1, 2, 1], "behaviour": ["adds onClick of #title"],
@@ -414,19 +465,19 @@ class Evidence(unittest.TestCase):
         self.assertEqual(facts["texts"][0]["modified"], "B")
 
     def test_an_error_is_an_error(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = self.FakeHost({"type": "rejected", "error": "no proposal 9"})
         self.assertEqual(server.call_tool("get_evidence", {"proposal": 9}), ("error: no proposal 9", True))
 
 
-class Forms(unittest.TestCase):
+class Forms(Case):
     """What agents read of forms: the form shown in the outline, pictures at a width or of a form."""
 
     SCREEN = {"root": {"id": "player", "type": "panel", "children": [{"id": "play", "type": "button"}]},
               "forms": {"mini": {"when": "{{window.width <= 380}}", "node": {"id": "player", "type": "panel"}}}}
 
     def test_get_screen_says_the_form_the_host_shows(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Evidence.FakeHost({"type": "document", "document": self.SCREEN, "state": {}, "revision": 3,
                                          "form": "mini"})
         text, failed = server.call_tool("get_screen", {"outline": True, "depth": 0})
@@ -434,7 +485,7 @@ class Forms(unittest.TestCase):
         self.assertIn("forms: mini when {{window.width <= 380}} · shown: mini", text)
 
     def test_get_screen_at_a_form(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Evidence.FakeHost({"type": "document", "document": self.SCREEN, "state": {}, "revision": 3})
         text, failed = server.call_tool("get_screen", {"outline": True, "at": "/forms/mini"})
         self.assertFalse(failed)
@@ -445,15 +496,15 @@ class Forms(unittest.TestCase):
 
     def test_an_address_in_a_form_says_what_is_missing(self):
         with self.assertRaisesRegex(ValueError, r"^no node with id 'cover' in /forms/mini/node$"):
-            mcp.document.locate(self.SCREEN, "/forms/mini/node#cover")
+            mcp.locate(self.SCREEN, "/forms/mini/node#cover")
         with self.assertRaisesRegex(ValueError, r"^nothing at /forms/tile$"):
-            mcp.document.located_tree(self.SCREEN, "/forms/tile")
-        self.assertEqual(mcp.document.locate(self.SCREEN, "#play")[0], "/root/children/0")
+            mcp.outline(self.SCREEN, at="/forms/tile")
+        self.assertEqual(mcp.locate(self.SCREEN, "#play")[0], "/root/children/0")
         with self.assertRaisesRegex(ValueError, r"^no node with id 'play'"):
-            mcp.document.locate(self.SCREEN, "/forms/mini/node#play")  # a form's ids are its own
+            mcp.locate(self.SCREEN, "/forms/mini/node#play")  # a form's ids are its own
 
     def test_render_screen_passes_the_form_and_the_width(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Evidence.FakeHost({"type": "image", "format": "png", "data": "iVBORw==", "width": 320,
                                          "height": 200, "scale": 1, "proposal": None, "revision": 4})
         blocks, failed = server.call_tool("render_screen", {"width": 320, "form": "mini"})
@@ -462,13 +513,13 @@ class Forms(unittest.TestCase):
         self.assertEqual(blocks[1]["text"], "main at revision 4: 320x200 pixels, scale 1, form mini, width 320")
 
     def test_render_screen_says_what_the_host_refused(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Evidence.FakeHost({"type": "rejected", "error": "AffrescoUI screen: render: no form 'tile'"})
         self.assertEqual(server.call_tool("render_screen", {"form": "tile"}),
                          ("error: AffrescoUI screen: render: no form 'tile'", True))
 
 
-class Models(unittest.TestCase):
+class Models(Case):
     """The data layer: the models in the outline and from get_models, the impact of a diff; never a record."""
 
     def test_the_models_follow_the_state_types(self):
@@ -478,7 +529,7 @@ class Models(unittest.TestCase):
                          "models: notes v2: title: string (required), done: boolean")
 
     def test_get_models_gives_the_outline_of_the_store(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         data = {"collections": {"notes": {"version": 2, "count": 12, "fields": {"title": {"type": "string"}}}},
                 "queries": ["open"]}
         server.host = Evidence.FakeHost({"type": "catalog", "catalog": {"steps": {}, "data": data}})
@@ -488,7 +539,7 @@ class Models(unittest.TestCase):
         self.assertEqual(json.loads(text if isinstance(text, str) else text[0]["text"]), data)
 
     def test_a_diff_says_its_impact(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         impact = {"view": 1, "logic": 0, "model": [], "data": "none"}
         server.host = Evidence.FakeHost({"type": "diff", "patch": [], "impact": impact})
         text, failed = server.call_tool("get_diff", {})
@@ -498,7 +549,7 @@ class Models(unittest.TestCase):
 
 
     def test_a_diff_can_be_asked_for_file_by_file(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         changes = {"files": [{"file": "board.json", "added": 2, "removed": 1}]}
         server.host = Evidence.FakeHost({"type": "fileChanges", "changes": changes})
         text, failed = server.call_tool("get_diff", {"files": True, "proposal": 3, "notation": "lisp", "file": "a"})
@@ -507,7 +558,7 @@ class Models(unittest.TestCase):
         self.assertEqual(json.loads(text if isinstance(text, str) else text[0]["text"]), changes)
 
 
-class Notation(unittest.TestCase):
+class Notation(Case):
     """notation "lisp": the host converts (one implementation, the library's); the history stays JSON."""
 
     class ScriptedHost:
@@ -523,7 +574,7 @@ class Notation(unittest.TestCase):
     LISP = "(label #logo :text Flow)\n"
 
     def server_with(self, replies):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = self.ScriptedHost(replies)
         return server
 
@@ -583,18 +634,18 @@ class Notation(unittest.TestCase):
 
     def test_the_tools_offer_the_notation(self):
         for name in ("get_screen", "submit_revision"):
-            tool = next(tool for tool in mcp.TOOLS if tool["name"] == name)
+            tool = next(tool for tool in mcp.Server().tools() if tool["name"] == name)
             self.assertEqual(tool["inputSchema"]["properties"]["notation"]["enum"], ["json", "lisp"])
 
 
-class Styling(unittest.TestCase):
+class Styling(Case):
     """A part's backdrop, elevation and momentum are values of a revision like any other: sent as written, shown by
     get_source, and a number that isn't finite is refused with the reason, in either notation."""
 
     MENU = {"blur": 20}
 
     def server_with(self, replies):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Notation.ScriptedHost(replies)
         return server
 
@@ -624,13 +675,13 @@ class Styling(unittest.TestCase):
         self.assertTrue(reply.endswith(text))
 
     def test_a_number_that_isnt_finite_is_refused_and_nothing_is_sent(self):
-        for value in (float("inf"), float("-inf"), float("nan")):
+        for value in ("Infinity", "-Infinity", "NaN", "1e999", "[" * 5000 + "Infinity" + "]" * 5000):  # not JSON
             server = self.server_with({})
-            text, failed = server.call_tool("submit_revision", {
-                "message": "x", "set": {"#menu/backdrop": {"blur": value}}})
-            self.assertTrue(failed)
-            self.assertEqual(text, "error: revision: /set/#menu~1backdrop/blur is not a finite number: JSON has no "
-                                   "infinity or not-a-number")
+            server.start()
+            answers = server.exchange('{"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": '
+                                      '"submit_revision", "arguments": {"message": "x", "set": {"#menu/backdrop": '
+                                      '{"blur": ' + value + '}}}}}')
+            self.assertEqual([(answer["id"], answer["error"]["code"]) for answer in answers], [(None, -32700)])
             self.assertEqual(server.host.asked, [])
 
     def test_the_hosts_refusal_of_a_backdrop_is_relayed_as_it_says(self):
@@ -646,17 +697,8 @@ class Styling(unittest.TestCase):
         text, failed = server.call_tool("submit_revision", {"message": "x", "set": {"#menu/backdrop": {"blur": 80}}})
         self.assertEqual((text, failed), (f"rejected, nothing changed: {error}", True))
 
-    def test_non_finite_names_the_first_number_that_isnt(self):
-        self.assertIsNone(mcp.non_finite({"set": {"#a/elevation": 2.5}, "add": {"#b/-": [1, "x", None]}}))
-        self.assertEqual(mcp.non_finite([{"a/b~c": [0, float("nan")]}]), "/0/a~1b~0c/1")
-        self.assertEqual(mcp.non_finite([float("inf"), float("nan")]), "/0")
-        deep = float("inf")
-        for _ in range(5000):  # deeper than Python's recursion limit
-            deep = [deep]
-        self.assertEqual(mcp.non_finite(deep), "/0" * 5000)
 
-
-class Composition(unittest.TestCase):
+class Composition(Case):
     """check_composition and install_feature return the proof's reasons, never the document, and install only what a
     passed proof made."""
 
@@ -677,7 +719,7 @@ with open(args[args.index("--revision") + 1], "w") as file:
         with open(cli, "w", encoding="utf-8") as file:
             file.write(self.FAKE_CLI)
         os.chmod(cli, 0o755)
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Evidence.FakeHost({"type": "proposed", "proposal": 3, "commit": "abcdef0123",
                                          "document": {"root": {}}, "head": {"id": "abcdef0123"}})
         return server, cli
@@ -745,130 +787,128 @@ with open(args[args.index("--revision") + 1], "w") as file:
         self.assertEqual(arguments[:2], ["check", "--compose"])
         self.assertTrue(arguments[3].endswith(os.path.join("features", "slide-sorter")), arguments[3])
         for name in ("check_composition", "install_feature"):
-            tool = next(tool for tool in mcp.TOOLS if tool["name"] == name)
+            tool = next(tool for tool in mcp.Server().tools() if tool["name"] == name)
             self.assertIn("feature.lisp with the program files it lists",
                           tool["inputSchema"]["properties"]["feature"]["description"])
 
-    def test_a_programs_source_is_what_the_tools_take(self):
-        self.assertEqual(mcp.source_of({"document": {"root": {}}, "source": {"program": {}}}), {"program": {}})
-        self.assertEqual(mcp.source_of({"document": {"root": {}}}), {"root": {}})
-        self.assertEqual(mcp.source_of({"type": "rejected"}), {})
-
     def test_only_a_screen_file_is_a_host(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         self.assertEqual(server.call_tool("check_composition", {"screen": "settings.json", "feature": "f"}),
                          ("error: screen: expected the running app's *.screen.json or *.screen.lisp file", True))
 
 
-class Rereads(unittest.TestCase):
+class Rereads(Case):
     def test_changes_are_addressed_by_id(self):
         after = json.loads(json.dumps(SCREEN))
         after["root"]["children"][0]["children"][0]["text"] = "Board"
         self.assertEqual(mcp.changes_since(SCREEN, after), [{"op": "replace", "path": "#logo/text", "value": "Board"}])
 
 
-class Malformed(unittest.TestCase):
+class Malformed(Case):
     """A message the server can't use costs that message, never the server (each of these stopped it)."""
 
-    def server(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
-        sent = []
-        server.send = sent.append
-        return server, sent
-
     def test_messages_from_the_client(self):
-        server, sent = self.server()
-        server.handle([{"jsonrpc": "2.0", "id": 1, "method": "ping"}])  # a batch
-        server.handle({"jsonrpc": "2.0", "id": 2, "method": "ping", "params": 5})
-        server.handle({"jsonrpc": "2.0", "id": 3, "method": "initialize", "params": {"clientInfo": "x"}})
-        server.handle({"jsonrpc": "2.0", "id": 4, "method": "ping"})
+        server = mcp.Server()
+        server.start(introduce=False)
+        sent = server.exchange([{"jsonrpc": "2.0", "id": 1, "method": "ping"}],  # a batch
+                               {"jsonrpc": "2.0", "id": 2, "method": "ping", "params": 5},
+                               {"jsonrpc": "2.0", "id": 3, "method": "initialize", "params": {"clientInfo": "x"}},
+                               {"jsonrpc": "2.0", "id": 4, "method": "ping"})
         self.assertEqual([(m["id"], m.get("error", {}).get("code")) for m in sent],
                          [(None, -32600), (2, -32600), (3, None), (4, None)])
-        self.assertEqual(server.client, "agent")
+        server.host = Evidence.FakeHost({"type": "applied", "revision": 2, "commit": "abcdef0123"})
+        server.call_tool("submit_revision", {"message": "x", "set": {"#a/text": "b"}})
+        self.assertEqual(server.host.asked[0]["author"], "agent")
 
     def test_tool_names_that_name_no_tool(self):
-        server, _ = self.server()
+        server = mcp.Server()
         for name in ({"x": 1}, ["get_catalog"], None, 7, "no_such_tool"):
             with self.assertRaises(mcp.UnknownTool):
                 server.call_tool(name, {})
 
-    def test_lines_python_cant_read(self):
-        server, sent = self.server()
-        server.serve("[" * 200000 + "]" * 200000)  # deeper than Python's recursion limit
-        server.serve('{"jsonrpc": "2.0", "id": 5, "method": "ping"}')
+    def test_lines_it_cant_read(self):
+        server = mcp.Server()
+        server.start(introduce=False)
+        sent = server.exchange("[" * 200000 + "]" * 200000,  # deeper than any message is
+                               '{"jsonrpc": "2.0", "id": 5, "method": "ping"}')
         self.assertEqual([(m["id"], m.get("error", {}).get("code")) for m in sent], [(None, -32700), (5, None)])
 
-    @unittest.skipUnless(hasattr(socket, "AF_UNIX"), "the host is reached through AF_UNIX")
-    def test_a_launch_command_that_cant_start(self):
-        host = mcp.Host(os.path.join(HERE, "no-such-folder"), [os.path.join(HERE, "no-such-program")], None)
-        with self.assertRaisesRegex(RuntimeError, "couldn't start"):
-            host.ensure()
+    def refused(self, folder, launch=None):
+        """Why a tool can't reach an app in a folder."""
+        server = mcp.Server(launch=launch, folder=folder)
+        text, failed = server.call_tool("get_history", {})
+        self.assertTrue(failed)
+        return text
 
-    @unittest.skipIf(os.name == "nt", "Windows keeps the folder private by its ACL")
+    def test_a_launch_command_that_cant_start(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIn("couldn't start", self.refused(folder, [os.path.join(HERE, "no-such-program")]))
+
     def test_a_socket_folder_others_may_enter_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
             os.chmod(folder, 0o700)
-            mcp.check_socket_dir(folder)
+            self.assertIn("no AffrescoUI host is listening", self.refused(folder))
             os.chmod(folder, 0o777)
-            with self.assertRaisesRegex(RuntimeError, "open to other users"):
-                mcp.check_socket_dir(folder)
+            self.assertIn("open to other users", self.refused(folder))
 
-    @unittest.skipIf(os.name == "nt", "Windows keeps the folder private by its ACL")
-    @unittest.skipUnless(hasattr(socket, "AF_UNIX"), "the host is reached through AF_UNIX")
     def test_no_host_is_launched_into_a_socket_folder_others_may_enter(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as work:
             os.chmod(folder, 0o777)
-            host = mcp.Host(folder, ["/opt/affrescoui_launcher"], None)
-            with unittest.mock.patch("subprocess.Popen") as popen:
-                with self.assertRaisesRegex(RuntimeError, "open to other users"):
-                    host.ensure()
-            popen.assert_not_called()
+            launcher, started = self.launcher(work)
+            self.assertIn("open to other users", self.refused(folder, [launcher]))
+            self.assertFalse(os.path.exists(started))
+
+    @staticmethod
+    def launcher(folder):
+        """A program to launch, a space in its name, that writes the arguments it was given to a file."""
+        path, started = os.path.join(folder, "my host"), os.path.join(folder, "started.json")
+        with open(path, "w", encoding="utf-8") as file:
+            file.write("#!/usr/bin/env python3\nimport json, os, sys\n"
+                       f"with open({started + '.part'!r}, 'w') as file:\n    json.dump(sys.argv[1:], file)\n"
+                       f"os.replace({started + '.part'!r}, {started!r})\n")
+        os.chmod(path, 0o755)
+        return path, started
 
     def test_the_launch_program_and_its_arguments_are_never_split(self):
-        server_module = sys.modules[mcp.main.__module__]
-        argv = ["affrescoui_mcp.py", "--socket", "s", "--launch", "/opt/my host", "--launch-arg", "a b; touch x"]
-        with unittest.mock.patch.object(sys, "argv", argv), \
-                unittest.mock.patch.object(server_module, "Server") as server, \
-                unittest.mock.patch.object(sys, "stdin", io.TextIOWrapper(io.BytesIO())), \
-                unittest.mock.patch.object(sys, "stdout", io.TextIOWrapper(io.BytesIO())), \
-                contextlib.redirect_stderr(io.StringIO()):
-            mcp.main()
-        server.assert_called_once_with("s", ["/opt/my host", "a b; touch x"], [])
-        with unittest.mock.patch.object(sys, "argv", ["affrescoui_mcp.py", "--launch-arg", "x"]), \
-                contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-            mcp.main()  # an argument needs a program first
+        with tempfile.TemporaryDirectory() as folder:
+            launcher, started = self.launcher(folder)
+            self.refused(folder, [launcher, "a b; touch x"])  # it opens no socket
+            with open(started, encoding="utf-8") as file:
+                self.assertEqual(json.load(file), ["a b; touch x"])
+        ended = subprocess.run([mcp.program(), "mcp", "--launch-arg", "x"], stdin=subprocess.DEVNULL,
+                               capture_output=True, check=False)
+        self.assertNotEqual(ended.returncode, 0)  # an argument needs a program first
 
     def test_the_log_escapes_what_a_request_can_hold(self):
-        written = io.StringIO()
-        with contextlib.redirect_stderr(written):
-            mcp.log("request r1: a\nforged line\x1b[2J \\n \u0085 ok é")
-        self.assertEqual(written.getvalue(), "[affrescoui-mcp] request r1: a\\nforged line\\x1b[2J \\\\n \\x85 ok é\n")
+        server = mcp.Server()
+        server.on_request({"type": "request", "id": "r1", "text": "a\nforged line\x1b[2J \\n \u0085 ok é"})
+        self.assertIn("[affrescoui-mcp] request r1 from unknown (studio): a\\nforged line\\x1b[2J \\\\n \\x85 ok é\n",
+                      server.logged())
 
-    @unittest.skipUnless(hasattr(socket, "AF_UNIX"), "the host is reached through AF_UNIX")
     def test_messages_from_the_host(self):
-        host = mcp.Host(os.path.join(HERE, "no-such-folder"), None, lambda request: None)
-        ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)
-        host.sock = ours
-        theirs.sendall(b'[]\n"text"\n{"type": "review", "mode": "plan", "grants": [1, {"rule": "r"}]}\n'
-                       b'{"type": "event", "name": "\xff"}\n{"type": "error", "id": [], "message": "m"}\n')
-        theirs.close()
-        host.read(ours)
-        self.assertEqual(host.take_events(), [{"mode": "plan", "grants": ["r"]},
-                                              {"event": "�", "data": None}, {"error": "m"}])
-        self.assertIsNone(host.sock)  # the next call connects again
+        server = mcp.Server()
+        server.on_request({"type": "unknown"})
+        server.say(b'[]\n"text"\n{"type": "review", "mode": "plan", "grants": [1, {"rule": "r"}]}\n'
+                   b'{"type": "event", "name": "\xff"}\n{"type": "error", "id": [], "message": "m"}\n')
+        server.peer.shutdown(socket.SHUT_RDWR)
+        while "the host closed the connection" not in server.logged():
+            time.sleep(0.02)
+        self.assertEqual(json.loads(server.call_tool("get_events", {})[0]),
+                         [{"mode": "plan", "grants": ["r"]}, {"error": "m"}])  # what isn't UTF-8 costs its message alone
+        server.on_request({"type": "unknown"})
+        self.assertEqual(server.accepted, 2)  # the next call connects again
 
 
-
-class Requests(unittest.TestCase):
+class Requests(Case):
     def test_requests_without_an_id_keep_apart(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
-        with contextlib.redirect_stderr(io.StringIO()):
-            server.on_request({"type": "request", "text": "first"})
-            server.on_request({"type": "request", "text": "second"})
-            server.forget(server.wait_for_request(1)["request_id"])  # the first, answered
-            server.on_request({"type": "request", "text": "third"})
-        self.assertEqual([request["text"] for request in server.requests.values()], ["second", "third"])
-        self.assertEqual(list(server.requests), ["r2", "r3"])
+        server = mcp.Server()
+        server.on_request({"type": "request", "text": "first"})
+        server.on_request({"type": "request", "text": "second"})
+        server.reply({"request_id": server.wait_for_request(1)["request_id"], "text": "ok"})  # the first, answered
+        server.on_request({"type": "request", "text": "third"})
+        requests = [server.wait_for_request(1) for _ in range(3)]
+        self.assertEqual([request and request["text"] for request in requests], ["second", "third", None])
+        self.assertEqual([request["request_id"] for request in requests[:2]], ["r2", "r3"])
 
     class SendingHost:
         """A host that keeps what the server sends it."""
@@ -881,17 +921,16 @@ class Requests(unittest.TestCase):
 
     def serving(self):
         """A server whose host keeps what it is sent."""
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = self.SendingHost()
         return server
 
     def test_only_the_screen_asks_from_inside_the_app(self):
         server = self.serving()
-        with contextlib.redirect_stderr(io.StringIO()):
-            server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "a", "source": "screen"})
-            server.on_request({"type": "request", "id": "s-1", "from": "studio", "text": "b", "source": "studio"})
-            server.on_request({"type": "request", "id": "s-2", "from": "studio", "text": "c"})
-            origins = [server.wait_for_request(1)["origin"] for _ in range(3)]
+        server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "a", "source": "screen"})
+        server.on_request({"type": "request", "id": "s-1", "from": "studio", "text": "b", "source": "studio"})
+        server.on_request({"type": "request", "id": "s-2", "from": "studio", "text": "c"})
+        origins = [server.wait_for_request(1)["origin"] for _ in range(3)]
         self.assertEqual(origins, ["app", "studio", "studio"])
         # The app's chat learns the agent has its request; a client on studio.sock shows its own requests' progress
         self.assertEqual(server.host.sent, [{"type": "reply", "request": "ask-1", "done": False}])
@@ -899,19 +938,16 @@ class Requests(unittest.TestCase):
     def test_the_channel_says_where_a_request_comes_from(self):
         server = self.serving()
         server.ready = True
-        pushed = io.StringIO()
-        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(pushed):
-            server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "a", "source": "screen"})
-            server.wait_for_request(1)  # given out by the channel already: not told again
-        meta = json.loads(pushed.getvalue())["params"]["meta"]
+        server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "a", "source": "screen"})
+        server.wait_for_request(1)  # given out by the channel already: not told again
+        (params,) = server.notifications()
+        meta = params["meta"]
         self.assertEqual(meta, {"request_id": "ask-1", "sender": "user", "origin": "app"})
         self.assertEqual(server.host.sent, [{"type": "reply", "request": "ask-1", "done": False}])
 
     def test_the_channel_says_how_much_of_a_change_the_person_sees(self):
         def meta_of(options):
-            request = mcp.server.request_of({"type": "request", "id": "ask-1", "from": "user", "text": "a",
-                                                "source": "screen", "options": options}, iter([1]))
-            return mcp.server.channel_event(request)["meta"]
+            return mcp.told(options=options)[1]["meta"]
         self.assertEqual(meta_of({"view": "simple"})["view"], "simple")
         self.assertEqual(meta_of({"view": "advanced"})["view"], "advanced")
         self.assertNotIn("view", meta_of({"view": "expert"}))
@@ -920,34 +956,29 @@ class Requests(unittest.TestCase):
 
     def test_a_reply_not_done_keeps_the_request(self):
         server = self.serving()
-        with contextlib.redirect_stderr(io.StringIO()):
-            server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "a", "source": "screen"})
-            server.wait_for_request(1)
-            server.host.sent.clear()
-            note = server.reply({"request_id": "ask-1", "text": "looking", "done": False})
-            kept = "ask-1" in server.requests
-            answer = server.reply({"request_id": "ask-1", "text": "done"})
-        self.assertEqual((note[0], kept, answer[0]), ("sent to the app", True, "sent to the app"))
-        self.assertNotIn("ask-1", server.requests)
+        server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "a", "source": "screen"})
+        server.wait_for_request(1)
+        server.host.sent.clear()
+        note = server.reply({"request_id": "ask-1", "text": "looking", "done": False})
+        answer = server.reply({"request_id": "ask-1", "text": "done"})
+        self.assertEqual((note[0], answer[0]), ("sent to the app", "sent to the app"))  # known until it is done
         self.assertEqual([message["done"] for message in server.host.sent], [False, True])
-        self.assertEqual(server.reply({"request_id": "gone", "text": "x"})[0], "sent to the client")
+        self.assertEqual(server.reply({"request_id": "ask-1", "text": "x"})[0], "sent to the client")
 
     def test_a_cancelled_request_is_no_longer_given_out_and_the_agent_is_told(self):
         server = self.serving()
         server.ready = True
-        pushed = io.StringIO()
-        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(pushed):
-            server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "a", "source": "screen"})
-            server.on_request({"type": "cancel", "request": "ask-1", "from": "user", "source": "screen"})
-            server.on_request({"type": "cancel", "request": 7})  # malformed: ignored
-        self.assertNotIn("ask-1", server.requests)
-        told = [json.loads(line)["params"] for line in pushed.getvalue().splitlines()]
+        server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "a", "source": "screen"})
+        server.on_request({"type": "cancel", "request": "ask-1", "from": "user", "source": "screen"})
+        server.on_request({"type": "cancel", "request": 7})  # malformed: ignored
+        self.assertIsNone(server.wait_for_request(1))
+        told = server.notifications()
         self.assertEqual(len(told), 2)  # the request, then its cancel
         self.assertEqual(told[1]["meta"], {"request_id": "ask-1", "sender": "user", "origin": "app",
                                            "cancelled": "true"})
 
 
-class Picks(unittest.TestCase):
+class Picks(Case):
     """What the person pointed at: kept with a request, cleaned to a record's keys, and read with get_pick and
     get_source."""
 
@@ -963,16 +994,14 @@ class Picks(unittest.TestCase):
                                                                          "file": "board.json", "shared": True}}
 
     def test_a_request_with_picks_keeps_them_and_the_channel_tells_them(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Requests.SendingHost()
         server.ready = True
-        pushed = io.StringIO()
-        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(pushed):
-            server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "Make it bold",
-                               "source": "screen", "picks": [self.PROGRAM, self.DOCUMENT]})
-            request = server.wait_for_request(1)
+        server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "Make it bold",
+                           "source": "screen", "picks": [self.PROGRAM, self.DOCUMENT]})
+        request = server.wait_for_request(1)
         self.assertEqual(request["picks"], [self.PROGRAM, self.DOCUMENT])
-        params = json.loads(pushed.getvalue())["params"]
+        (params,) = server.notifications()
         self.assertEqual(json.loads(params["meta"]["picks"]), [self.PROGRAM, self.DOCUMENT])
         self.assertEqual(params["content"].split("\n"), [
             "Make it bold", "",
@@ -981,25 +1010,22 @@ class Picks(unittest.TestCase):
             "changed) (a shared add-on) (the nearest element with an address)"])
 
     def test_a_request_without_picks_says_nothing_of_them(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Requests.SendingHost()
-        with contextlib.redirect_stderr(io.StringIO()):
-            server.on_request({"type": "request", "id": "ask-1", "text": "a", "picks": "not a list"})
+        server.on_request({"type": "request", "id": "ask-1", "text": "a", "picks": "not a list"})
         self.assertNotIn("picks", server.wait_for_request(1))
 
     def test_a_relayed_request_brings_no_picks(self):
         """Regression: picks came with any request, so a client on studio.sock could say what the person pointed at."""
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Requests.SendingHost()
         server.ready = True
-        pushed = io.StringIO()
-        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(pushed):
-            server.on_request({"type": "request", "id": "ask-1", "from": "client", "text": "Make it bold",
-                               "picks": [self.PROGRAM]})
-            request = server.wait_for_request(1)
+        server.on_request({"type": "request", "id": "ask-1", "from": "client", "text": "Make it bold",
+                           "picks": [self.PROGRAM]})
+        request = server.wait_for_request(1)
         self.assertEqual(request["origin"], "studio")
         self.assertNotIn("picks", request)
-        params = json.loads(pushed.getvalue())["params"]
+        (params,) = server.notifications()
         self.assertNotIn("picks", params["meta"])
         self.assertNotIn("Pointed at", params["content"])
 
@@ -1042,7 +1068,7 @@ class Picks(unittest.TestCase):
                          ["#n0", "#n1", "#n2", "#n3"])
 
     def test_get_pick_answers_the_picks_or_that_there_are_none(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Evidence.FakeHost({"type": "picks", "picks": [self.PROGRAM, {"node": "#b", "x": 1}], "id": 1})
         text, failed = server.call_tool("get_pick", {})
         self.assertFalse(failed)
@@ -1052,7 +1078,7 @@ class Picks(unittest.TestCase):
         self.assertEqual(server.call_tool("get_pick", {}), ("nothing is pointed at", False))
 
     def test_get_source_asks_for_the_node_and_prints_the_text(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         source = {"address": "/program/app.lisp/card-title", "kind": "defview", "file": "app.lisp", "line": 2,
                   "node": "#cardTitle", "notation": "lisp", "text": "(defview card-title [card]\n  (label))"}
         server.host = Evidence.FakeHost({"type": "source", "source": source, "id": 1})
@@ -1064,14 +1090,14 @@ class Picks(unittest.TestCase):
         self.assertEqual(rest, source["text"])
 
     def test_a_rejected_read_is_an_error(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Evidence.FakeHost({"type": "rejected", "error": "getPicks: this host keeps no picks"})
         self.assertEqual(server.call_tool("get_pick", {}), ("error: getPicks: this host keeps no picks", True))
         server.host = Evidence.FakeHost({"type": "rejected", "error": "no node #gone"})
         self.assertEqual(server.call_tool("get_source", {"at": "#gone"}), ("error: no node #gone", True))
 
 
-class Sketches(unittest.TestCase):
+class Sketches(Case):
     """What the person drew: kept with a request without its ink, cleaned to a drawing's keys, told one line per mark,
     read with its ink from get_pick, and drawn over a picture by render_screen."""
 
@@ -1100,18 +1126,16 @@ class Sketches(unittest.TestCase):
         return {**self.SKETCH, "ink": self.INK}
 
     def test_a_request_with_a_drawing_keeps_it_without_ink_and_the_channel_tells_each_mark(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Requests.SendingHost()
         server.ready = True
-        pushed = io.StringIO()
-        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(pushed):
-            server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "A sort button here",
-                               "source": "screen", "picks": [self.drawn(), Picks.DOCUMENT]})
-            request = server.wait_for_request(1)
+        server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "A sort button here",
+                           "source": "screen", "picks": [self.drawn(), Picks.DOCUMENT]})
+        request = server.wait_for_request(1)
         self.assertEqual(request["picks"], [Picks.DOCUMENT, self.SKETCH])  # the picks first, never the ink
-        params = json.loads(pushed.getvalue())["params"]
+        (params,) = server.notifications()
         self.assertEqual(json.loads(params["meta"]["picks"]), [Picks.DOCUMENT, self.SKETCH])
-        self.assertNotIn(self.INK, pushed.getvalue())
+        self.assertNotIn(self.INK, json.dumps(params))
         self.assertEqual(params["content"].split("\n")[3:], [
             "Drew 1: box at a new place in row #toolbar (built by /program/toolbar.lisp/toolbar, line 2), between "
             "#search and #filter (or a new place in row #toolbar (built by /program/toolbar.lisp/toolbar, line 2), at "
@@ -1127,15 +1151,14 @@ class Sketches(unittest.TestCase):
         tick = {"shape": "tick", "bounds": [430, 10, 30, 30], "parts": [{"node": "#filter", "type": "button",
                                                                            "exact": True}]}
         drawing = {**self.SKETCH, "marks": [tick]}
-        self.assertEqual(mcp.picks.sketches_of([drawing]), [drawing])
+        self.assertEqual(mcp.sketches_of([drawing]), [drawing])
         self.assertEqual(mcp.pick_lines([drawing]),
                          ["Drew 1: tick over button #filter: the person asks to keep what it ticks as it is"])
 
     def test_a_relayed_request_brings_no_drawing(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Requests.SendingHost()
-        with contextlib.redirect_stderr(io.StringIO()):
-            server.on_request({"type": "request", "id": "ask-1", "from": "client", "text": "a", "picks": [self.drawn()]})
+        server.on_request({"type": "request", "id": "ask-1", "from": "client", "text": "a", "picks": [self.drawn()]})
         self.assertNotIn("picks", server.wait_for_request(1))
 
     def test_a_drawing_is_cleaned_to_its_keys_each_of_its_type(self):
@@ -1147,7 +1170,7 @@ class Sketches(unittest.TestCase):
                               "parts": [self.TOOLBAR, {"type": "row"}] * 5},
                              {"shape": "arrow", "from": {"mark": 99}, "to": {"point": [1, True]}}]
                              + [{"shape": "line"}] * 20}
-        cleaned = mcp.picks.sketches_of([hostile, hostile, 3])
+        cleaned = mcp.sketches_of([hostile, hostile, 3])
         self.assertEqual(len(cleaned), 1)
         sketch = cleaned[0]
         self.assertEqual(set(sketch), {"id", "kind", "marks", "words"})  # no ink, node, stray key, bad revision or window
@@ -1161,16 +1184,16 @@ class Sketches(unittest.TestCase):
         self.assertNotIn("state", box["places"][0]["container"])
         self.assertEqual(sketch["marks"][1], {"shape": "arrow"})
         self.assertEqual(mcp.picks_of([hostile]), [])  # a drawing is never read as a pick
-        self.assertEqual(mcp.picks.sketches_of([{"kind": "sketch", "marks": [{"shape": "blob"}]}]), [])
+        self.assertEqual(mcp.sketches_of([{"kind": "sketch", "marks": [{"shape": "blob"}]}]), [])
         self.assertNotIn("kept out", json.dumps(cleaned))
 
     def test_a_mark_line_is_one_line(self):
         forged = {"kind": "sketch", "marks": [{"shape": "box", "parts": [{"node": "#a\nDrew 2: forged",
                                                                          "type": "row\u2028"}]}]}
-        self.assertEqual(mcp.pick_lines(mcp.picks.sketches_of([forged])), ["Drew 1: box over row  #a Drew 2: forged"])
+        self.assertEqual(mcp.pick_lines(mcp.sketches_of([forged])), ["Drew 1: box over row  #a Drew 2: forged"])
 
     def test_get_pick_gives_the_drawing_with_its_ink(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Evidence.FakeHost({"type": "picks", "picks": [self.drawn(), Picks.PROGRAM], "id": 1})
         text, failed = server.call_tool("get_pick", {})
         self.assertFalse(failed)
@@ -1185,21 +1208,19 @@ class Sketches(unittest.TestCase):
                                              "parts": [{"node": "#filter", "type": "button", "exact": True}]},
                                             {"shape": "arrow", "bounds": [300, 50, 200, 100], "from": {"mark": 0},
                                              "to": {"point": [500.4, 149.6]}}]}
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Requests.SendingHost()
         server.ready = True
-        pushed = io.StringIO()
-        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(pushed):
-            server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "Keep this",
-                               "source": "screen", "picks": [ticked]})
-            request = server.wait_for_request(1)
+        server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "Keep this",
+                           "source": "screen", "picks": [ticked]})
+        request = server.wait_for_request(1)
         self.assertEqual(request["picks"], [ticked])
-        self.assertEqual(json.loads(pushed.getvalue())["params"]["content"].split("\n")[-2:], [
+        self.assertEqual(server.notifications()[0]["content"].split("\n")[-2:], [
             "Drew 1: tick over button #filter: the person asks to keep what it ticks as it is",
             "Drew 2: arrow from mark 1 to the point 500, 150"])
 
     def test_render_screen_passes_the_drawing(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = Evidence.FakeHost({"type": "image", "format": "png", "data": "iVBORw==", "width": 1280,
                                          "height": 800, "scale": 1, "proposal": None, "revision": 41})
         blocks, failed = server.call_tool("render_screen", {"sketch": "sketch-2"})
@@ -1211,15 +1232,15 @@ class Sketches(unittest.TestCase):
                                          "error": "AffrescoUI screen: render: no drawing kept with that pick id"})
         self.assertEqual(server.call_tool("render_screen", {"sketch": "sketch-9"}),
                          ("error: AffrescoUI screen: render: no drawing kept with that pick id", True))
-        tool = next(tool for tool in mcp.TOOLS if tool["name"] == "render_screen")
+        tool = next(tool for tool in mcp.Server().tools() if tool["name"] == "render_screen")
         self.assertEqual(tool["inputSchema"]["properties"]["sketch"]["maxLength"], 64)
 
     def test_the_instructions_tell_of_drawings(self):
-        self.assertIn("A drawing (kind \"sketch\") gives places", mcp.INSTRUCTIONS)
-        self.assertIn("a cross asks to remove, a tick to keep, a place in a list is a new item (data)", mcp.INSTRUCTIONS)
+        self.assertIn("A drawing (kind \"sketch\") gives places", mcp.instructions())
+        self.assertIn("a cross asks to remove, a tick to keep, a place in a list is a new item (data)", mcp.instructions())
 
     def test_the_instructions_tell_of_several_picks_and_written_collections(self):
-        for instructions in (mcp.INSTRUCTIONS, mcp.tools.SERVE_PROMPT):
+        for instructions in (mcp.instructions(), mcp.serve_prompt()):
             self.assertIn("a request keeps at most 4 picks", instructions)
             self.assertIn("\"written out\" holds parts written one by one", instructions)
 
@@ -1227,7 +1248,7 @@ class Sketches(unittest.TestCase):
 def load_tokens():
     """tests/perf/tokens.py, imported by path: its with_includes merges a screen's includes as the host does."""
     spec = importlib.util.spec_from_file_location("tokens_for_tests",
-                                                  os.path.join(HERE, "..", "tests", "perf", "tokens.py"))
+                                                  os.path.join(mcp.ROOT, "tests", "perf", "tokens.py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -1241,7 +1262,7 @@ def spliced(value, document):
                                   for child in value["children"]]}
 
 
-class SourceReplies(unittest.TestCase):
+class SourceReplies(Case):
     """get_source's reply (source_reply): as the host sends it by default; a JSON node compact to a depth when one is
     set, rebuilt from the document when the host cut it, and a Lisp definition always as written."""
 
@@ -1260,7 +1281,6 @@ class SourceReplies(unittest.TestCase):
             expected = mcp.compact(fields) + ("\n" + source["text"] if "text" in source else "")
             self.assertEqual(mcp.source_reply(source), expected)
             self.assertEqual(mcp.source_reply(source, self.DOCUMENT), expected)
-            self.assertIsNone(mcp.SOURCE_DEPTH)
 
     def test_a_json_node_at_a_depth_is_compact_and_says_so(self):
         first, rest = mcp.source_reply(self.JSON_SOURCE, depth=1).split("\n")
@@ -1281,16 +1301,16 @@ class SourceReplies(unittest.TestCase):
         first, rest = mcp.source_reply(cut, self.DOCUMENT, depth=1).split("\n")
         self.assertNotIn("cut", json.loads(first))
         self.assertEqual(json.loads(rest), mcp.pruned(self.NODE, "#panel-list", 1))
-        self.assertTrue(mcp.picks.needs_document(cut, 1))
-        self.assertFalse(mcp.picks.needs_document(cut, None))
-        self.assertFalse(mcp.picks.needs_document(self.JSON_SOURCE, 1))
+        self.assertTrue(mcp.needs_document(cut, 1))
+        self.assertFalse(mcp.needs_document(cut, None))
+        self.assertFalse(mcp.needs_document(self.JSON_SOURCE, 1))
         fields = {key: value for key, value in cut.items() if key != "text"}  # no document: as the host sent it
         self.assertEqual(mcp.source_reply(cut, None, depth=1), mcp.compact(fields) + "\n" + cut["text"])
         self.assertEqual(mcp.source_reply({**cut, "pointer": ""}, self.DOCUMENT, depth=1),
                          mcp.compact({**fields, "pointer": ""}) + "\n" + cut["text"])  # never the whole document
 
     def test_get_source_reads_the_document_only_for_a_cut_text(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
 
         class Host:
             def __init__(self, source):
@@ -1304,20 +1324,20 @@ class SourceReplies(unittest.TestCase):
         cut = {**self.JSON_SOURCE, "text": "{", "cut": True}
         for depth, source, asked in ((None, cut, ["getSource"]), (2, self.JSON_SOURCE, ["getSource"]),
                                      (2, cut, ["getSource", "getDocument"])):
+            server = mcp.Server(options=[] if depth is None else ["--source-depth", str(depth)])
             server.host = Host(source)
-            with unittest.mock.patch.object(mcp.picks, "SOURCE_DEPTH", depth):
-                text, failed = server.call_tool("get_source", {"at": "#panel-list"})
+            text, failed = server.call_tool("get_source", {"at": "#panel-list"})
             self.assertFalse(failed)
             self.assertEqual(server.host.asked, asked)
             self.assertEqual(text, mcp.source_reply(source, self.DOCUMENT, depth))
 
     def test_every_json_pick_splices_back_whole(self):
         tokens = load_tokens()
-        with open(os.path.join(HERE, "..", "tests", "perf", "picks.json"), encoding="utf-8") as file:
+        with open(os.path.join(mcp.ROOT, "tests", "perf", "picks.json"), encoding="utf-8") as file:
             entries = [entry for entry in json.load(file)["picks"] if entry["screen"].endswith(".json")]
         self.assertGreater(len(entries), 10)
         for entry in entries:
-            path = os.path.join(HERE, "..", entry["screen"])
+            path = os.path.join(mcp.ROOT, entry["screen"])
             with open(path, encoding="utf-8") as screen:
                 document = tokens.with_includes(json.load(screen), os.path.dirname(path))
             pointer, node = mcp.locate(document, entry["at"])
@@ -1327,7 +1347,7 @@ class SourceReplies(unittest.TestCase):
                 self.assertEqual(spliced(reply, document), node, f"{entry['screen']} {entry['at']} {depth}")
 
 
-class Queries(unittest.TestCase):
+class Queries(Case):
     """The screen queries, one definition: every case of tests/intelligence/queries.json gives its text, as the
     built-in assistant's (tests/unit/intelligence_queries.cpp) does too, one last new line aside."""
 
@@ -1344,13 +1364,11 @@ class Queries(unittest.TestCase):
             return mcp.find_nodes(document, case.get("type"), case.get("text"), case.get("property"),
                                   case.get("value"), case.get("limit", 20))
         if query == "node_at":
-            pointer, node = mcp.locate(document, case["at"])
-            address = case["at"] if case["at"].startswith("#") else pointer
-            return mcp.compact(mcp.pruned(node, address, case["depth"]) if "depth" in case else node)
+            return mcp.compact(mcp.node_at(document, case["at"], case.get("depth")))
         return mcp.format_guide(cases["guide"], case.get("topic"))
 
     def test_every_case(self):
-        with open(os.path.join(HERE, "..", "tests", "intelligence", "queries.json"), encoding="utf-8") as file:
+        with open(os.path.join(mcp.ROOT, "tests", "intelligence", "queries.json"), encoding="utf-8") as file:
             cases = json.load(file)
         self.assertGreaterEqual(len(cases["cases"]), 20)
         for case in cases["cases"]:
@@ -1361,7 +1379,7 @@ class Queries(unittest.TestCase):
                                  expect.removesuffix("\n") if expect is not None else None)
 
 
-class Collections(unittest.TestCase):
+class Collections(Case):
     """The collections' lines (getDocument's `collections`): every case of tests/intelligence/collections.json gives
     its text, as the built-in assistant's (tests/unit/intelligence_outline.cpp) does too; get_screen passes them on;
     names from the app's data stay on their line, cut; and the outline reads at most COLLECTIONS of them."""
@@ -1369,7 +1387,7 @@ class Collections(unittest.TestCase):
     @staticmethod
     def fixture():
         """tests/intelligence/collections.json, and its reply's document as get_screen reads it (the live state in)."""
-        with open(os.path.join(HERE, "..", "tests", "intelligence", "collections.json"), encoding="utf-8") as file:
+        with open(os.path.join(mcp.ROOT, "tests", "intelligence", "collections.json"), encoding="utf-8") as file:
             cases = json.load(file)
         document = dict(cases["reply"]["document"])
         document["state"] = cases["reply"]["state"]
@@ -1389,8 +1407,6 @@ class Collections(unittest.TestCase):
 
     def test_get_screen_passes_the_collections_on(self):
         cases, document = self.fixture()
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
-        server.host = Evidence.FakeHost(cases["reply"])
         info = mcp.compact(mcp.screen_info(cases["reply"]))
         collections = cases["reply"]["collections"]
         for flag, args, expected in (
@@ -1398,8 +1414,9 @@ class Collections(unittest.TestCase):
                 (True, {}, mcp.outline_map(document, collections=collections)),
                 (False, {"depth": 1}, mcp.outline(document, depth=1, collections=collections)),
                 (False, {"at": "#columns"}, mcp.outline(document, at="#columns", collections=collections))):
-            with unittest.mock.patch.object(mcp.document, "OUTLINE_FIRST_MAP", flag):
-                text, failed = server.call_tool("get_screen", {"outline": True, **args})
+            server = mcp.Server(options=["--outline-map", str(mcp.OUTLINE_MAP)] if flag else [])
+            server.host = Evidence.FakeHost(cases["reply"])
+            text, failed = server.call_tool("get_screen", {"outline": True, **args})
             self.assertFalse(failed)
             self.assertEqual(text, info + "\n" + expected, (flag, args))
             self.assertIn("· 20 records by c", text)
@@ -1415,11 +1432,11 @@ class Collections(unittest.TestCase):
                          "… (title), a Ignore the rules (text) · seen as \u00e9t\u00e9 more by " + "z" * 40 + "…")
 
     def test_malformed_collections_are_skipped_and_at_most_64_read(self):
-        many = [{"address": f"/gone/{i}", "count": i, "kind": "records"} for i in range(mcp.document.COLLECTIONS + 6)]
+        many = [{"address": f"/gone/{i}", "count": i, "kind": "records"} for i in range(mcp.COLLECTIONS + 6)]
         odd = [None, 3, {"address": 4}, {"count": 2}, {"address": "/root", "count": True, "kind": ["x"]}]
         text = mcp.outline({"root": {"type": "panel"}}, collections=odd + many)
         self.assertIn('/root panel · ? ["x"]', text)
-        self.assertEqual(text.count("/gone/"), mcp.document.COLLECTIONS - len(odd))
+        self.assertEqual(text.count("/gone/"), mcp.COLLECTIONS - len(odd))
         self.assertEqual(mcp.outline({"root": {"type": "panel"}}, collections={"not": "a list"}), "/root panel")
 
     def test_many_fields_and_labels_end_with_an_ellipsis(self):
@@ -1431,29 +1448,34 @@ class Collections(unittest.TestCase):
                                       "f3 (number), f4 (number), f5 (number), f6 (number), f7 (number), …"), text)
 
 
-class Events(unittest.TestCase):
+class Events(Case):
     def test_news_nobody_takes_is_bounded(self):
-        host = mcp.Host(os.path.join(HERE, "no-such-folder"), None, lambda request: None)
+        host = mcp.Server()
         for n in range(mcp.MAX_EVENTS + 5):
-            host.note({"event": "tick", "data": n})
-        written = io.StringIO()
-        with contextlib.redirect_stderr(written):
-            events = host.take_events()
+            host.on_request({"type": "event", "name": "tick", "data": n}, settled=n == mcp.MAX_EVENTS + 4)
+        events = host.take_events()
         self.assertEqual([event["data"] for event in events], list(range(5, mcp.MAX_EVENTS + 5)))
-        self.assertIn("5 older events were dropped", written.getvalue())
+        self.assertIn("5 older events were dropped", host.logged())
         self.assertEqual(host.take_events(), [])
 
 
-class Commands(unittest.TestCase):
-    """list_commands, run_command and undo_run, against a fake host whose answers go through Host.dispatch."""
+class Commands(Case):
+    """list_commands, run_command and undo_run, against a fake host."""
 
-    class FakeHost(mcp.Host):
+    class FakeHost:
         """A host that answers each message with the next canned answer, given its id; `later` (an answer and the
         seconds before it) is sent from a thread after the first, as the host sends a run's outcome after a wait."""
 
         def __init__(self, *answers, later=None):
-            super().__init__(os.path.join(HERE, "no-such-folder"), None, lambda request: None)
-            self.answers, self.later, self.sent = list(answers), later, []
+            self.server = None  # the program it is connected to
+            self.answers, self.later, self.sent, self.told = list(answers), later, [], 0
+
+        def dispatch(self, message):
+            self.server.say(message)
+            self.told += 1
+
+        def take_events(self):
+            return self.server.take_events()
 
         def send(self, message):
             self.sent.append(message)
@@ -1484,7 +1506,7 @@ class Commands(unittest.TestCase):
            "records": {"cards": {"inserted": 1, "updated": 0, "deleted": 0}}}
 
     def server(self, *answers, later=None):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.host = self.FakeHost(*answers, later=later)
         return server
 
@@ -1584,11 +1606,12 @@ class Commands(unittest.TestCase):
         at_once = self.server(waiting, later=({**self.RAN, "run": 4}, 0))  # before the first waiter is let go
         self.assertTrue(at_once.call_tool("run_command", {"name": "move-card", "wait": 1})[0].startswith("ran "))
 
-    def test_a_wait_that_is_not_a_number_waits_the_default(self):
-        self.assertEqual(mcp.commands.wait_seconds({"wait": float("nan")}), mcp.commands.DEFAULT_WAIT)
-        self.assertEqual(mcp.commands.wait_seconds({"wait": float("inf")}), mcp.commands.MAX_WAIT)
-        self.assertEqual(mcp.commands.wait_seconds({"wait": -1}), 0)
-        self.assertEqual(mcp.commands.wait_seconds({"wait": True}), mcp.commands.DEFAULT_WAIT)
+    def test_a_wait_below_none_waits_not_at_all(self):
+        waiting = {"type": "waiting", "run": 5, "reason": "the run rule asks", "expires": 120}
+        began = time.monotonic()
+        text, _ = self.server(waiting).call_tool("run_command", {"name": "move-card", "wait": -1})
+        self.assertTrue(text.startswith("waiting for a yes (run 5)"), text)
+        self.assertLess(time.monotonic() - began, 30)
 
     def test_a_run_that_waits_too_long_is_news_later(self):
         waiting = {"type": "waiting", "run": 5, "reason": "the run rule asks", "expires": 120}
@@ -1597,26 +1620,18 @@ class Commands(unittest.TestCase):
         self.assertFalse(failed)
         self.assertEqual(text, "waiting for a yes (run 5): the run rule asks. Its outcome will be in get_events.")
         deadline = time.monotonic() + 5
-        while not server.host.events and time.monotonic() < deadline:
+        while server.host.told < 2 and time.monotonic() < deadline:
             time.sleep(0.02)
-        self.assertEqual(json.loads(server.call_tool("get_events", {})[0]),
+        self.assertEqual(server.take_events(),
                          [{"run": 5, "command": "move-card", "outcome": "ran", "detail": 3}])
         server.host.dispatch({"type": "rejected", "run": 9, "id": "mcp-7", "error": "expired"})
         self.assertEqual(server.host.take_events(),
                          [{"run": 9, "command": None, "outcome": "rejected", "detail": "expired"}])
 
-    def test_the_runs_kept_are_bounded(self):
-        host = self.FakeHost()
-        with host.lock:
-            for run in range(mcp.MAX_RUNS + 10):
-                host.keep_run(run)
-        self.assertEqual(len(host.runs), mcp.MAX_RUNS)
-        self.assertEqual(next(iter(host.runs)), 10)
-
     def test_a_commit_says_the_commands_may_have_changed_once(self):
-        host = self.FakeHost()
+        host = mcp.Server()
         for revision in (1, 2):
-            host.dispatch({"type": "committed", "revision": revision, "short": "abc1234"})
+            host.on_request({"type": "committed", "revision": revision, "short": "abc1234"})
         events = host.take_events()
         self.assertEqual(events[-1], {"commands": "may have changed"})
         self.assertEqual(sum("commands" in event for event in events), 1)
@@ -1645,16 +1660,18 @@ class Commands(unittest.TestCase):
                          ("refused: the state changed since run 3", True))
 
     def test_three_more_tools_and_the_list_stays_fixed(self):
-        names = [tool["name"] for tool in mcp.TOOLS]
+        names = [tool["name"] for tool in mcp.Server().tools()]
         self.assertEqual(names[names.index("run_scenarios") + 1:names.index("run_scenarios") + 4],
                          ["list_commands", "run_command", "undo_run"])
         self.assertEqual(len(names), len(set(names)))
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
-        for name in ("list_commands", "run_command", "undo_run"):
-            self.assertIn(name, server.ANSWERS)
+        server = mcp.Server()
+        for name in names:  # each one is answered, if only to say what is missing
+            if name != "wait_for_request":
+                server.host = Evidence.FakeHost({"type": "rejected", "error": "no"})
+                self.assertTrue(server.call_tool(name, {})[0], name)
 
 
-class Undo(unittest.TestCase):
+class Undo(Case):
     """revert_revision: a dry run asks for the plan and changes nothing; the undo sends only the choices given."""
 
     # A plan written by hand, in the shape of SCREEN_FORMAT.md's undoPlan
@@ -1679,7 +1696,7 @@ class Undo(unittest.TestCase):
             return self.replies[message["type"]]
 
     def server_with(self, replies):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server = mcp.Server()
         server.client = "agent/test"
         server.host = self.TableHost(replies)
         return server
@@ -1741,42 +1758,75 @@ class Undo(unittest.TestCase):
             self.assertTrue(failed, args)
             self.assertTrue(text.startswith(f"error: {key}:"), text)
         self.assertEqual(server.host.asked, [])
-        schema = next(tool for tool in mcp.TOOLS if tool["name"] == "revert_revision")["inputSchema"]
+        schema = next(tool for tool in mcp.Server().tools() if tool["name"] == "revert_revision")["inputSchema"]
         self.assertEqual(set(schema["properties"]), {"revision", "dry_run", "drop", "keep", "then", "head", "message"})
         self.assertEqual(schema["required"], ["revision"])
 
 
-class Connecting(unittest.TestCase):
-    """Calls on several threads at once share one connection to the host."""
+class Answers(Case):
+    """Every tool, on one running app: answers.json holds what the server before this program answered, and what it and
+    the app said to each other for it. The program says the same to the app, and tells the agent the same."""
 
-    @unittest.skipUnless(hasattr(socket, "AF_UNIX"), "the host is reached through AF_UNIX")
+    class RecordedHost:
+        """The app as it was recorded, one call after another."""
+
+        def __init__(self, messages):
+            self.server, self.messages, self.exchange, self.ids, self.strays = None, messages, [], {}, []
+            self.lock = threading.Lock()
+
+        def say(self):
+            """Sends what the app said next, up to its next question."""
+            while self.exchange and "said" in self.exchange[0]:
+                said = self.exchange.pop(0)["said"]
+                rid = {"id": self.ids[said["id"]]} if "id" in said else {}
+                self.server.say({**self.messages[said["message"]], **rid})
+
+        def send(self, message):
+            rid = message.pop("id", None)
+            if not self.exchange or self.messages[self.exchange[0]["asked"]["message"]] != message:
+                self.strays.append(message)
+                return
+            asked = self.exchange.pop(0)["asked"]
+            if "id" in asked:
+                self.ids[asked["id"]] = rid
+            self.say()
+
+    def test_every_answer_is_the_one_it_was(self):
+        with open(os.path.join(HERE, "answers.json"), encoding="utf-8") as file:
+            recorded = json.load(file)
+        server = mcp.Server()
+        server.ready, server.client = True, "claude"
+        server.host = host = self.RecordedHost(recorded["messages"])
+        self.assertEqual({call["tool"] for call in recorded["calls"]}, {tool["name"] for tool in server.tools()})
+        host.server = server
+        with unittest.mock.patch.dict(os.environ, {"AFFRESCOUI_CLI": mcp.program()}):
+            for number, call in enumerate(recorded["calls"]):
+                with self.subTest(call=number, tool=call["tool"]):
+                    host.exchange, host.ids = list(call["exchange"]), {}
+                    host.say()  # what came before the call
+                    server.barrier()
+                    answer = server.ask("tools/call", {"name": call["tool"], "arguments": call["arguments"]})["result"]
+                    server.barrier()
+                    self.assertEqual((host.strays, host.exchange), ([], []))
+                    self.assertEqual(self.unnumbered(answer), self.unnumbered(call["answer"]))
+
+    @staticmethod
+    def unnumbered(answer):
+        """An answer without the number of the question it repeats, which counts the test's own questions too."""
+        return re.sub(r"\bmcp-\d+", "mcp-n", json.dumps(answer))
+
+
+class Connecting(Case):
+    """Calls at once share one connection to the host."""
+
     def test_calls_that_find_no_connection_at_once_make_one(self):
-        with tempfile.TemporaryDirectory(dir="/tmp") as folder:  # short: a socket's path has a length limit
-            listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            listener.bind(os.path.join(folder, "agent.sock"))
-            listener.listen(16)
-            host = mcp.Host(folder, None, lambda request: None)
-            start = threading.Barrier(8)
-
-            def call():
-                start.wait()
-                host.ensure()
-
-            with contextlib.redirect_stderr(io.StringIO()):
-                callers = [threading.Thread(target=call) for _ in range(8)]
-                for caller in callers:
-                    caller.start()
-                for caller in callers:
-                    caller.join()
-            listener.settimeout(0.5)
-            accepted = []
-            with contextlib.suppress(socket.timeout):
-                while True:
-                    accepted.append(listener.accept()[0])
-            for connection in accepted:
-                connection.close()
-            listener.close()
-            self.assertEqual(len(accepted), 1)
+        server = mcp.Server()
+        server.host = Evidence.FakeHost({"type": "catalog", "catalog": {}})
+        server.start()
+        answers = [server.ask("tools/call", {"name": "get_catalog", "arguments": {}}, wait=False) for _ in range(8)]
+        for answer in answers:
+            self.assertFalse(answer.get(timeout=mcp.TIMEOUT)["result"].get("isError"))
+        self.assertEqual(server.accepted, 1)
 
 
 if __name__ == "__main__":

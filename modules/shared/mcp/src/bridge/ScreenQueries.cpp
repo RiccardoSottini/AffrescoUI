@@ -1,7 +1,7 @@
 /// @file
 /// Reading a screen document the way an agent needs it (ScreenQueries.hpp).
 
-#include "affresco/intelligence/ScreenQueries.hpp"
+#include "affresco/mcp/ScreenQueries.hpp"
 
 #include <algorithm>
 #include <array>
@@ -21,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-namespace affresco::intelligence {
+namespace affresco::mcp {
 
 using affresco::json;
 
@@ -928,25 +928,81 @@ std::string resolve(const json& document, const std::string& at) {
 	return *pointer + (slash == std::string::npos ? "" : at.substr(slash));
 }
 
-/// A node with what is deeper than @p depth levels replaced by its children's addresses.
-/// @param node The node.
-/// @param address Its address.
-/// @param depth Levels to keep.
+/// Writes a member's JSON Pointer.
+/// @param path The object's pointer.
+/// @param key The member; "~" and "/" are escaped (RFC 6901).
 /// @return It.
-json pruned(const json& node, const std::string& address, int depth) {
-	if(!node.is_object() || !node.contains("children") || !node["children"].is_array()) return node;
-	json copy = node;
-	json children = json::array();
-	for(std::size_t i = 0; i < node["children"].size(); ++i) {
-		const json& child = node["children"][i];
-		const bool named = child.is_object() && child.contains("id") && child["id"].is_string() &&
-		                   !child["id"].get_ref<const std::string&>().empty();
-		const std::string pointer = address + "/children/" + std::to_string(i);
-		const std::string at = named ? idAddress(pointer, child["id"].get<std::string>()) : pointer;
-		children.push_back(depth <= 0 ? json(at) : pruned(child, at, depth - 1));
+std::string memberPath(const std::string& path, const std::string& key) { return path + "/" + escaped(key); }
+
+void addChanges(const json& before, const json& after, const std::string& path, json& changes);
+
+/// Adds the changes between two objects: members removed, changed, then added.
+/// @param before The object before.
+/// @param after The object after.
+/// @param path Where it is.
+/// @param changes The list to add to.
+void addObjectChanges(const json& before, const json& after, const std::string& path, json& changes) {
+	for(const auto& [key, value] : before.items()) {
+		const auto now = after.find(key);
+		if(now == after.end()) changes.push_back({{"op", "remove"}, {"path", memberPath(path, key)}});
+		else addChanges(value, *now, memberPath(path, key), changes);
 	}
-	copy["children"] = children;
-	return copy;
+	for(const auto& [key, value] : after.items())
+		if(!before.contains(key))
+			changes.push_back({{"op", "add"}, {"path", memberPath(path, key)}, {"value", value}});
+}
+
+/// Adds the changes between two lists: the items both have changed in place, the tail removed from the end or
+/// appended; or the list replaced whole when that is shorter.
+/// @param before The list before.
+/// @param after The list after.
+/// @param path Where it is.
+/// @param changes The list to add to.
+void addListChanges(const json& before, const json& after, const std::string& path, json& changes) {
+	json own = json::array();
+	const std::size_t common = std::min(before.size(), after.size());
+	for(std::size_t i = 0; i < common; ++i) addChanges(before[i], after[i], path + "/" + std::to_string(i), own);
+	for(std::size_t i = before.size(); i > common; --i)
+		own.push_back({{"op", "remove"}, {"path", path + "/" + std::to_string(i - 1)}});
+	for(std::size_t i = common; i < after.size(); ++i)
+		own.push_back({{"op", "add"}, {"path", path + "/-"}, {"value", after[i]}});
+	if(characters(compact(own)) > characters(compact(after)))
+		own = json::array({json{{"op", "replace"}, {"path", path}, {"value", after}}});
+	std::ranges::move(own, std::back_inserter(changes));
+}
+
+/// Adds the changes between two values: objects member by member, lists item by item, anything else replaced.
+/// @param before The value before.
+/// @param after The value after.
+/// @param path Where it is.
+/// @param changes The list to add to.
+void addChanges(const json& before, const json& after, const std::string& path, json& changes) {
+	if(before == after) return;
+	if(before.is_object() && after.is_object()) addObjectChanges(before, after, path, changes);
+	else if(before.is_array() && after.is_array()) addListChanges(before, after, path, changes);
+	else changes.push_back({{"op", "replace"}, {"path", path}, {"value", after}});
+}
+
+/// Writes a JSON Pointer from the nearest node with an id: "/root/children/2/text" is "#title/text".
+/// @param document The document.
+/// @param pointer The pointer.
+/// @return It, or the pointer if no node on the way has an id that finds it.
+std::string fromNearestId(const json& document, const std::string& pointer) {
+	std::string best = pointer;
+	const json* node = &document;
+	for(std::size_t end = 0; end < pointer.size();) {
+		const std::size_t start = end + 1;
+		end = std::min(pointer.find('/', start), pointer.size());
+		try {
+			node = &node->at(json::json_pointer("/" + pointer.substr(start, end - start)));
+		} catch(const json::exception&) {
+			break;
+		}
+		if(!node->is_object() || !node->contains("id") || !(*node)["id"].is_string()) continue;
+		const std::string id = (*node)["id"].get<std::string>();
+		if(pointerOf(document, id) == pointer.substr(0, end)) best = "#" + id + pointer.substr(end);
+	}
+	return best;
 }
 
 /// Text in lower case (ASCII letters).
@@ -1296,10 +1352,42 @@ std::string outlineMap(const json& document, std::size_t most, const json& colle
 	return characters(folded) <= characters(unfolded) ? folded : unfolded;
 }
 
-json nodeAt(const json& document, const std::string& at, int depth) {
-	const std::string pointer = resolve(document, at);
+json pruned(const json& node, const std::string& address, int depth) {
+	if(!node.is_object() || !node.contains("children") || !node["children"].is_array()) return node;
+	json copy = node;
+	json children = json::array();
+	for(std::size_t i = 0; i < node["children"].size(); ++i) {
+		const json& child = node["children"][i];
+		const bool named = child.is_object() && child.contains("id") && child["id"].is_string() &&
+		                   !child["id"].get_ref<const std::string&>().empty();
+		const std::string pointer = address + "/children/" + std::to_string(i);
+		const std::string at = named ? idAddress(pointer, child["id"].get<std::string>()) : pointer;
+		children.push_back(depth <= 0 ? json(at) : pruned(child, at, depth - 1));
+	}
+	copy["children"] = children;
+	return copy;
+}
+
+Place locate(const json& document, const std::string& at) {
+	std::string pointer = resolve(document, at);
 	const json& value = valueAt(document, pointer, at);
-	return depth < 0 ? value : pruned(value, at, depth);
+	return {.pointer = std::move(pointer), .value = &value};
+}
+
+json nodeAt(const json& document, const std::string& at, int depth) {
+	const Place place = locate(document, at);
+	return depth < 0 ? *place.value : pruned(*place.value, at.starts_with('#') ? at : place.pointer, depth);
+}
+
+json changesSince(const json& seen, const json& document) {
+	json changes = json::array();
+	addChanges(seen, document, "", changes);
+	for(json& change : changes) {
+		const std::string path = change["path"].get<std::string>();
+		for(const std::string_view section : {"/root", "/screens", "/templates", "/components"})
+			if(path.starts_with(section)) change["path"] = fromNearestId(change["op"] == "remove" ? seen : document, path);
+	}
+	return changes;
 }
 
 std::string findNodes(const json& document, const std::string& type, const std::string& text,
@@ -1353,4 +1441,4 @@ std::string readFormatGuide(const std::filesystem::path& folder) {
 	return "";
 }
 
-} // namespace affresco::intelligence
+} // namespace affresco::mcp

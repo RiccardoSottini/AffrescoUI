@@ -34,7 +34,7 @@ open with no restart.
 | `ClaudeCode.hpp` | The claude-code provider: `findClaude`, `claudeArguments`, `claudeEnvironment`, `runClaude` (with no tools), `parseClaudeOutput` |
 | `Copilot.hpp` | The copilot provider: `findCopilot`, `copilotArguments`, `copilotEnvironment`, `copilotInput`, `runCopilot` (with no tools), `parseCopilotOutput` |
 | `Http.hpp` | `HttpSession`: HTTP to one origin from the agent's worker thread, every byte bounded (`net`) |
-| `ScreenQueries.hpp` | The screen as an agent reads it (`outline`, `outlineMap`, `nodeAt`, `findNodes`) and the format guide by topic (`readFormatGuide(folder)`, `formatGuide`), each giving the MCP server's text (`tests/intelligence/queries.json`) |
+| `ScreenQueries.hpp` | The screen as an agent reads it, from the `mcp` module (`outline`, `outlineMap`, `nodeAt`, `findNodes`) and the format guide by topic (`readFormatGuide(folder)`, `formatGuide`), each giving the text `affrescoui mcp` gives (`tests/intelligence/queries.json`) |
 
 ## The command lines
 

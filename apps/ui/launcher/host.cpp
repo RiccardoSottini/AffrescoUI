@@ -21,7 +21,7 @@
 // (the screen's own "channels" too, with its "channels" capability: confined to DIR, so only to this host)
 // (default $AFFRESCOUI_SOCKET_DIR, else /tmp/affrescoui-<uid>, or %LOCALAPPDATA%\affrescoui\sockets on Windows):
 //   studio.sock   a reviewing client: author "studio", which the templates let review changes
-//   agent.sock    an AI agent's MCP server (mcp/affrescoui_mcp.py): author "agent", whose changes wait for review
+//   agent.sock    an AI agent's MCP server (affrescoui mcp): author "agent", whose changes wait for review
 // The person reviews an agent's changes in the app's own assistant (examples/shared/addons/assistant). When the
 // AffrescoUI Launcher's Settings set up a provider of intelligence (<data DIR>/intelligence.json, the key in the
 // system's keychain) and the person allowed the app's "assistant" capability, the host also runs an agent of its own,

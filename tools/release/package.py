@@ -33,8 +33,8 @@ README = """AffrescoUI {version} for {platform}
   ./affrescoui_launcher <screen.json>   one template, e.g. assets/flow/lisp/index.screen.lisp (the Kanban board)
   ./affrescoui help                 the command-line tool: check, render, fmt, ids, run, export, import
 
-The MCP server for AI agents is in this release (the .whl file): pipx install ./affrescoui_mcp-<version>-py3-none-any.whl, then
-  claude mcp add affrescoui -- affrescoui-mcp
+To connect an AI agent to a running app, its client starts ./affrescoui mcp, e.g.
+  claude mcp add affrescoui -- <this folder>/affrescoui mcp
 
 On macOS, a downloaded program is quarantined until you allow it: xattr -dr com.apple.quarantine <this folder>.
 Documentation: https://github.com/RiccardoSottini/AffrescoUI

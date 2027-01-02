@@ -105,6 +105,16 @@ HANDLE inheritableStandardError() noexcept {
 	return DuplicateHandle(self, error, self, &copy, 0, TRUE, DUPLICATE_SAME_ACCESS) ? copy : nullptr;
 }
 
+/// Opens a file for a child's stderr, emptied, with a handle it inherits.
+/// @param file The file.
+/// @return The handle, or nullptr if it can't be made.
+HANDLE inheritableFile(const std::filesystem::path& file) noexcept {
+	SECURITY_ATTRIBUTES inherited{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
+	HANDLE handle = CreateFileW(file.c_str(), GENERIC_WRITE, FILE_SHARE_READ, &inherited, CREATE_ALWAYS,
+	                            FILE_ATTRIBUTE_NORMAL, nullptr);
+	return handle == INVALID_HANDLE_VALUE ? nullptr : handle;
+}
+
 /// Creates a job object that ends every process in it when it is closed or terminated.
 /// @return The job, or nullptr on failure.
 HANDLE makeJob() noexcept {
@@ -188,7 +198,7 @@ std::unique_ptr<ChildProcess> ChildProcess::start(const Launch& launch) {
 	};
 	if(!makePipe(standard[0], platform->toChild, true) || !makePipe(standard[1], platform->fromChild, false))
 		throw fail("could not create pipes");
-	standard[2] = inheritableStandardError();
+	standard[2] = launch.errors.empty() ? inheritableStandardError() : inheritableFile(launch.errors);
 	platform->job = makeJob();
 	if(!platform->job) throw fail("could not create a job object");
 	platform->process = startInJob(launch, platform->job, standard);
@@ -473,7 +483,10 @@ std::unique_ptr<ChildProcess> ChildProcess::start(const Launch& launch) {
 	posix_spawn_file_actions_adddup2(&actions, input[0], STDIN_FILENO);
 	posix_spawn_file_actions_adddup2(&actions, output[1], STDOUT_FILENO);
 	ExecArguments exec(launch, launch.environment);
-	int problem = exec.directory.empty() ? 0 : changeDirectory(actions, exec.directory.c_str());
+	int problem = launch.errors.empty() ? 0
+	                                    : posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, launch.errors.c_str(),
+	                                                                       O_WRONLY | O_CREAT | O_TRUNC, 0600);
+	if(problem == 0 && !exec.directory.empty()) problem = changeDirectory(actions, exec.directory.c_str());
 	short flags = POSIX_SPAWN_SETPGROUP;
 	if(problem == 0) problem = closeTheRest(actions, flags);
 	posix_spawnattr_t attributes;
@@ -540,6 +553,8 @@ long startDetached(const Launch& launch) {
 	posix_spawn_file_actions_t actions;
 	posix_spawn_file_actions_init(&actions);
 	int problem = posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0);
+	if(problem == 0 && launch.quiet)
+		problem = posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
 	ExecArguments exec(launch, launch.environment);
 	if(problem == 0 && !exec.directory.empty()) problem = changeDirectory(actions, exec.directory.c_str());
 #ifdef POSIX_SPAWN_SETSID

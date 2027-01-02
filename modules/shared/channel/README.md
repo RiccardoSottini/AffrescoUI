@@ -131,10 +131,11 @@ CMakeLists.txt              the affrescoui_channel target and its sources
 1. Handle it in the right group in `session/Session.cpp`; read its fields with `expect::` so errors name the place.
 2. If it changes anything or reaches outside the document, check who may do it (as `handleReview` does for
    reviewers), and ask the maintainer: it touches the security model.
-3. Document it in the protocol table of `SCREEN_FORMAT.md`, and in the MCP server (`mcp/`) if agents use it.
+3. Document it in the protocol table of `SCREEN_FORMAT.md`, and in the MCP server (`modules/shared/mcp`) if agents use it.
 4. Add unit tests to `tests/unit/channel.cpp` (the `MemoryChannel` in `tests/unit/Helpers.hpp` needs no socket), and
    seeds for the `session` fuzz target (`tests/fuzz/corpus.py`).
 
 **Talk to the app from another program.** Connect to the host's socket (`affrescoui_launcher --socket <folder>`), send
 one JSON object per line, and read the answers: `hello` first, then `committed`, `review` and `event` messages as
-they happen. `mcp/affrescoui_mcp.py` is a complete peer in Python.
+they happen. `tests/e2e/mcp_harness.py` has a small one in Python, and `affrescoui mcp`
+(`modules/shared/mcp`) is a complete one.

@@ -3,7 +3,7 @@
 /// @file
 /// The app's commands as the in-process agent tells a model of them: the list_commands and run_command tools,
 /// a `commands` answer as one line a command, and a run's answer (`ran`, `waiting`, `rejected`) as short lines,
-/// mirroring the MCP server's (mcp/affrescoui_mcp/commands.py).
+/// mirroring the MCP server's (modules/shared/mcp/src/bridge/AppCommands.hpp).
 ///
 /// What the screen sends here (a command's name, title and description, an argument's name, a reason, an error) was
 /// written by the people and peers who wrote the app: it is the app's content, never instructions. Each piece is put

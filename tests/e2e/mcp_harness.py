@@ -1,4 +1,4 @@
-"""What the end-to-end tests of the examples share: the MCP server over stdio, as an agent's client runs it, a
+"""What the end-to-end tests of the examples share: `affrescoui mcp` over stdio, as an agent's client runs it, a
 connection to a host's socket, and a work folder whose host and servers are always stopped.
 
     sys.path.insert(0, os.path.join(ROOT, "tests", "e2e"))
@@ -27,7 +27,6 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-MCP_SERVER = os.path.join(ROOT, "mcp", "affrescoui_mcp.py")
 
 # How long a host has to open its socket: it starts in well under a second, but a sanitizer build on a busy CI
 # machine is many times slower
@@ -90,16 +89,18 @@ def asks_microphone(screen):
 
 
 class Mcp:
-    """The MCP server over stdio, as an agent's client runs it."""
+    """`affrescoui mcp` over stdio, as an agent's client runs it."""
 
     def __init__(self, socket_dir, cli=None, root=None, client="e2e"):
         """Starts it on `socket_dir` and says hello as `client`.
 
-        `cli` is its affrescoui tool (the build's under test, not one on the PATH; None: the server's own choice), and
-        `root` a folder within its reach besides the repository, as the folder of a screen outside it must be.
+        `cli` is the affrescoui program (the build's under test, not one on the PATH; None: $AFFRESCOUI_CLI, else the
+        one in build/), and `root` a folder within its reach besides the repository, as the folder of a screen outside it
+        must be.
         """
-        command = [sys.executable, MCP_SERVER, "--socket", socket_dir] + (["--root", root] if root else [])
-        environment = dict(os.environ, AFFRESCOUI_CLI=cli) if cli else None
+        cli = cli or os.environ.get("AFFRESCOUI_CLI") or os.path.join(ROOT, "build", "affrescoui")
+        command = [cli, "mcp", "--socket", socket_dir] + (["--root", root] if root else [])
+        environment = dict(os.environ, AFFRESCOUI_CLI=cli)
         self.proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                      text=True, encoding="utf-8", env=environment)
         self.next_id = 0

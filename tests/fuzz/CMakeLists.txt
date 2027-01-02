@@ -121,6 +121,7 @@ affrescoui_fuzzer(http_response affrescoui::net)
 target_include_directories(affrescoui_fuzz_http_response PRIVATE ${PROJECT_SOURCE_DIR}/modules/shared/net/src) # Http.hpp
 affrescoui_fuzzer(sse affrescoui::net)
 target_include_directories(affrescoui_fuzz_sse PRIVATE ${PROJECT_SOURCE_DIR}/modules/shared/net/src) # Streams.hpp
+affrescoui_fuzzer(mcp affrescoui::mcp) # a Model Context Protocol client's messages
 affrescoui_fuzzer(websocket affrescoui::net)
 target_include_directories(affrescoui_fuzz_websocket PRIVATE ${PROJECT_SOURCE_DIR}/modules/shared/net/src) # WebSocketFrames.hpp
 if(TARGET affrescoui_http) # the listener's requests; its WebSockets' frames are the server side of `websocket`

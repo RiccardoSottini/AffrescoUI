@@ -10,7 +10,7 @@ eclipse finder. The one-step actions (the toggles, the time controls) stay data 
 
 It was built by an outsider to the library, as a test of the public documentation. They had only `README.md`,
 `SCREEN_FORMAT.md`, `VERSION_CONTROL.md`, the public headers (`modules/*/*/include/`), the other examples, the
-`affrescoui` tool and `mcp/`. It is an example, not part of the library.
+`affrescoui` tool, whose `mcp` command connects an agent. It is an example, not part of the library.
 
 ```
 ./build/affrescoui_launcher examples/orrery/lisp/index.screen.lisp [--socket DIR] [--data DIR]

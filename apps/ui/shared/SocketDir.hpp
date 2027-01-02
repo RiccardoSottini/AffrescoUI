@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// Where the examples meet: the host listens there, its clients and the MCP server (mcp/affrescoui_mcp.py)
+/// Where the examples meet: the host listens there, its clients and the MCP server (affrescoui mcp)
 /// connect there. The default folder is affresco::Screen::defaultSocketDirectory(); these check and create it.
 
 #include <filesystem>

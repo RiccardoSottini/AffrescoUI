@@ -1658,7 +1658,7 @@ item, that item's title and progress. The Launcher receives a picture, never the
 `/forms/mini/node/...`), reviewed like any other: an agent asked for "a mini player" proposes a `forms` entry that
 reuses the full form's ids for the same parts. A revision that removes the form shown by choice gives the choice back
 to the size. Agents' outlines list the forms (name, `when`, and the one the window shows), and `render_screen` lays the
-app out at a `width`, which picks the form a window that wide shows ([mcp/README.md](mcp/README.md)). An app without
+app out at a `width`, which picks the form a window that wide shows ([modules/shared/mcp](modules/shared/mcp/README.md)). An app without
 `forms` is drawn and runs exactly as before: nothing of them is evaluated.
 
 ## Shapes: what a collection holds
@@ -1840,7 +1840,7 @@ chooser or chooses a lens: only the person's own keys and clicks do.
 **What agents read.** The app as written: `get_screen`, `get_source`, the history, diffs and the pictures agents ask
 for show no lens. getDocument's `collections` lists each collection's address, count, kind, fields, roles and group,
 `"written": true` for a list written out one by one, and adds the lens the person sees it through, so an agent's outline notes `· seen as Calendar by due` and knows why the
-person speaks of days ([mcp/README.md](mcp/README.md)). `lensItems`, `lensSet` and the marks `lensOf` and `lensItem`
+person speaks of days ([modules/shared/mcp](modules/shared/mcp/README.md)). `lensItems`, `lensSet` and the marks `lensOf` and `lensItem`
 belong to the lenses: the checker refuses them in a document, a feature or a revision, in either notation, and in
 what a program builds.
 
@@ -1919,7 +1919,7 @@ and says so in its log. The checker refuses a literal address that names no part
 for show no portal, and nothing an agent reads says one is open. No protocol message, MCP tool or document step opens
 one, except an app's own `portal` step from the person's press. Asked to keep a part at hand ("put the player on my
 desktop"), an agent says to use Cut out, or proposes a pop-out button with a `portal` step
-([mcp/README.md](mcp/README.md)). An app without portals is drawn and runs exactly as before: nothing of them runs.
+([modules/shared/mcp](modules/shared/mcp/README.md)). An app without portals is drawn and runs exactly as before: nothing of them runs.
 
 ## Devices: the same app on a phone
 
@@ -2236,7 +2236,7 @@ of those children, each by its name, and choosing one runs the child's click.
 ```
 
 **What agents read.** A gesture's revision is an ordinary one: in the history, diffs and blame, by the person, with its
-message. `tucked` is a plain key, in the outline and in `get_screen` ([mcp/README.md](mcp/README.md)).
+message. `tucked` is a plain key, in the outline and in `get_screen` ([modules/shared/mcp](modules/shared/mcp/README.md)).
 
 ### Style: backdrop, elevation and momentum by hand
 

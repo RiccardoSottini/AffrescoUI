@@ -206,8 +206,8 @@ component or an overlay. Each is counted three ways, under `<folder>-<notation>/
 `--table` prints them as a second table, with the median, smallest and largest ratio. Without the tool there are no
 pick rows, and the error output says so.
 
-The document and the outline come from the MCP server's own functions (`compact`, `outline`), so a change to what the
-server sends shows up here. The counter is tiktoken's `o200k_base`. It stands in for Claude's tokenizer, which isn't
+The document and the outline are what `affrescoui mcp` answers when the counts show it each template
+(`tests/mcp/program.py`), so a change to what an agent is told shows up here. The counter is tiktoken's `o200k_base`. It stands in for Claude's tokenizer, which isn't
 public, so compare ratios, not totals.
 
 The canonical edits are typical agent requests: change a colour, rename a label, add a column or a filter, restyle, add

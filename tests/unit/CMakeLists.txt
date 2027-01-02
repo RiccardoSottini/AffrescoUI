@@ -64,6 +64,9 @@ target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/ui/launc
 # mobile_player.cpp tests what the player for phones does without one (apps/ui/player)
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/ui/player/src/AppData.cpp
 	${PROJECT_SOURCE_DIR}/apps/ui/player/src/Joining.cpp ${PROJECT_SOURCE_DIR}/apps/ui/player/src/ShelfCalls.cpp)
+# mcp_*.cpp test the Model Context Protocol and the bridge to a running app
+target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::mcp)
+target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/modules/shared/mcp/src)
 # scene3d*.cpp test the 3D module on Modello's sample models (examples/modello/assets/samples)
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::scene3d)
 if(AFFRESCOUI_AUDIO)

@@ -277,4 +277,10 @@ Exit printNodeSource(std::span<const std::string_view> args);
 /// @return How it ended.
 Exit printShapes(std::span<const std::string_view> args);
 
+/// `mcp`: the Model Context Protocol over stdin and stdout, for an agent that works on a running app
+/// (commands/McpCommand.cpp).
+/// @param args The arguments.
+/// @return How it ended, once the client closed stdin.
+Exit serveMcp(std::span<const std::string_view> args);
+
 } // namespace affresco::cli

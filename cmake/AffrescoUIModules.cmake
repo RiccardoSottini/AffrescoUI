@@ -53,6 +53,7 @@ affrescoui_declare_module(shared vcs NEEDS core)
 affrescoui_declare_module(shared channel NEEDS core notation)
 affrescoui_declare_module(shared net NEEDS core)
 affrescoui_declare_module(shared telemetry NEEDS core)
+affrescoui_declare_module(shared mcp NEEDS core channel)
 
 affrescoui_declare_module(ui audio NEEDS core)
 affrescoui_declare_module(ui render NEEDS core)
@@ -67,7 +68,7 @@ affrescoui_declare_module(ui speech NEEDS core net OPTIONAL audio)
 affrescoui_declare_module(ui screen TARGET affrescoui NEEDS core render format vcs channel net services data themes notation lisp
 	OPTIONAL audio)
 affrescoui_declare_module(ui automation NEEDS screen)
-affrescoui_declare_module(ui intelligence NEEDS screen speech)
+affrescoui_declare_module(ui intelligence NEEDS screen speech mcp)
 affrescoui_declare_module(ui pages NEEDS screen html net imaging)
 affrescoui_declare_module(ui capi NEEDS screen)
 

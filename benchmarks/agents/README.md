@@ -1,6 +1,6 @@
 # The agent benchmark
 
-How well an AI agent changes a running AffrescoUI screen through the MCP server (`mcp/affrescoui_mcp.py`): each task
+How well an AI agent changes a running AffrescoUI screen through the MCP server (`affrescoui mcp`): each task
 is a request a person might make, given to a client, and checked by scenarios played on the screen the client leaves.
 The results go into the "Agents" section of `BENCHMARKS.md`.
 
@@ -95,7 +95,7 @@ For each task, `run.py`:
    proposal (the screens send changes to actions to review) and allows each run that waits for a reviewer's yes (a
    command the run rules ask for, never one only the person may allow);
 2. plays the scenarios on the starting screen: for the oracle they must fail, so that they test the request;
-3. gives the request to the client, connected through `mcp/affrescoui_mcp.py --socket <that folder>`; with `--point`, a
+3. gives the request to the client, connected through `affrescoui mcp --socket <that folder>`; with `--point`, a
    task that has a `point` gets its `pointRequest` instead, then the pick's line as a channel event gives it (the MCP
    server's `pick_lines`: the node, its type, the repeats it is in and where it is written, from the host's
    `getSource`), as when the person points and asks;

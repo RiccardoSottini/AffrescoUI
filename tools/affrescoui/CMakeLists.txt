@@ -26,6 +26,17 @@ if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE) # an app as pages for any web server
 	target_include_directories(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/apps/server) # MainLoop.hpp
 	target_compile_definitions(affrescoui_cli PRIVATE AFFRESCOUI_CLI_SITE)
 endif()
+# `mcp`: an agent's connection to a running app, with the format guide built in
+set(AFFRESCOUI_CLI_GUIDE_SOURCE ${CMAKE_CURRENT_BINARY_DIR}/EmbeddedFormatGuide.cpp)
+add_custom_command(OUTPUT ${AFFRESCOUI_CLI_GUIDE_SOURCE}
+	COMMAND ${CMAKE_COMMAND} -DINPUT=${PROJECT_SOURCE_DIR}/SCREEN_FORMAT.md -DOUTPUT=${AFFRESCOUI_CLI_GUIDE_SOURCE}
+		-DFUNCTION=affresco::cli::embeddedFormatGuide -P ${CMAKE_CURRENT_SOURCE_DIR}/Embed.cmake
+	DEPENDS ${PROJECT_SOURCE_DIR}/SCREEN_FORMAT.md ${CMAKE_CURRENT_SOURCE_DIR}/Embed.cmake
+	COMMENT "Embedding the format guide in affrescoui")
+target_sources(affrescoui_cli PRIVATE commands/McpCommand.cpp ${AFFRESCOUI_CLI_GUIDE_SOURCE})
+target_link_libraries(affrescoui_cli PRIVATE affrescoui::mcp affrescoui::services)
+set_source_files_properties(commands/McpCommand.cpp PROPERTIES # apps/ui/shared/Assets.hpp names it
+	COMPILE_DEFINITIONS AFFRESCOUI_EXAMPLES_ASSETS="${PROJECT_SOURCE_DIR}/examples")
 target_sources(affrescoui_cli PRIVATE commands/PackageCommands.cpp commands/CatalogueCommand.cpp) # packages, the catalogue
 # The host's lens chooser, attached to each window `test` plays on, as affrescoui_launcher attaches it
 target_sources(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/apps/ui/launcher/Lenses.cpp

@@ -912,6 +912,22 @@ def sse_seeds():
             "\x05data: a\rdata: b\r\rretry: 10\n\n", "\x02{\"a\":1}\n{\"b\":2}\r\n\n{\"c\":3}"]
 
 
+def mcp_seeds():
+    """A Model Context Protocol client's lines: the handshake, lists, calls, readings and what a session refuses."""
+    def line(method, params=None, **more):
+        return compact({"jsonrpc": "2.0", "method": method, **({"params": params} if params is not None else {}), **more})
+    hello = line("initialize", {"protocolVersion": "2025-06-18", "clientInfo": {"name": "c"}}, id=1)
+    ready = line("notifications/initialized")
+    called = line("tools/call", {"name": "t", "arguments": {"a": 1}, "_meta": {"progressToken": 1}}, id="x")
+    return [f"{hello}\n{ready}\n{line('tools/list', id=2)}\n{called}",
+            "\n".join(line(method, id=3) for method in ("ping", "resources/list", "resources/templates/list",
+                                                        "prompts/list", "no/such")),
+            "\n".join(line(method, {"uri": uri}, id=4) for method in ("resources/subscribe", "resources/read")
+                      for uri in ("a://r", "a://1/%41.z", "a://none")),
+            line("prompts/get", {"name": "p"}, id=5) + "\n" + line("tools/call", {"name": ["t"]}, id=6),
+            line("notifications/cancelled", {"requestId": "x"}) + "\n[" + hello + "]\n{\n" + compact({"id": 1, "result": 1})]
+
+
 def websocket_seeds():
     """Frames to a client (unmasked, even first byte) and to a server (masked, odd first byte)."""
     hello = b"\x81\x05hello"
@@ -1592,6 +1608,7 @@ def network_words():
     """The words of what arrives over the network: HTTP, server-sent events, frames, handshakes, URLs and sign-in."""
     return {"http_response": ["HTTP/1.1 ", "HTTP/2 ", "\r\n", "\r\n\r\n", ": ", "Content-Length", "Retry-After",
                               "Location", "Upgrade", "websocket", "Connection", "Sec-WebSocket-Accept"],
+            "mcp": ['"jsonrpc":"2.0"', '"method":', '"params":', '"id":', "tools/call", "resources/read", "initialize"],
             "sse": ["data:", "data: ", "event:", "id:", "retry:", ":", "\n", "\r\n", "\r", "\n\n"],
             "frames": ["Content-Length: ", "content-length:", "\r\n", "\r\n\r\n", "\n", '"jsonrpc":"2.0"'],
             "peer_handshake": ["GET ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Upgrade", "websocket", "Connection",
@@ -1754,7 +1771,8 @@ def screen_targets(words):
             ("path", path_seeds()), ("text_model", text_model_seeds()), ("terminal", terminal_seeds()),
             ("find_pattern", find_pattern_seeds()), ("search_glob", search_glob_seeds()),
             ("scenarios", scenario_seeds()), ("png", png_seeds()), ("audio", audio_seeds()),
-            ("http_response", http_response_seeds()), ("sse", sse_seeds()), ("websocket", websocket_seeds()),
+            ("http_response", http_response_seeds()), ("sse", sse_seeds()), ("mcp", mcp_seeds()),
+            ("websocket", websocket_seeds()),
             ("http_request", http_request_seeds()),
             ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds()),
             ("device_link", device_link_seeds()),

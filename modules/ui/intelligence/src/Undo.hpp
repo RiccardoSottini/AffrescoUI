@@ -25,7 +25,7 @@ extern const char* const undoRules;
 /// How a model without tools (claude-code) writes an undo in its answer, and asks for a plan in a reading round.
 extern const char* const undoAnswerRules;
 
-/// The revert_revision tool, mirroring the MCP server's (mcp/affrescoui_mcp/tools.py).
+/// The revert_revision tool, mirroring the MCP server's (modules/shared/mcp/tools.json).
 /// @return It.
 [[nodiscard]] ToolSpec undoTool();
 

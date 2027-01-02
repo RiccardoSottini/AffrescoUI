@@ -92,6 +92,7 @@ flowchart TB
 | [`telemetry`](modules/shared/telemetry/README.md) | `affrescoui::telemetry` | What a server says about itself, from its program's names: spans, trace ids, measurements, log lines, and the sinks they leave through | | |
 | [`vcs`](modules/shared/vcs/README.md) | `affrescoui::vcs` | Version control of any JSON document | `VersionControl` (`Repository`) | `DocumentRules` |
 | [`channel`](modules/shared/channel/README.md) | `affrescoui::channel` | Transports and the live protocol | `Channel` | `Executor`, `VersionControl`, `ScreenImages`, `notation` |
+| [`mcp`](modules/shared/mcp/README.md) | `affrescoui::mcp` | The Model Context Protocol, for any server, and the bridge from an agent to a running app (`affrescoui mcp`) | | `core`, `channel` |
 | [`screen`](modules/ui/screen/README.md) | `affrescoui::affrescoui` | The composition root, `affresco::Screen` | `ScreenImages` | every module above, `audio` included |
 | [`audio`](modules/ui/audio/README.md) | `affrescoui::audio` | Sound: an output that mixes voices of files, bytes, streams and generators (miniaudio); optional (`AFFRESCOUI_AUDIO`) | | `Executor` |
 | [`speech`](modules/ui/speech/README.md) | `affrescoui::speech` | What the person says as text: a speech-to-text server on their own computer, or macOS's recogniser on the device, behind the `microphone` capability | `speech::Recogniser` | `core`, `net`, `audio` |
@@ -111,8 +112,8 @@ The server side, whose modules never use the interface's:
 it listens on nothing, and `apps/server` joins it to `http`.
 
 Outside the library: `apps/ui/launcher` (the stock host, which opens an app's folder), `apps/server` (the server's program),
-`examples/` (the apps, each a folder with an `app.json` or an `app.lisp`, the Launcher among them), `mcp/` (an MCP
-server that is a peer like any other), `tools/` (the `affrescoui` command-line tool), and `tests/` (`unit`, `render`,
+`examples/` (the apps, each a folder with an `app.json` or an `app.lisp`, the Launcher among them), `tools/` (the
+`affrescoui` command-line tool, whose `mcp` command is a peer like any other), and `tests/` (`unit`, `render`,
 `fuzz`, `perf`, `package`). The rendering check (`tests/render`) is scenarios whose expectations are pictures.
 
 Rules that hold across the layers:
@@ -142,7 +143,7 @@ migration for a transforming model change, and dry-runs it on a copy of the stor
 ## The path of a revision
 
 A revision is a change to the document or its live state, written as compact edits or JSON Patch, from a peer (the
-person's client, an agent through `mcp/`, any socket client), from a `patch` step, or from the application
+person's client, an agent through `affrescoui mcp`, any socket client), from a `patch` step, or from the application
 (`Screen::commit`).
 This is the path of one from a peer:
 

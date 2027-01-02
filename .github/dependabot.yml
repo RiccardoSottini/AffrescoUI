@@ -14,15 +14,7 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: pip
-    directory: /tools/release
-    schedule:
-      interval: weekly
-  - package-ecosystem: pip
     directory: /tests/perf
-    schedule:
-      interval: weekly
-  - package-ecosystem: pip
-    directory: /mcp
     schedule:
       interval: weekly
   - package-ecosystem: pip

@@ -1,5 +1,5 @@
 /// @file
-/// The screen queries, one definition (modules/ui/intelligence/src/ScreenQueries.cpp): every case of
+/// The screen queries, one definition (modules/shared/mcp/src/bridge/ScreenQueries.cpp): every case of
 /// tests/intelligence/queries.json, which the MCP server's test runs too, gives the same text here; the outline map
 /// of a large screen; and the agent's outlineMap option, off (as before) and on, in its first message and get_screen,
 /// which say what the screen's collections hold.

@@ -169,10 +169,21 @@ template <std::size_t... Sizes> constexpr auto joined(const std::array<Command, 
 	return all;
 }
 
+/// The command an agent starts.
+/// @return It.
+constexpr std::array<Command, 1> agentCommands() {
+	return {{
+	    {"mcp",
+		 "[--socket DIR] [--root DIR]... [--launch PROGRAM [--launch-arg ARG]...] [--guide FILE] [--outline-map N] "
+		 "[--source-depth N]",
+		 "Connect an AI agent to a running app: the Model Context Protocol over standard input and output", serveMcp},
+	}};
+}
+
 } // namespace
 
 std::span<const Command> commands() {
-	static constexpr auto list = joined(screenCommands(), siteCommands(), fileCommands(), packageCommands(), upkeepCommands());
+	static constexpr auto list = joined(screenCommands(), agentCommands(), siteCommands(), fileCommands(), packageCommands(), upkeepCommands());
 	return list;
 }
 

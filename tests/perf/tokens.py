@@ -14,8 +14,8 @@ reads first without one, and their ratio. One JSON object per line, like affresc
     python3 tests/perf/tokens.py --table --cli build/affrescoui   # the picks from this tool (default: build's)
 
 The counter is tiktoken's o200k_base, a stand-in: Claude's tokenizer isn't public, so compare ratios, not totals. The
-document and outline come from the MCP server's own functions (mcp/affrescoui_mcp.py under --root), so a change to
-what the server sends shows here. The edits are always this checkout's, so two roots are compared on the same edits.
+document and outline are what `affrescoui mcp` answers (the program --cli names, asked through tests/mcp/program.py; a
+root from before it has a server in Python, mcp/affrescoui_mcp.py), so a change to what an agent is told shows here. The edits are always this checkout's, so two roots are compared on the same edits.
 """
 
 import argparse
@@ -43,9 +43,15 @@ THREE_CHANGES = {"type": "ran", "run": 3, "command": "move-card", "errors": [], 
                              {"op": "add", "path": "/state/activity/-", "value": {"card": "c1", "to": "doing"}}]}
 
 
-def load_mcp(root):
-    """The MCP server's module under a root, imported without running it."""
-    spec = importlib.util.spec_from_file_location("affrescoui_mcp", os.path.join(root, "mcp", "affrescoui_mcp.py"))
+def load_mcp(root, cli=None):
+    """What a root's MCP server answers, as functions: `affrescoui mcp`, the program `cli` or the build's; the module of
+    a root whose server is in Python, imported without running it."""
+    path = os.path.join(root, "mcp", "affrescoui_mcp.py")
+    if not os.path.exists(path):
+        path = os.path.join(ROOT, "tests", "mcp", "program.py")
+        if cli:
+            os.environ["AFFRESCOUI_PROGRAM"] = os.path.abspath(cli)
+    spec = importlib.util.spec_from_file_location("affrescoui_mcp", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -181,10 +187,10 @@ def screens(root):
             yield "forge", with_includes(json.load(screen), os.path.dirname(forge))
 
 
-def counts(root, edits, encoding, cli=None):
-    """Every count, as (name, tokens), in a fixed order; with the affrescoui tool `cli`, the picks' too (ratios last
-    in each pick's rows)."""
-    mcp = load_mcp(root)
+def counts(root, edits, encoding, cli=None, picks=True):
+    """Every count, as (name, tokens), in a fixed order; with the affrescoui program `cli`, the picks' too (ratios last
+    in each pick's rows) unless `picks` is false."""
+    mcp = load_mcp(root, cli)
 
     def tokens(text):
         return len(encoding.encode(text, disallowed_special=()))
@@ -222,7 +228,7 @@ def counts(root, edits, encoding, cli=None):
     with open(os.path.join(HERE, "kit.json"), encoding="utf-8") as file:
         for component, use in json.load(file).items():
             yield f"tokens/kit/{component}", tokens(mcp.compact(use))
-    if cli:
+    if cli and picks:
         yield from pick_counts(root, mcp, tokens, cli)
 
 
@@ -265,7 +271,8 @@ def command_counts(mcp, tokens, root):
             if lines:
                 yield f"tokens/{name}/command-line", statistics.median_low(lines)
     yield "tokens/run-command", tokens(mcp.run_command(CannedHost(THREE_CHANGES), {"name": "move-card"})[0])
-    yield "tokens/command-tools", tokens(json.dumps([tool for tool in mcp.TOOLS if tool["name"] in COMMAND_TOOLS]))
+    yield "tokens/command-tools", tokens(json.dumps([tool for tool in (mcp.TOOLS if hasattr(mcp, "TOOLS") else mcp.tools())
+                                                     if tool["name"] in COMMAND_TOOLS]))
 
 
 def default_cli():
@@ -418,7 +425,9 @@ def main():
     parser.add_argument("--table", action="store_true", help="print a table instead of JSON lines")
     parser.add_argument("--out", help="write the results here instead of to stdout")
     parser.add_argument("--cli", default=default_cli(),
-                        help="the affrescoui tool whose `source` gives the picks' sources (none: no pick rows)")
+                        help="the affrescoui program whose `mcp` answers and whose `source` gives the picks' sources (none: "
+                             "no pick rows, and only a root whose server is in Python)")
+    parser.add_argument("--no-picks", action="store_true", help="leave the picks' rows out")
     args = parser.parse_args()
 
     try:
@@ -428,7 +437,8 @@ def main():
     cli = args.cli if args.cli and os.path.exists(args.cli) else None
     if not cli:
         print("tokens.py: no affrescoui tool built (--cli): no pick rows", file=sys.stderr)
-    results = list(counts(os.path.abspath(args.root), args.edits, tiktoken.get_encoding("o200k_base"), cli))
+    results = list(counts(os.path.abspath(args.root), args.edits, tiktoken.get_encoding("o200k_base"), cli,
+                          not args.no_picks))
 
     if args.table:
         text = table(results)

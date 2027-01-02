@@ -10,7 +10,7 @@
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white)](#use-it-in-your-app)
 [![OpenGL 4.1 · ES 3.0](https://img.shields.io/badge/OpenGL-4.1%20%C2%B7%20ES%203.0-5586A4?logo=opengl&logoColor=white)](#architecture)
 [![Platforms](https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows%20%C2%B7%20Web-475569)](#quick-start)
-[![MCP](https://img.shields.io/badge/MCP-two--way-8B5CF6)](mcp/README.md)
+[![MCP](https://img.shields.io/badge/MCP-two--way-8B5CF6)](modules/shared/mcp/README.md)
 [![Frame time](https://img.shields.io/badge/full%20frame-0.40%20ms-10B981)](BENCHMARKS.md)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
@@ -216,10 +216,10 @@ cmake -S . -B build && cmake --build build
 In the Launcher's **Settings**, pick the AI that every app's assistant uses: Claude Code or GitHub Copilot with your
 own sign-in, or a local model through Ollama, LM Studio or llama.cpp (a key, if one is needed, stays in the system's
 keychain). The assistants need nothing else. To connect an AI agent through MCP instead
-([mcp/README.md](mcp/README.md)):
+([modules/shared/mcp/README.md](modules/shared/mcp/README.md)):
 
 ```sh
-claude mcp add affrescoui -- python3 /path/to/AffrescoUI/mcp/affrescoui_mcp.py
+claude mcp add affrescoui -- /path/to/AffrescoUI/build/affrescoui mcp
 claude --dangerously-load-development-channels server:affrescoui   # requests are pushed into the session
 ```
 
@@ -255,7 +255,7 @@ flowchart TB
     studio(["<b>You</b> · the app's assistant or a script"])
     agent(["<b>AI agent</b> · Claude Code"])
 
-    mcp["<b>MCP server</b> · mcp/<br/>connects AI agents, both ways"]
+    mcp["<b>MCP server</b> · modules/shared/mcp/<br/>connects AI agents, both ways"]
     channel["<b>Channel</b> · modules/shared/channel, modules/shared/net<br/>local sockets · processes · WebSocket · one session per peer"]
     vcs["<b>Version control</b> · modules/shared/vcs<br/>allow / ask / deny · proposals · commits · history"]
     format["<b>Screen format</b> · modules/ui/format<br/>checks the document · evaluates it · reconciles in place"]
@@ -327,7 +327,7 @@ modules/ui/imaging/      layered images on copy-on-write tiles
 modules/ui/scene3d/      3D scenes, glTF 2.0 in and out
 modules/ui/export/       panel trees as vector PDF
 modules/ui/capi/         the C API, affresco/affresco.h
-mcp/                     the MCP server for AI agents
+modules/shared/mcp/      the MCP server for AI agents
 apps/server/             the document server: shared, persistent documents over WebSocket
 apps/ui/launcher/        the stock host, affrescoui_launcher: it opens an app's folder and asks for what the app uses
 examples/                the apps in lisp/ and json/ folders (Calamaio only in Lisp), the Launcher, the assistant add-on
@@ -519,7 +519,7 @@ From C or another language, the C API (`affresco/affresco.h`) loads, drives and 
 | [VERSION_CONTROL.md](VERSION_CONTROL.md) | Commits, proposals, permissions and review |
 | [modules/shared/lisp/README.md](modules/shared/lisp/README.md) | The Lisp language: its values, special forms, functions and limits |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The modules, the path of a revision and of an event, the security boundary |
-| [mcp/README.md](mcp/README.md) | The MCP server and its tools |
+| [modules/shared/mcp/README.md](modules/shared/mcp/README.md) | The MCP server and its tools |
 | [BENCHMARKS.md](BENCHMARKS.md) | Speed, memory and token budgets, with every measurement |
 | [ACCESSIBILITY.md](ACCESSIBILITY.md) | What screen readers see and drive, on every platform |
 | [SECURITY.md](SECURITY.md) | The trust model, what is protected, and how to report a vulnerability |

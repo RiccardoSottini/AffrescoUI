@@ -1,5 +1,5 @@
 {
- "about": "A getDocument reply whose collections (the shapes the host infers) the outline prints: mcp/test_affrescoui_mcp.py and tests/unit/intelligence_outline.cpp run every case and expect the same text, one last new line aside. A case without collections passes none.",
+ "about": "A getDocument reply whose collections (the shapes the host infers) the outline prints: tests/mcp/test_affrescoui_mcp.py and tests/unit/intelligence_outline.cpp run every case and expect the same text, one last new line aside. A case without collections passes none.",
  "reply": {
   "type": "document",
   "revision": 3,
