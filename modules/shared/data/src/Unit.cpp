@@ -1,8 +1,7 @@
 /// @file
 /// data::Unit (Unit.hpp): a transaction over several writes, the notes of what ran and the messages left for others.
 
-#include "affresco/data/Unit.hpp"
-#include "StoreImpl.hpp"
+#include "Units.hpp"
 
 #include <algorithm>
 #include <map>
@@ -12,18 +11,6 @@
 namespace affresco::data {
 
 namespace {
-
-constexpr const char* unitSchema = R"sql(
-CREATE TABLE IF NOT EXISTS runs(version INTEGER PRIMARY KEY, time INTEGER NOT NULL, grp INTEGER NOT NULL,
-	viewer TEXT NOT NULL, key TEXT NOT NULL, undo TEXT NOT NULL, note TEXT NOT NULL);
-CREATE UNIQUE INDEX IF NOT EXISTS runs_key ON runs(viewer, key) WHERE key != '';
-CREATE INDEX IF NOT EXISTS runs_undo ON runs(undo) WHERE undo != '';
-CREATE TABLE IF NOT EXISTS messages(seq INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, name TEXT NOT NULL,
-	due INTEGER NOT NULL, aside INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0,
-	error TEXT NOT NULL DEFAULT '', note TEXT NOT NULL);
-CREATE INDEX IF NOT EXISTS messages_due ON messages(aside, due, seq);
-INSERT OR IGNORE INTO meta(key, value) VALUES('version', '0');
-)sql"; ///< Made when the first unit is asked for.
 
 /// The version kept in the database. @param impl The store. @return It.
 std::int64_t keptVersion(Store::Impl& impl) {
@@ -48,24 +35,6 @@ RunNote runAt(const sql::Statement& read) {
 	run.trace = note.value("trace", "");
 	run.result = note.value("result", json());
 	return run;
-}
-
-/// A message of the current row of a statement over messages. @param read Its columns: seq, kind, name, due, tries,
-/// error, note. @return The message.
-Message messageAt(const sql::Statement& read) {
-	const json note = storedObject(read.textView(6));
-	Message message;
-	message.sequence = read.integer(0);
-	message.kind = read.text(1);
-	message.name = read.text(2);
-	message.due = read.integer(3);
-	message.tries = read.integer(4);
-	message.error = read.text(5);
-	message.id = note.value("id", "");
-	message.body = note.value("body", json());
-	message.viewer = note.value("viewer", "");
-	message.trace = note.value("trace", "");
-	return message;
 }
 
 /// What a group wrote to one record, its writes joined.
@@ -130,22 +99,6 @@ void putBack(Store::Impl& impl, const std::pair<std::string, std::string>& at, c
 
 } // namespace
 
-/// How this file reaches a store's implementation.
-struct UnitAccess {
-	/// The implementation, with the tables of units. @param store The store. @return It.
-	static Store::Impl& of(Store& store) {
-		Store::Impl& impl = *store.impl_;
-		if(!impl.units) impl.db.run(unitSchema);
-		impl.units = true;
-		return impl;
-	}
-	/// Tells a store's listeners what a unit wrote, once it is kept. @param store The store.
-	static void tell(Store& store) {
-		const std::set<std::string> held = std::exchange(store.impl_->held, {});
-		for(const std::string& collection : held) store.onChange.emit(collection);
-	}
-};
-
 /// An open unit's transaction and batch, ended in the opposite order.
 struct Unit::State {
 	Store& store;                 ///< The store.
@@ -154,6 +107,8 @@ struct Unit::State {
 
 	/// Opens it. @param opened The store. @param impl Its implementation.
 	State(Store& opened, Store::Impl& impl) : store(opened), batch(opened), transaction(impl.db) {
+		// The first statement writes, so that another process's unit waits here, and not after this one has read
+		Prepared(impl, "UPDATE meta SET value = value WHERE key = 'version'")->run();
 		impl.holding = true;
 	}
 	~State() {
@@ -202,11 +157,11 @@ std::uint64_t Unit::commit(RunNote run, const std::vector<Message>& messages) {
 	                          "?5, ?6, ?7)");
 	keep->bind(1, version).bind(2, impl.clock()).bind(3, impl.group).bind(4, run.viewer).bind(5, run.key);
 	keep->bind(6, run.undo).bind(7, note.dump()).run();
-	for(const Message& message : messages) {
-		const json said = {
-		    {"id", message.id}, {"body", message.body}, {"viewer", message.viewer}, {"trace", message.trace}};
-		const Prepared leave(impl, "INSERT INTO messages(kind, name, due, note) VALUES(?1, ?2, ?3, ?4)");
-		leave->bind(1, message.kind).bind(2, message.name).bind(3, message.due).bind(4, said.dump()).run();
+	std::size_t part = 0;
+	for(Message message : messages) {
+		message.version = static_cast<std::uint64_t>(version);
+		if(message.kind == "topic") message.part = part++;
+		leaveMessage(impl, message);
 	}
 	Prepared(impl, "UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'version'")->run();
 	const Prepared trim(impl, "DELETE FROM runs WHERE version <= ?1"); // as many as the journal keeps entries
@@ -243,35 +198,6 @@ std::vector<RunNote> runs(Store& store, std::size_t limit) {
 	read->bind(1, static_cast<std::int64_t>(std::min(limit, Limits::queryResults)));
 	std::vector<RunNote> found;
 	while(read->step()) found.push_back(runAt(*read));
-	return found;
-}
-
-std::vector<Message> waiting(Store& store, std::int64_t now, std::size_t limit) {
-	const Prepared read(UnitAccess::of(store), "SELECT seq, kind, name, due, tries, error, note FROM messages WHERE "
-	                                           "aside = 0 AND due <= ?1 ORDER BY seq LIMIT ?2");
-	read->bind(1, now).bind(2, static_cast<std::int64_t>(std::min(limit, Limits::queryResults)));
-	std::vector<Message> found;
-	while(read->step()) found.push_back(messageAt(*read));
-	return found;
-}
-
-void delivered(Store& store, std::int64_t sequence) {
-	const Prepared gone(UnitAccess::of(store), "DELETE FROM messages WHERE seq = ?1");
-	gone->bind(1, sequence).run();
-}
-
-void postpone(Store& store, std::int64_t sequence, const std::string& error, std::optional<std::int64_t> due) {
-	const Prepared write(UnitAccess::of(store), "UPDATE messages SET tries = tries + 1, error = ?1, aside = ?2, due = "
-	                                            "?3 WHERE seq = ?4");
-	write->bind(1, error).bind(2, std::int64_t{due ? 0 : 1}).bind(3, due.value_or(0)).bind(4, sequence).run();
-}
-
-std::vector<Message> setAside(Store& store, std::size_t limit) {
-	const Prepared read(UnitAccess::of(store), "SELECT seq, kind, name, due, tries, error, note FROM messages WHERE "
-	                                           "aside = 1 ORDER BY seq DESC LIMIT ?1");
-	read->bind(1, static_cast<std::int64_t>(std::min(limit, Limits::queryResults)));
-	std::vector<Message> found;
-	while(read->step()) found.push_back(messageAt(*read));
 	return found;
 }
 

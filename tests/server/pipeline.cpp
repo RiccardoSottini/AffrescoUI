@@ -4,6 +4,8 @@
 
 #include "Osteria.hpp"
 
+#include <affresco/data/Delivery.hpp>
+
 #include <algorithm>
 
 using namespace affresco;

@@ -2,9 +2,10 @@
 /// What surrounds the calls: limits of a run, another program in the middle, and the bodies that aren't commands.
 
 #include "Osteria.hpp"
-#include "Zones.hpp"
 
+#include <affresco/data/Delivery.hpp>
 #include <affresco/data/Unit.hpp>
+#include <affresco/server/Zones.hpp>
 
 #include <stdexcept>
 
@@ -149,7 +150,7 @@ TEST_CASE("a workflow goes on from its last step, and is taken back") {
 	(void)done(room.said(room.server.perform(call, work)));
 	REQUIRE(work.asked.size() == 2);
 	CHECK(work.asked[1].first == "payments.refund");
-	CHECK(work.asked[1].second == json{{"charge", "ch_1"}, {"key", "settle-1/charge"}});
+	CHECK(work.asked[1].second == json{{"charge", "ch_1"}, {"key", "settle-1/charge.undo"}});
 }
 
 TEST_CASE("what another process wrote reaches the watches of its models") {
@@ -205,14 +206,9 @@ TEST_CASE("a unit is kept whole, or not at all") {
 	message.kind = "queue";
 	message.name = "tickets";
 	message.id = "m1";
+	message.order = "7";
 	message.due = 100;
 	CHECK(unit.commit({.command = "x"}, {message}) == 1);
 	CHECK(data::waiting(room.store, 99, 10).empty());
-	const data::Message kept = data::waiting(room.store, 100, 10).front();
-	data::postpone(room.store, kept.sequence, "It is down.", 200);
-	CHECK(data::waiting(room.store, 100, 10).empty());
-	CHECK(data::waiting(room.store, 200, 10).front().tries == 1);
-	data::postpone(room.store, kept.sequence, "It is down.", std::nullopt);
-	CHECK(data::waiting(room.store, 1000, 10).empty());
-	CHECK(data::setAside(room.store, 10).front().error == "It is down.");
+	CHECK(data::waiting(room.store, 100, 10).front().version == 1);
 }

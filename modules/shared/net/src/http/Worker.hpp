@@ -35,6 +35,8 @@ struct Job {
 	std::shared_ptr<RequestDelivery> delivery;    ///< Where the outcome goes.
 	Executor* executor = nullptr;                 ///< The main thread.
 	std::size_t maxUndelivered = 0;               ///< See ClientOptions.
+	bool publicOnly = false;                      ///< It may reach no private address.
+	bool privateAddress = false;                  ///< Its host led to one: it was refused.
 	curl::Easy easy;                              ///< While it runs.
 	curl::List headers;                           ///< The request's headers, while it runs.
 	int attempts = 0;                             ///< Retries made.

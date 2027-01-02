@@ -2,6 +2,7 @@
 affrescoui_module(data
 	src/Changes.cpp
 	src/Csv.cpp
+	src/Delivery.cpp
 	src/Migration.cpp
 	src/Model.cpp
 	src/Query.cpp

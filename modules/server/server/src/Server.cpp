@@ -3,6 +3,8 @@
 
 #include "Runtime.hpp"
 
+#include <affresco/core/Sha256.hpp>
+
 #include <algorithm>
 
 namespace affresco::server {
@@ -70,7 +72,8 @@ Session Server::Impl::sessionFor(const Viewer& viewer, const std::string& trace)
 	Session made;
 	made.viewer = viewer;
 	made.viewerJson = viewer.toJson();
-	made.trace = trace.empty() ? environment.ids() : trace;
+	made.trace =
+	    trace.empty() ? sha256::hex(environment.ids()).substr(0, 32) : trace; // as W3C Trace Context writes one
 	made.now = environment.clock();
 	return made;
 }
@@ -374,6 +377,7 @@ Answer Server::perform(const WorkCall& call, Work& work) {
 			                       if(call.takeBack.empty() || !run.refused || run.refused->kind != RefusalKind::Behind)
 				                       throw;
 		                       }
+		                       if(run.refused && call.takeBack.empty()) throw Refused(*run.refused);
 		                       result.version = impl_->records().version();
 		                       return result;
 	                       });

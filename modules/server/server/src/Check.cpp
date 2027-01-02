@@ -3,6 +3,9 @@
 
 #include "ProgramParts.hpp"
 
+#include "affresco/server/Schedule.hpp"
+#include "affresco/server/Zones.hpp"
+
 #include <affresco/data/Query.hpp>
 
 #include <algorithm>
@@ -149,13 +152,37 @@ struct Checks {
 		builder.expectNames(work, "as", "defrole");
 		if(work.kind == "deftopic") return builder.expectNames(work, "who", "defrole");
 		if(!work.body) builder.find(work, "it has a body to run");
-		if(work.kind == "defjob" && work.options.contains("at") == work.options.contains("every"))
+		if(work.kind == "defjob") job(work);
+		if(work.kind == "defworker") worker(work);
+	}
+	/// A job: when it is due. @param work It.
+	void job(const Definition& work) {
+		if(work.options.contains("at") == work.options.contains("every"))
 			builder.find(work, "a job says :at or :every");
-		if(work.kind != "defworker") return;
+		else if(!scheduleOf(work))
+			builder.find(work, ":at is a time, \"03:00\", and :every a duration, \"5m\", of a second or more");
+		if(!zoneOffset(work.options.value("zone", "UTC"), 0))
+			builder.find(work, "this machine knows no time zone \"" + work.options.value("zone", "") + "\"");
+	}
+	/// A worker: what it takes. @param work It.
+	void worker(const Definition& work) {
 		const Definition* source = builder.named(work.options.value("from", ""));
 		const bool queue = source && source->kind == "defresource" && source->options.value("is", "") == "queue";
 		if(!queue && !(source && source->kind == "deftopic"))
 			builder.find(work, ":from is a queue's resource or a topic");
+		const auto takes = [&](const Definition& other) {
+			return other.kind == "defworker" && other.name < work.name &&
+			       other.options.value("from", "") == work.options.value("from", "");
+		};
+		if(queue && std::ranges::any_of(out.definitions, takes))
+			builder.find(work, "another worker takes the same queue: each message goes to one, and nothing says which");
+	}
+	/// A queue: what it asks for. @param resource It.
+	void queue(const Definition& resource) {
+		if(resource.options.value("is", "") != "queue") return;
+		for(const char* key : {"delay", "dedupe"})
+			if(resource.options.contains(key) && !durationOf(resource.options.value(key, "")))
+				builder.find(resource, std::string(":") + key + " is a duration, \"5m\"");
 	}
 
 	/// A model is kept in a store that is there, and its files too. @param model It.
@@ -202,6 +229,7 @@ void Builder::check() {
 		   definition.kind == "defworkflow")
 			checks.work(definition);
 		if(definition.kind == "defmiddleware") checks.middleware(definition);
+		if(definition.kind == "defresource") checks.queue(definition);
 	}
 }
 

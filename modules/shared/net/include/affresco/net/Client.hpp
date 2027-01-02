@@ -14,6 +14,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace affresco::net {
 
@@ -28,6 +29,9 @@ struct ClientOptions {
 	std::size_t maxPerOrigin = 6;      ///< Requests in flight to one origin; more wait their turn.
 	std::size_t maxWaiting = 256;      ///< Requests started and not finished, in all; more fail with "refused".
 	std::size_t maxSendQueueBytes = std::size_t{16} << 20; ///< Bytes a WebSocket may hold unsent; send() refuses more.
+	/// Nothing: a request goes wherever its host's name leads. A list: a request whose host isn't in it, in lower case,
+	/// reaches no private address (PrivateAddress.hpp), whatever its name leads to: it fails with "refused".
+	std::optional<std::vector<std::string>> privateHosts{};
 	std::size_t maxUndelivered = 4096; ///< Stream events or messages posted and not yet handled; more fail "tooLarge".
 };
 

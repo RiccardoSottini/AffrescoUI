@@ -39,8 +39,8 @@ struct SortKey {
 /// A query of one collection.
 struct Query {
 	std::string from;                         ///< The collection.
-	Filter where;                             ///< Which records.
-	std::vector<SortKey> sort;                ///< Their order, then the order they were stored in.
+	Filter where{};                           ///< Which records.
+	std::vector<SortKey> sort{};              ///< Their order, then the order they were stored in.
 	std::size_t limit = Limits::queryResults; ///< At most this many (at most Limits::queryResults).
 	std::size_t offset = 0;                   ///< Skip this many first.
 	bool count = false;                       ///< Give how many match instead of the records.

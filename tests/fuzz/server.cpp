@@ -6,10 +6,10 @@
 /// a server's document instead, and one that isn't JSON as a time zone file.
 
 #include "Fuzz.hpp"
-#include "Zones.hpp"
 
 #include <affresco/data/Store.hpp>
 #include <affresco/server/Server.hpp>
+#include <affresco/server/Zones.hpp>
 
 #include <cstddef>
 #include <cstdint>

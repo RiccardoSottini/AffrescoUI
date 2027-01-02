@@ -4,6 +4,7 @@ affrescoui_module(net
 	# The client, URLs, TCP sockets, rates by address and random bytes
 	src/AddressRate.cpp
 	src/Client.cpp
+	src/PrivateAddress.cpp
 	src/Random.cpp
 	src/Tcp.cpp
 	src/Url.cpp

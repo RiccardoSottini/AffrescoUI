@@ -3,6 +3,8 @@
 
 #include "Runtime.hpp"
 
+#include "affresco/server/Schedule.hpp"
+
 #include <algorithm>
 
 namespace affresco::server {
@@ -51,6 +53,15 @@ std::set<std::string> namesOf(const json& fields) {
 	std::set<std::string> names;
 	for(const auto& [name, value] : fields.items()) names.insert(name);
 	return names;
+}
+
+/// Adds what a queue asks of its messages: their order, a wait before the first try, no repeats. @param message The
+/// message. @param queue The queue's resource.
+void asQueued(data::Message& message, const Definition& queue) {
+	if(const std::string by = queue.options.value("orderBy", ""); !by.empty() && message.body.is_object())
+		if(const auto value = message.body.find(by); value != message.body.end()) message.order = value->dump();
+	message.due = message.time + durationOf(queue.options.value("delay", "")).value_or(0);
+	message.dedupe = durationOf(queue.options.value("dedupe", "")).value_or(0);
 }
 
 } // namespace
@@ -119,10 +130,18 @@ void Server::Impl::leave(const std::string& kind, const std::string& name, json 
 	message.body = std::move(body);
 	message.viewer = session->viewer.id;
 	message.trace = session->trace;
+	message.time = session->now;
+	message.due = session->now;
+	if(kind == "queue") asQueued(message, *definition);
+	if(session->doing != Doing::Working) {
+		session->messages.push_back(std::move(message));
+		return;
+	}
+	const std::string key = nextKey(); // work has no transaction of its own: what it leaves is kept at once, and once
+	if(records().ran(session->viewer.id, key)) return;
 	session->messages.push_back(std::move(message));
-	if(session->doing != Doing::Working) return;
-	records().begin(); // work has no transaction of its own: what it leaves is kept at once
-	(void)commit({.command = session->call->definition->name, .viewer = session->viewer.id});
+	records().begin();
+	(void)commit({.command = session->call->definition->name, .viewer = session->viewer.id, .key = key});
 	session->messages.clear();
 }
 

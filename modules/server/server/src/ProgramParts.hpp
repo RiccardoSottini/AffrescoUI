@@ -143,6 +143,8 @@ private:
 	void checkRead(const std::string& function, const std::string& path);
 	/// Checks a model a function names. @param function It. @param word `insert`, `record`. @param model The model.
 	void checkRecords(const std::string& function, const std::string& word, const std::string& model);
+	/// Checks an operation a function calls. @param function It. @param operation `payments.charge`.
+	void checkRequest(const std::string& function, const std::string& operation);
 	/// Builds the document's sections from the definitions.
 	void writeDocument();
 

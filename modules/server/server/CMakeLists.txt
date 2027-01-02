@@ -15,6 +15,7 @@ add_library(affrescoui_server_core
 	src/Reading.cpp
 	src/Records.cpp
 	src/Running.cpp
+	src/Schedule.cpp
 	src/Server.cpp
 	src/Typing.cpp
 	src/Watching.cpp

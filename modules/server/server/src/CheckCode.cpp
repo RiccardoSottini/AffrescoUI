@@ -61,6 +61,7 @@ void Builder::checkCode() {
 		for(const std::string& path : textsOf(calls, definition, "%read")) checkRead(definition, path);
 		for(const char* word : {"insert", "update-record", "delete", "record"})
 			for(const std::string& model : textsOf(calls, definition, word)) checkRecords(definition, word, model);
+		for(const std::string& operation : textsOf(calls, definition, "request")) checkRequest(definition, operation);
 	}
 	for(const Rule& rule : out_.rules)
 		if(rule.holds) viewerNamesOf(*rule.holds, out_.viewerNames);
@@ -118,6 +119,21 @@ void Builder::checkRead(const std::string& function, const std::string& path) {
 	if(root == "viewer") out_.viewerNames.insert(name.empty() ? "*" : name);
 	if(root == "data" && !out_.queries.contains(name))
 		say(function, "data." + name + ": there is no query \"" + name + "\"", true);
+}
+
+void Builder::checkRequest(const std::string& function, const std::string& operation) {
+	const std::size_t dot = std::min(operation.find('.'), operation.size());
+	const Definition* connection = named(operation.substr(0, dot));
+	if(!connection || connection->kind != "defconnection" || dot == operation.size() ||
+	   !connection->options["operations"].contains(operation.substr(dot + 1)))
+		say(function, "(request \"" + operation + "\"): no connection has such an operation", true);
+}
+
+std::vector<std::string> Program::steps(const Definition& workflow) const {
+	std::vector<std::string> steps;
+	for(const std::string& used : reached(impl_->code.namesUsed(), workflow.function))
+		for(std::string& step : textsOf(impl_->code.namedCalls(), used, "%step")) steps.push_back(std::move(step));
+	return steps;
 }
 
 void Builder::checkRecords(const std::string& function, const std::string& word, const std::string& model) {

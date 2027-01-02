@@ -3,7 +3,7 @@
 
 #include "affresco/server/Cases.hpp"
 
-#include "Zones.hpp"
+#include "affresco/server/Zones.hpp"
 #include "affresco/server/Server.hpp"
 
 #include <affresco/notation/Notation.hpp>
@@ -122,7 +122,11 @@ private:
 		made.expect =
 		    written.contains("expect") && written["expect"].is_string() ? written["expect"].get<std::string>() : "";
 		made.reason = written.value("reason", "");
-		if(made.expect.empty()) fail(":expect is allowed, refused, or a kind of refusal");
+		if(written.contains("expect") && written["expect"].is_object()) {
+			made.expect = "allowed";
+			made.expects = written["expect"];
+		}
+		if(made.expect.empty()) fail(":expect is allowed, refused, or a kind of refusal, or a map of what it leads to");
 		const bool runs = written.contains("run");
 		if(runs == written.contains("read")) fail("a case has a :read or a :run");
 		const json& call = written[runs ? "run" : "read"];
@@ -164,9 +168,18 @@ json withMoments(const Program& program, const std::string& model, json record) 
 	return record;
 }
 
-/// Stores the records a case starts from, each after the ones it refers to. @param program The server.
-/// @param store The store. @param given Them. @return Why one can't be stored, or "".
-std::string fill(const Program& program, data::Store& store, const json& given) {
+/// Whether an answer's reason is the one a case names. @param reason It. @param refusal The refusal, or nullptr.
+/// @param span What the server said of the call. @return Whether it is.
+bool gives(const std::string& reason, const Refusal* refusal, const Span& span) {
+	if(reason.empty()) return true;
+	if(refusal && refusal->rule == reason) return true;
+	const auto asked = span.attributes.find("rules");
+	return asked != span.attributes.end() && std::ranges::contains(*asked, json(reason));
+}
+
+} // namespace
+
+std::string give(const Program& program, data::Store& store, const json& given) {
 	std::vector<std::pair<std::string, json>> left;
 	for(const auto& [model, records] : given.items())
 		for(const json& record : records) left.emplace_back(model, withMoments(program, model, record));
@@ -186,17 +199,6 @@ std::string fill(const Program& program, data::Store& store, const json& given) 
 	}
 	return "";
 }
-
-/// Whether an answer's reason is the one a case names. @param reason It. @param refusal The refusal, or nullptr.
-/// @param span What the server said of the call. @return Whether it is.
-bool gives(const std::string& reason, const Refusal* refusal, const Span& span) {
-	if(reason.empty()) return true;
-	if(refusal && refusal->rule == reason) return true;
-	const auto asked = span.attributes.find("rules");
-	return asked != span.attributes.end() && std::ranges::contains(*asked, json(reason));
-}
-
-} // namespace
 
 std::vector<Case> readCases(const std::string& file) {
 	std::error_code error;
@@ -222,7 +224,7 @@ CaseOutcome play(const std::shared_ptr<const Program>& program, const Case& play
 	environment.stores.emplace("main", openRecords(records));
 	environment.observer = last;
 	Server server(program, std::move(environment));
-	if(std::string why = fill(*program, records, played.given); !why.empty())
+	if(std::string why = give(*program, records, played.given); !why.empty())
 		return {.holds = false, .got = "", .why = "its :given can't be stored: " + why};
 	const Answer answer = server.call(played.viewer, played.request);
 	const auto* refusal = std::get_if<Refusal>(&answer);

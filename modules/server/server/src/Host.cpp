@@ -3,11 +3,12 @@
 
 #include "HostWords.hpp"
 #include "Runtime.hpp"
-#include "Zones.hpp"
+#include "affresco/server/Zones.hpp"
 
 #include <algorithm>
 #include <cstdio>
 #include <format>
+#include <utility>
 
 namespace affresco::server {
 
@@ -95,9 +96,16 @@ lisp::Value Server::Impl::step(std::span<const lisp::Value> arguments) {
 	if(session->doing != Doing::Working || !session->work || arguments.size() != 3)
 		wrong("a step belongs to a workflow");
 	const std::string name(arguments[0].text());
-	session->step = name;
+	if(!session->step.empty()) wrong("the step " + name + " is inside the step " + session->step);
+	if(!session->steps.insert(name).second)
+		wrong("two steps are called " + name + ", and one would answer for the other");
+	const bool back = session->call->takeBack == name;
+	const std::size_t outside = std::exchange(session->acts, 0); // a step answered from memory counts nothing
+	session->step = back ? name + ".undo" : name;
 	std::optional<json> result = session->work->finished(name);
-	if(session->call->takeBack == name) {
+	if(!result && !session->call->takeBack.empty())
+		wrong("the step " + session->call->takeBack + " isn't where it was, so it can't be taken back");
+	if(back) {
 		if(!arguments[2].isNil()) {
 			const std::vector<lisp::Value> before = {given(result.value_or(json()))};
 			(void)interpreter->call(arguments[2], before);
@@ -108,13 +116,26 @@ lisp::Value Server::Impl::step(std::span<const lisp::Value> arguments) {
 		result = interpreter->toTree(interpreter->call(arguments[1], {}));
 		session->work->finish(name, *result);
 	}
+	session->step.clear();
+	session->acts = outside;
 	return given(std::move(*result));
+}
+
+std::string Server::Impl::nextKey() {
+	return session->call->key.empty() ? "" : session->call->key + "." + session->step + std::to_string(++session->acts);
 }
 
 namespace {
 
 /// A word that does something. Given the server, the interpreter and its arguments.
 using WordCall = lisp::Value (*)(Server::Impl&, lisp::Interpreter&, std::span<const lisp::Value>);
+
+/// Fails in a workflow, outside its steps: it runs again from the top after a stop, so whatever may answer otherwise
+/// the second time belongs in a step, whose answer is remembered. @param run The run. @param word The word.
+void expectStep(const Session& run, const std::string& word) {
+	if(run.doing == Doing::Working && run.step.empty() && run.call->definition->kind == "defworkflow")
+		wrong("in a workflow, " + word + " belongs in a step");
+}
 
 /// `%read`: `viewer.table`, `data.menu`, `it.state`. @param server The server. @param arguments The word's. @return Its
 /// value.
@@ -131,6 +152,7 @@ lisp::Value readWord(Server::Impl& server, lisp::Interpreter&, std::span<const l
 	Session& run = *server.session;
 	if(root == "viewer") return server.given(valueAt(run.viewerJson, names));
 	if(root == "it" || root == "was") return server.given(valueAt(run.facts.value(root, json()), names));
+	expectStep(run, "data");
 	if(names.empty()) wrong("data is read by a query's name: data.menu");
 	const auto query = server.program->queries().find(names.front());
 	if(query == server.program->queries().end()) wrong("there is no query \"" + names.front() + "\"");
@@ -142,6 +164,7 @@ lisp::Value readWord(Server::Impl& server, lisp::Interpreter&, std::span<const l
 /// `(record "orders" id)`: one record, with the other ends of its references. @param server The server. @param
 /// arguments The word's. @return Its value.
 lisp::Value recordWord(Server::Impl& server, lisp::Interpreter&, std::span<const lisp::Value> arguments) {
+	expectStep(*server.session, "(record ...)");
 	const WordArguments given(arguments);
 	const std::string model = textAt(given, 0, "the model");
 	if(!server.program->models().contains(model)) wrong("there is no model \"" + model + "\"");
@@ -205,6 +228,7 @@ lisp::Value leaveWord(Server::Impl& server, lisp::Interpreter& to, std::span<con
 	static constexpr std::array names = {"topic", "queue", "workflow"};
 	if(server.session->doing == Doing::Reading || server.session->asSystem)
 		wrong("a query tells nobody and starts nothing: only a command, or work, does");
+	expectStep(*server.session, std::string("what leaves for a ") + names[kind]);
 	const WordArguments given(arguments);
 	server.leave(names[kind], textAt(given, 0, "its name"), messageOf(to, given));
 	return {};
@@ -218,6 +242,7 @@ lisp::Value runWord(Server::Impl& server, lisp::Interpreter& to, std::span<const
 	Session& run = *server.session;
 	if(run.doing != Doing::Working)
 		wrong("(run " + name + " ...) is for work: a command is one transaction, so call the function that does it");
+	expectStep(run, "(run " + name + " ...)");
 	Request request;
 	request.verb = Verb::Run;
 	request.name = name;
@@ -225,7 +250,7 @@ lisp::Value runWord(Server::Impl& server, lisp::Interpreter& to, std::span<const
 	request.trace = run.trace;
 	const auto key = given.named.find("key");
 	if(key != given.named.end() && key->second.kind() == lisp::Kind::String) request.key = key->second.text();
-	else if(!run.call->key.empty()) request.key = run.call->key + "." + run.step + std::to_string(++run.runs);
+	else request.key = server.nextKey();
 	const Answer answer = server.runCommand(run.viewer, request);
 	if(const auto* refusal = std::get_if<Refusal>(&answer)) throw Refused(*refusal);
 	return server.given(std::get<Result>(answer).value);
@@ -233,12 +258,14 @@ lisp::Value runWord(Server::Impl& server, lisp::Interpreter& to, std::span<const
 
 /// `(now)`: the time the call began, in ms since 1970. @param server The server. @return Its value.
 lisp::Value nowWord(Server::Impl& server, lisp::Interpreter&, std::span<const lisp::Value>) {
+	expectStep(*server.session, "(now)");
 	return lisp::Value::integer(server.session->now);
 }
 
 /// `(today :zone "Europe/Rome")`: the day on a calendar there. @param server The server. @param to The program. @param
 /// arguments The word's. @return Its value.
 lisp::Value todayWord(Server::Impl& server, lisp::Interpreter& to, std::span<const lisp::Value> arguments) {
+	expectStep(*server.session, "(today)");
 	const WallTime wall = wallOf(server.session->now, zoneOf(WordArguments(arguments)));
 	return to.makeString(std::format("{:04}-{:02}-{:02}", wall.year, wall.month, wall.day));
 }
@@ -247,6 +274,7 @@ lisp::Value todayWord(Server::Impl& server, lisp::Interpreter& to, std::span<con
 /// word's. @return Its value.
 lisp::Value hourWord(Server::Impl& server, lisp::Interpreter&, std::span<const lisp::Value> arguments) {
 	const WordArguments given(arguments);
+	expectStep(*server.session, "(hour)");
 	const bool said = !given.values.empty() && given.values[0].isNumber();
 	const std::int64_t moment = said ? static_cast<std::int64_t>(given.values[0].asDouble()) : server.session->now;
 	return lisp::Value::integer(wallOf(moment, zoneOf(given)).hour);
@@ -275,6 +303,7 @@ lisp::Value requestWord(Server::Impl& server, lisp::Interpreter& to, std::span<c
 	const WordArguments given(arguments);
 	const auto with = given.named.find("with");
 	const std::string name = textAt(given, 0, "the operation");
+	expectStep(*server.session, "(request \"" + name + "\" ...)");
 	return server.given(
 	    server.session->work->request(name, with == given.named.end() ? json::object() : to.toTree(with->second)));
 }

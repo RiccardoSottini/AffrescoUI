@@ -4,10 +4,21 @@
 
 #include "http/Worker.hpp"
 
+#include "affresco/net/PrivateAddress.hpp"
 #include "http/Http.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <span>
 #include <utility>
+
+#ifndef _WIN32
+#include <netinet/in.h>
+#include <sys/socket.h>
+#endif
 
 namespace affresco::net {
 
@@ -62,6 +73,32 @@ std::size_t onHeader(char* buffer, std::size_t size, std::size_t count, void* us
 	}
 	if(auto header = parseHeaderLine(line)) job.responseHeaders.push_back(std::move(*header));
 	return length;
+}
+
+/// curl's callback for a new connection: opens its socket, unless the address its host led to is private.
+/// @param user The Job.
+/// @param address The address, and the socket to open.
+/// @return The socket, or CURL_SOCKET_BAD to go no further.
+curl_socket_t openPublic(void* user, curlsocktype /*purpose*/, curl_sockaddr* address) {
+	const char* const name = reinterpret_cast<const char*>(address) + offsetof(curl_sockaddr, addr); // addrlen bytes
+	std::array<std::uint8_t, 16> bytes{};
+	std::size_t size = 0;
+	if(address->family == AF_INET) {
+		sockaddr_in v4{};
+		std::memcpy(&v4, name, sizeof v4);
+		size = sizeof v4.sin_addr;
+		std::memcpy(bytes.data(), &v4.sin_addr, size);
+	} else if(address->family == AF_INET6 && address->addrlen >= sizeof(sockaddr_in6)) {
+		sockaddr_in6 v6{};
+		std::memcpy(&v6, name, sizeof v6);
+		size = sizeof v6.sin6_addr;
+		std::memcpy(bytes.data(), &v6.sin6_addr, size);
+	}
+	if(isPrivateAddress(std::span(bytes).first(size))) {
+		static_cast<Job*>(user)->privateAddress = true;
+		return CURL_SOCKET_BAD;
+	}
+	return ::socket(address->family, address->socktype, address->protocol);
 }
 
 /// curl's write callback: feeds a stream's parser, or keeps the body, bounded.
@@ -218,6 +255,11 @@ std::optional<std::string> Worker::begin(Job& job) {
 	curl_easy_setopt(easy, CURLOPT_HEADERDATA, static_cast<void*>(&job));
 	curl_easy_setopt(easy, CURLOPT_WRITEFUNCTION, onBody);
 	curl_easy_setopt(easy, CURLOPT_WRITEDATA, static_cast<void*>(&job));
+	job.publicOnly = options_.privateHosts && !std::ranges::contains(*options_.privateHosts, job.url.host);
+	if(job.publicOnly) {
+		curl_easy_setopt(easy, CURLOPT_OPENSOCKETFUNCTION, openPublic);
+		curl_easy_setopt(easy, CURLOPT_OPENSOCKETDATA, static_cast<void*>(&job));
+	}
 	applyMethod(job);
 	const auto timeout = static_cast<long>(job.request.timeout.count());
 	if(job.request.stream == network::Stream::None) {
@@ -264,6 +306,8 @@ void Worker::finished(CURL* easy, CURLcode code) {
 	}
 	if(job->tooLarge || code == CURLE_FILESIZE_EXCEEDED) {
 		fail(std::move(job), {"tooLarge", "The response is larger than allowed.", 0, {}});
+	} else if(job->privateAddress && code != CURLE_OK) {
+		fail(std::move(job), {"refused", "The host is on a private network, which isn't allowed.", 0, {}});
 	} else if(code == CURLE_OPERATION_TIMEDOUT) {
 		fail(std::move(job), {"timeout", "The request took too long.", 0, {}});
 	} else if(code != CURLE_OK) {

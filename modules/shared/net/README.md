@@ -18,9 +18,10 @@ local network and accepts the device, and `openDeviceLink` is the device's end, 
 |---|---|
 | `EditorServer.hpp` | `EditorServer`, `EditorServerOptions` and `EditorHost`: an nREPL server on 127.0.0.1 for a screen's program, each connection paired by the person (below) |
 | `DeviceLink.hpp` | `DeviceServer`, `DeviceServerOptions` and `DeviceInfo` (codes, devices), `openDeviceLink` (a `Channel` to the server that gave out the page): below |
-| `Client.hpp` | `Client` (the `Network`: `allow`, `check`, `start`, `connect`), `ClientOptions` (proxy, extra certificate authorities, the concurrency limits) and `checkHeaders` |
+| `Client.hpp` | `Client` (the `Network`: `allow`, `check`, `start`, `connect`), `ClientOptions` (proxy, extra certificate authorities, the concurrency limits, `privateHosts`: with it, an address on a private network is refused as it is connected to, unless its host is listed) and `checkHeaders` |
 | `RemotePeers.hpp` | `TokenVerifier` (checks a token, names the author), `PeerServer` and `PeerServerOptions` (origins, caps, timeouts), `connectPeer` (a `Channel` to a server, with a token) |
 | `SignIn.hpp` | `SignIn`, the `identity::Identity` of a host: OAuth 2 / OpenID Connect for public clients (authorization code with PKCE and a loopback redirect, device flow, refresh); `SignInOptions` (the `SecretStore`, how the browser opens), `systemSecretStore` (Keychain, Credential Manager, Secret Service), `openInBrowser` |
+| `PrivateAddress.hpp` | `isPrivateAddress`, `isPrivateHost`: the loopback, a local network, a cloud machine's own services |
 | `Url.hpp` | `Url` and `parseUrl` (http, https, ws and wss only; no user info), `isLoopback`, `OriginAllowlist` (exact origins and `*.` subdomains), `encodeSegment` |
 
 The request, response and handler types are `core`'s (`affresco/core/Network.hpp`), so modules that only send

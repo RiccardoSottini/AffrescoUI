@@ -121,6 +121,10 @@ public:
 	/// @return Them; none if it has no such key.
 	[[nodiscard]] std::vector<Argument> typed(const Definition& definition, const std::string& key) const;
 
+	/// The names of a workflow's steps, also those in functions it calls: what a run in flight must still find.
+	/// @param workflow The workflow. @return They.
+	[[nodiscard]] std::vector<std::string> steps(const Definition& workflow) const;
+
 	/// Whom a topic tells, among those who may hear it: its `:when`, of `it` (the event) and `viewer`.
 	/// @param topic The topic. @return It, or nullptr if it says none.
 	[[nodiscard]] const Condition* topicWhen(const std::string& topic) const;

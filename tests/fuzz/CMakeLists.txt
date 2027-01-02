@@ -194,7 +194,8 @@ endif()
 affrescoui_fuzzer(data_models affrescoui::data)
 # A server's callers: requests against its rules, and its document (modules/server/server)
 affrescoui_fuzzer(server affrescoui::server_core)
-target_include_directories(affrescoui_fuzz_server PRIVATE ${PROJECT_SOURCE_DIR}/modules/server/server/src) # Zones.hpp
+# What other systems send a server: events, answers, and values that go into its calls (modules/server/work)
+affrescoui_fuzzer(server_work affrescoui::server_work affrescoui::net)
 affrescoui_fuzzer(data_refresh affrescoui::data) # refresh() against a full read, over writes the bytes choose
 affrescoui_fuzzer(telemetry affrescoui::telemetry) # a traceparent, a measurement's name and the records of its tables
 affrescoui_fuzzer(key_press affrescoui::format)

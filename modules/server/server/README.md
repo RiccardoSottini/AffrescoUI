@@ -17,7 +17,9 @@ given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp` and `d
 | `Server.hpp` | `Server`: `call`, `watch`, `unwatch`, `leave`, `undo`, `use` (another program in its place), `rolesOf`, `tell`, `wrote`; for the bodies that aren't commands, `perform` with a `Work`; `checkShape` |
 | `Environment.hpp` | `Environment` (stores, clock, ids, stopwatch), `realEnvironment`, `fixedEnvironment`; `Observer` with a `Span` for each call and a line for each `(log ...)` |
 | `Records.hpp` | `Records`: what a server asks of a store. `openRecords` makes one of a `data::Store` |
-| `Cases.hpp` | `readCases` and `play`: the cases of a server's rules (`access.cases.lisp`), each on a store in memory |
+| `Cases.hpp` | `readCases` and `play`: the cases of a server's rules (`access.cases.lisp`), each on a store in memory; `give`, a case's records |
+| `Schedule.hpp` | `scheduleOf` a job, `dueBefore` and `dueAfter`: when it is due, summer time included; `durationOf` |
+| `Zones.hpp` | The time zones, read from the machine's files |
 
 ## A call's way through
 
@@ -41,6 +43,8 @@ given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp` and `d
   viewer gets the first answer again.
 - **Two viewers share a watch only if the program can't tell them apart**: by their roles and by every name of theirs
   that the program reads (`viewerNames`).
+- **A workflow does everything inside a step** (`src/Host.cpp`): no step in a step, no name twice, each step with a key
+  of its own. What delivers messages and runs workflows is `modules/server/work`.
 - **Every run is bounded**: operations, memory, rows, and real time, looked at inside the interpreter.
 - **No failure's reason reaches a caller**: a `failed` answer has a trace to quote, and the reason goes to the
   `Observer`.

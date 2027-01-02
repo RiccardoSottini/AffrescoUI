@@ -20,7 +20,7 @@ struct Viewer {
 	std::string id;                 ///< Who: `table-7`. "" when nobody is signed in.
 	std::vector<std::string> roles; ///< Its roles (Server::rolesOf()).
 	std::string way;                ///< How it signed in: `code`, `token`, `account`...
-	std::string agent;              ///< The agent it acts through, or "". An agent reads no private field.
+	std::string agent{};            ///< The agent it acts through, or "". An agent reads no private field.
 	json names = json::object();    ///< What its sign-in names, which programs read as `viewer.table`.
 
 	/// Whether it has one of some roles. @param some The roles. @return true if it does.

@@ -7,7 +7,6 @@ FetchContent_MakeAvailable(doctest)
 file(GLOB affrescoui_server_test_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
 add_executable(affrescoui_server_tests ${affrescoui_server_test_files})
 target_include_directories(affrescoui_server_tests SYSTEM PRIVATE ${doctest_SOURCE_DIR})
-target_include_directories(affrescoui_server_tests PRIVATE ${PROJECT_SOURCE_DIR}/modules/server/server/src) # Zones.hpp
 target_compile_definitions(affrescoui_server_tests PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS
 	AFFRESCOUI_EXAMPLES="${PROJECT_SOURCE_DIR}/examples")
 target_compile_options(affrescoui_server_tests PRIVATE ${AFFRESCOUI_WARNINGS})
@@ -16,6 +15,7 @@ set_target_properties(affrescoui_server_tests PROPERTIES CXX_EXTENSIONS OFF
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::server_core) # a server on the example's program
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::telemetry) # telemetry_*.cpp
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::data) # telemetry_table.cpp: a table in a real store
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::server_work) # work_*.cpp
 # http_*.cpp: the listener, its private headers, and net's sockets for the tests' own client
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::http affrescoui::net)
 target_include_directories(affrescoui_server_tests PRIVATE $<TARGET_PROPERTY:affrescoui_http,SOURCE_DIR>/src

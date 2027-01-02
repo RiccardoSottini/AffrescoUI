@@ -1028,6 +1028,15 @@ def server_seeds():
             json.dumps({"format": "affrescoui-server", "version": 1, "program": program})]
 
 
+def server_work_seeds():
+    """What other systems send a server: an event, answers of a few statuses, and texts that try to leave a path."""
+    event = {"specversion": "1.0", "id": "4813.1", "source": "https://a.example", "type": "example.a.orderPlaced",
+             "time": "2027-01-15T19:31:04Z", "subject": "order_1", "datacontenttype": "application/json",
+             "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01", "data": {"table": 7}}
+    return ["\x00" + json.dumps(event), "\x00" + '{"id":"charge_1"}', "\x02", "\x04no such page", "\x05{}", "\x06down",
+            "\x07https://b.example/", "\x00../../admin?x=1#y", "\x00..", "\x00%2e%2e/\r\nHost: b.example"]
+
+
 def frames_seeds():
     """Content-Length frames (even first byte) and lines (odd first byte), cut into pieces of a few sizes."""
     body = '{"jsonrpc":"2.0","id":1,"result":{}}'
@@ -1617,6 +1626,11 @@ def network_words():
             "html_view": ['{"kind":"', '","id":', ',"x":', ',"y":', ',"text":"', ',"key":"', ',"mods":', ',"number":',
                           ',"start":', ',"end":', "press", "release", "move", "activate", "text", "check", "slide",
                           "scroll", "wheel", "focus", "key", "character", "menu", "resize", "\n"],
+            "server": ["verb", "run", "read", "watch", "undo", "name", "list", "change", "all", "node", "with", "pull", "key",
+                       "thing", "least", "parts", "part", "cost", "hidden", "program", "affrescoui-server", ".lisp"],
+            "server_work": ["specversion", "1.0", "source", "type", "subject", "datacontenttype", "application/json",
+                            "dataschema", "traceparent", "data", "data_base64", "../", "%2e%2e", "//", "?", "#", "@", "\r\n",
+                            "lisp", "id"],
             "web_request": ["gzip", "br", "?1", "same-origin", "q=0.5", "fr-CA", "session", "display", "kind", "press", "text",
                             "width", "scale"],
             "device_link": ["GET ", "HEAD ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Host", "Origin", "Upgrade",
@@ -1777,7 +1791,7 @@ def screen_targets(words):
             ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds()),
             ("device_link", device_link_seeds()),
             ("web_request", web_request_seeds()), ("html_view", html_view_seeds()),
-            ("server", server_seeds())]],
+            ("server", server_seeds()), ("server_work", server_work_seeds())]],
         ("bencode", bencode_seeds(), EDITOR_WORDS),
         ("nrepl", nrepl_seeds(), EDITOR_WORDS + ["9:load-file", "11:completions", "4:info", "5:close", "9:interrupt"]),
     ]

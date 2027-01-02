@@ -31,17 +31,24 @@ struct RunNote {
 	std::int64_t group = 0;    ///< The group of its writes in the journal, or 0 if it wrote none (set by the store).
 };
 
-/// Something a unit leaves for others, written with it and delivered after it.
+/// Something a unit leaves for others, written with it and delivered after it (Delivery.hpp).
 struct Message {
-	std::string kind{};        ///< `queue`, `topic` or `workflow`.
-	std::string name{};        ///< The queue, topic or workflow.
+	std::string kind{};        ///< `queue`, `topic` or `workflow`; `heard` and `job` are what delivery makes.
+	std::string name{};        ///< The queue, topic or workflow; the worker that hears, the job.
 	std::string id{};          ///< Its id: the same each time it is delivered.
 	json body = nullptr;       ///< What it says.
 	std::string viewer{};      ///< For whom the unit ran.
 	std::string trace{};       ///< The trace it is part of.
+	std::string order{};       ///< Those of one name with the same order are delivered one after another; "": any.
+	std::int64_t time = 0;     ///< When it was written, in ms since 1970.
 	std::int64_t due = 0;      ///< Not before this time, in ms since 1970.
+	std::int64_t dedupe = 0;   ///< Not at all if the same body was written to the same name less than this many ms ago.
 	std::int64_t tries = 0;    ///< How often it was tried.
-	std::string error{};       ///< Why the last try failed; with `aside`, why it was set aside.
+	std::string error{};       ///< Why the last try failed, or why it was set aside.
+	std::string back{};        ///< Why its steps are being taken back, or "" (a workflow).
+	std::uint64_t version = 0; ///< The version of the unit that left it (set by the store).
+	std::size_t part = 0;      ///< Its place among the topics' messages of that unit (set by the store).
+	std::string holder{};      ///< Who took it, or "" (Delivery.hpp).
 	std::int64_t sequence = 0; ///< Its place in the order written (set by the store).
 };
 
@@ -86,17 +93,5 @@ private:
 [[nodiscard]] std::optional<RunNote> runWithUndo(Store& store, const std::string& token);
 /// The newest runs, newest first. @param store The store. @param limit At most this many. @return They.
 [[nodiscard]] std::vector<RunNote> runs(Store& store, std::size_t limit);
-
-/// Messages waiting to be delivered, oldest first.
-/// @param store The store. @param now Those due by this time. @param limit At most this many. @return They.
-[[nodiscard]] std::vector<Message> waiting(Store& store, std::int64_t now, std::size_t limit);
-/// A message was delivered: it goes. @param store The store. @param sequence The message.
-void delivered(Store& store, std::int64_t sequence);
-/// A message couldn't be delivered: it is tried again later, or set aside for a person.
-/// @param store The store. @param sequence The message. @param error Why. @param due When to try again; nothing: it is
-/// set aside.
-void postpone(Store& store, std::int64_t sequence, const std::string& error, std::optional<std::int64_t> due);
-/// The messages set aside, newest first. @param store The store. @param limit At most this many. @return They.
-[[nodiscard]] std::vector<Message> setAside(Store& store, std::size_t limit);
 
 } // namespace affresco::data

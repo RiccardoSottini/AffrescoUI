@@ -80,8 +80,9 @@ struct Session {
 	int depth = 0;                  ///< Queries that read queries.
 	Work* work = nullptr;           ///< Working: what it may do besides.
 	const WorkCall* call = nullptr; ///< Working: what runs.
-	std::string step;               ///< Working: the step that runs.
-	std::size_t runs = 0;           ///< Working: the commands it ran, for their keys.
+	std::string step;               ///< Working: the step that runs, `charge`, or `charge.undo` as it is taken back.
+	std::set<std::string> steps;    ///< Working: the steps it came to.
+	std::size_t acts = 0;           ///< Working: what this step ran and left, for their keys.
 };
 
 /// A watched query, shared by the viewers who are given the same answer.
@@ -173,6 +174,9 @@ struct Server::Impl {
 	json run(const std::string& function, const std::vector<json>& arguments);
 	/// A value as JSON the program can read. @param value It. @return A view of it.
 	lisp::Value given(json value);
+	/// The key of what a piece of work does next: the same each time it is tried, so that it is done once.
+	/// @return It, or "" for work with no key of its own.
+	std::string nextKey();
 	/// Does what a step does, or answers from what is remembered. @param arguments `%step`'s. @return Its result.
 	lisp::Value step(std::span<const lisp::Value> arguments);
 
