@@ -330,6 +330,10 @@ private:
 	/// @param parts Gets the text.
 	/// @return Whether it is one.
 	bool lowerMember(const Value& form, int depth, std::vector<BindingPart>& parts);
+	/// A function on each item as a binding writes it: a word that names one, `twice`, is `(fn [it] (twice it))`.
+	/// @param function What the call is given.
+	/// @return The `fn` form, or @p function as it is if it is no such word.
+	Value writtenItemFunction(const Value& function);
 	/// Writes a call of a function on each item: `(filter (fn [x] ...) list)` as `filter(list, ...)`.
 	/// @param form The call.
 	/// @param depth How deep it is.

@@ -95,6 +95,15 @@ TEST_CASE("Lisp: style bindings: a keyword as the function is an expression") {
 	checkRows({"(map :ref x.xs)", "(filter :done x.xs)", "(sort-by :order x.xs)"});
 }
 
+TEST_CASE("Lisp: style bindings: a function's name as the function is an expression") {
+	checkRows({"(map count (map :title x.xs))", "(sort-by count (map :ref x.xs))", "(map str (map :ref x.xs))"});
+	const std::string twice = "(defn twice [n] (* 2 n))";
+	CHECK(binding("(map twice state.xs)", twice) == binding("(map #(twice %) state.xs)", twice)); // a program's own
+	// A name a let binds hides the function: no call of it is made up
+	CHECK(binding("(let [twice state.by] (map #(* % twice) state.xs))", twice) ==
+	      binding("(let [by state.by] (map #(* % by) state.xs))"));
+}
+
 TEST_CASE("Lisp: style bindings: the threading macros are expressions") {
 	checkRows({"(->> x.xs (filter :done) (map :title) count)", "(-> x.selected :title)", "(-> x :selected :i inc)"});
 }

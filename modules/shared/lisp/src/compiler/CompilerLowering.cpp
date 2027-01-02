@@ -455,11 +455,12 @@ namespace {
 /// Tells whether a call of a function on each item has the shape a binding writes: a list after the function,
 /// or `(sort-by f > list)`, and the function a keyword or `(fn [params] ...)`.
 /// @param form The call.
+/// @param function Its function, as a binding writes it.
 /// @param keyword Whether its function is a keyword that looks the item's member up.
 /// @param descending Whether it is `(sort-by f > list)`.
 /// @return true if it has.
-bool hasItemFunctionShape(const Value& form, bool keyword, bool descending) {
-	return (form.count() == 3 || descending) && (keyword || isItemFunction(form.at(1)));
+bool hasItemFunctionShape(const Value& form, const Value& function, bool keyword, bool descending) {
+	return (form.count() == 3 || descending) && (keyword || isItemFunction(function));
 }
 
 /// The text that closes a call of a function on each item.
@@ -473,6 +474,19 @@ std::string_view itemFunctionEnd(std::string_view head, bool descending) {
 
 } // namespace
 
+Value Compiler::writtenItemFunction(const Value& function) {
+	if(function.kind() != Kind::Symbol || isBindingName(function.text())) return function;
+	const std::string_view name = function.text();
+	if(!namesFunction(machine_.findGlobal(name))) return function;
+	Heap& heap = machine_.heap;
+	const Place place = function.place();
+	const Value item = heap.symbol("it", place);
+	return heap.sequence(Kind::List,
+	                     {heap.symbol("fn", place), heap.sequence(Kind::Vector, {item}, place),
+	                      heap.sequence(Kind::List, {function, item}, place)},
+	                     place);
+}
+
 bool Compiler::lowerItemFunction(const Value& form, int depth, std::vector<BindingPart>& parts) {
 	if(lowerSetGiven(form, depth, parts) || lowerReduce(form, depth, parts)) return true;
 	const std::string_view head = tableWord(calledName(form));
@@ -481,7 +495,9 @@ bool Compiler::lowerItemFunction(const Value& form, int depth, std::vector<Bindi
 	const bool descending = isDescendingSort(form);
 	// A keyword is the function that looks it up, as in Clojure: (sort-by :d xs) is sort(xs, it.d)
 	const bool keyword = form.at(1).kind() == Kind::Keyword && head != "map-indexed";
-	if(found == itemFunctions.end() || !hasItemFunctionShape(form, keyword, descending)) return false;
+	if(found == itemFunctions.end()) return false;
+	const Value function = head == "map-indexed" ? form.at(1) : writtenItemFunction(form.at(1));
+	if(!hasItemFunctionShape(form, function, keyword, descending)) return false;
 	parts.push_back({std::string(found->expression) + "(", {}, false, {}, {}});
 	lowerForm(form.at(form.count() - 1), depth + 1, parts);
 	parts.push_back({head == "remove" ? ", !(" : ", ", {}, false, {}, {}});
@@ -490,7 +506,7 @@ bool Compiler::lowerItemFunction(const Value& form, int depth, std::vector<Bindi
 		lowerKey(form.at(1), depth, parts);
 	} else {
 		const bool test = std::ranges::contains(testingItemFunctions, head) || (head == "some" && test_);
-		lowerFunctionBody(form.at(1), std::span(found->names).first(found->parameters), depth, parts, test);
+		lowerFunctionBody(function, std::span(found->names).first(found->parameters), depth, parts, test);
 	}
 	parts.push_back({std::string(itemFunctionEnd(head, descending)), {}, false, {}, {}});
 	return true;
