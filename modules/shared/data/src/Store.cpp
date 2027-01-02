@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS archive(seq INTEGER PRIMARY KEY, migration INTEGER NO
 	id TEXT NOT NULL, recordSeq INTEGER, created INTEGER NOT NULL, updated INTEGER NOT NULL, body TEXT NOT NULL,
 	reason TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS archive_lookup ON archive(migration, id);
-INSERT OR IGNORE INTO meta(key, value) VALUES('format', '1');
+INSERT INTO meta(key, value) VALUES('format', '1') ON CONFLICT(key) DO NOTHING;
 )sql";
 
 /// Fails with an unknown record.
@@ -60,11 +60,12 @@ struct ReferringField {
 /// @return Their ids (at most 1,000).
 std::vector<std::string> referrers(Store::Impl& impl, const ReferringField& referring, const std::string& id) {
 	const bool list = referring.field.type == FieldType::List;
+	const sql::Dialect& dialect = impl.db.dialect();
 	const Prepared read(
-	    impl, list ? "SELECT id FROM records WHERE collection = ?1 AND EXISTS (SELECT 1 FROM json_each(body, "
-	                 "?2) WHERE value = ?3) LIMIT 1000"
-		           : "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 LIMIT 1000");
-	read->bind(1, referring.collection).bind(2, "$." + referring.name).bind(3, id);
+	    impl, "SELECT id FROM records WHERE collection = ?1 AND " +
+	              (list ? dialect.has("body", "?2", "?3") : dialect.compare(dialect.field("body", "?2"), "=", "?3")) +
+	              " LIMIT 1000");
+	read->bind(1, referring.collection).bind(2, "$." + referring.name).bindValue(3, id);
 	std::vector<std::string> ids;
 	while(read->step()) ids.push_back(read->text(0));
 	return ids;
@@ -178,6 +179,13 @@ Store::Impl::Impl(std::filesystem::path path)
 	loadModels();
 }
 
+Store::Impl::Impl(std::shared_ptr<sql::Engine> engine)
+    : db(std::move(engine)), clock(systemNow), verify(environmentVariable("AFFRESCOUI_VERIFY_UPDATES") == "1") {
+	const std::string tables = std::string(schema) + db.dialect().recordsToo();
+	db.run(tables.c_str());
+	loadModels();
+}
+
 Prepared::Prepared(Store::Impl& impl, std::string_view text) : statements_(impl.statements) {
 	if(const auto kept = statements_.find(text); kept != statements_.end()) kept_ = statements_.extract(kept);
 	if(kept_) {
@@ -268,7 +276,11 @@ std::optional<std::vector<Store::Impl::Touched>> Store::Impl::touchedSince(const
 
 void Store::Impl::writeBody(const std::string& collection, const Row& row, std::vector<std::string> fields) {
 	const Prepared write(*this, "UPDATE records SET body = ?1, updated = ?2 WHERE collection = ?3 AND id = ?4");
-	write->bind(1, row.body.dump()).bind(2, row.updated).bind(3, collection).bind(4, row.id).run();
+	write->bind(1, (newer.empty() ? row.body : fitNewer(collection, row.body)).dump())
+	    .bind(2, row.updated)
+	    .bind(3, collection)
+	    .bind(4, row.id)
+	    .run();
 	touch(collection, row.id, false, std::move(fields));
 }
 
@@ -279,17 +291,27 @@ bool Store::Impl::taken(std::int64_t sequence) {
 }
 
 void Store::Impl::insertRow(const std::string& collection, Row& row) {
-	if(rowCount(collection) >= Limits::records)
+	const bool counts = !db.engine() || counted++ % trimEvery == 0; // a question of its own, to a database elsewhere
+	if(counts && rowCount(collection) >= Limits::records)
 		throw DataError("limit", std::format("{}: at most {} records", collection, Limits::records));
-	const Prepared write(*this,
-	                     "INSERT INTO records(seq, collection, id, created, updated, body) VALUES(?1, ?2, ?3, ?4, "
-	                     "?5, ?6)");
-	if(row.sequence > 0 && !taken(row.sequence)) write->bind(1, row.sequence);
-	else write->bindNull(1);
-	write->bind(2, collection).bind(3, row.id).bind(4, row.created).bind(5, row.updated).bind(6, row.body.dump()).run();
-	row.sequence = db.lastRow();
+	const bool placed = row.sequence > 0 && !taken(row.sequence);
+	const Prepared write(*this, placed ? "INSERT INTO records(collection, id, created, updated, body, seq) "
+	                                     "VALUES(?1, ?2, ?3, ?4, ?5, ?6)"
+	                                   : "INSERT INTO records(collection, id, created, updated, body) "
+	                                     "VALUES(?1, ?2, ?3, ?4, ?5)" +
+	                                         db.dialect().givingBack("seq"));
+	write->bind(1, collection).bind(2, row.id).bind(3, row.created).bind(4, row.updated);
+	write->bind(5, (newer.empty() ? row.body : fitNewer(collection, row.body)).dump());
+	if(placed) write->bind(6, row.sequence).run();
+	else row.sequence = numbered(*write);
 	touch(collection, row.id, true);
 	touches.back().made = true;
+}
+
+std::int64_t Store::Impl::numbered(sql::Statement& write) const {
+	const std::int64_t given = write.step() ? write.integer(0) : 0;
+	write.reset();
+	return given > 0 ? given : db.lastRow();
 }
 
 void Store::Impl::deleteRow(const std::string& collection, const std::string& id) {
@@ -340,9 +362,10 @@ void Store::Impl::checkLinks(const Model& model, const json& fields, const std::
 					                                         referred.get<std::string>(), target->to));
 		}
 		if(field.unique) {
-			const Prepared same(*this,
-			                    "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 AND "
-			                    "id != ?4 LIMIT 1");
+			const sql::Dialect& dialect = db.dialect();
+			const Prepared same(*this, "SELECT id FROM records WHERE collection = ?1 AND " +
+			                               dialect.compare(dialect.field("body", "?2"), "=", "?3") +
+			                               " AND id != ?4 LIMIT 1");
 			same->bind(1, model.name).bind(2, "$." + name).bindValue(3, *value).bind(4, id);
 			if(same->step())
 				throw DataError("unique", std::format("{}: '{}' already has {}", placeOf(where, name), same->text(0),
@@ -374,6 +397,13 @@ std::string Store::Impl::nextId(const std::string& collection) {
 
 Store::Store(std::filesystem::path file) : impl_(std::make_unique<Impl>(std::move(file))) {}
 
+Store::Store(const sql::Engine& /*engine*/, std::unique_ptr<Impl> impl) : impl_(std::move(impl)) {}
+
+Store Store::over(std::shared_ptr<sql::Engine> engine) {
+	const sql::Engine& connection = *engine;
+	return {connection, std::make_unique<Impl>(std::move(engine))};
+}
+
 Store::~Store() = default;
 
 const std::filesystem::path& Store::file() const noexcept { return impl_->file; }
@@ -389,6 +419,11 @@ void Store::setIdPrefix(const std::string& prefix) {
 const Models& Store::models() const noexcept { return impl_->models; }
 
 std::uint64_t Store::changes() const noexcept { return impl_->changes; }
+
+std::int64_t Store::waited() const noexcept {
+	const sql::Engine* const engine = impl_->db.engine();
+	return engine ? engine->waited() : 0;
+}
 
 void Store::notify(const std::string& collection) {
 	++impl_->changes;
@@ -406,7 +441,7 @@ Record Store::insert(const std::string& collection, const json& fields, const st
 	const Model& model = impl.modelOf(collection, where);
 	if(!fields.is_object()) throw DataError("invalid", where + ": expected a record: an object of fields");
 	json declared = validateRecord(model, fields, where);
-	sql::Transaction transaction(impl.db);
+	sql::Transaction transaction(impl.db, sql::Holds::Records);
 	std::string id;
 	if(const auto given = fields.find("id"); given != fields.end() && !given->is_null()) {
 		if(!given->is_string() || !isRecordId(given->get<std::string>()))
@@ -449,7 +484,7 @@ Record Store::update(const std::string& collection, const std::string& id, const
 		const bool had = was != row->body.end();
 		if(had != (now != declared.end()) || (had && !sameValue(*was, *now))) written.push_back(name);
 	}
-	sql::Transaction transaction(impl.db);
+	sql::Transaction transaction(impl.db, sql::Holds::Records);
 	impl.checkLinks(model, declared, id, where);
 	for(const std::string& name : model.order) row->body.erase(name); // the undeclared ones stay, unread
 	for(const auto& [name, value] : declared.items()) row->body[name] = value;
@@ -467,7 +502,7 @@ void Store::remove(const std::string& collection, const std::string& id, const s
 	(void)impl.modelOf(collection, where);
 	const std::optional<Row> row = impl.row(collection, id);
 	if(!row) notFound(collection, id);
-	sql::Transaction transaction(impl.db);
+	sql::Transaction transaction(impl.db, sql::Holds::Records);
 	std::set<std::string> touched = {collection};
 	impl.releaseReferences(collection, id, author, touched);
 	impl.deleteRow(collection, id);
@@ -574,7 +609,8 @@ void Store::keep(std::string_view name, const json& value) {
 		sql::Statement(impl_->db, "DELETE FROM meta WHERE key = ?1").bind(1, key).run();
 		return;
 	}
-	sql::Statement write(impl_->db, "INSERT OR REPLACE INTO meta(key, value) VALUES(?1, ?2)");
+	sql::Statement write(impl_->db, "INSERT INTO meta(key, value) VALUES(?1, ?2) "
+	                                "ON CONFLICT(key) DO UPDATE SET value = excluded.value");
 	write.bind(1, key).bind(2, value.dump()).run();
 }
 

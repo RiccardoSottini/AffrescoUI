@@ -40,11 +40,25 @@ target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::document affre
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::spaces)                 # spaces*.cpp
 add_test(NAME server COMMAND affrescoui_server_tests WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
 
+# The same tests, and those of the record store, on a PostgreSQL: where AFFRESCOUI_TEST_POSTGRES names one (Stores.hpp)
+if(TARGET affrescoui_postgres)
+	target_sources(affrescoui_server_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit/data_migrations.cpp
+		${PROJECT_SOURCE_DIR}/tests/unit/data_refresh.cpp ${PROJECT_SOURCE_DIR}/tests/unit/data_store.cpp)
+	target_include_directories(affrescoui_server_tests PRIVATE $<TARGET_PROPERTY:affrescoui_postgres,SOURCE_DIR>/src
+		$<TARGET_PROPERTY:affrescoui_vcs,SOURCE_DIR>/src) # HistoryFiles.hpp: Sha256.hpp
+	target_compile_definitions(affrescoui_server_tests PRIVATE AFFRESCOUI_WITH_POSTGRES)
+	target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::postgres)
+endif()
+
 # The command itself, as anyone runs it: serves the example, orders, restarts it (POSIX: it is stopped by a signal)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND AND NOT WIN32)
 	add_test(NAME serve_osteria COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/serve_osteria.py
 		$<TARGET_FILE:affrescoui_serve>)
+	# The same, killed at every step of its work; on AFFRESCOUI_TEST_POSTGRES where there is one
+	add_test(NAME kill_osteria COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/kill_osteria.py
+		$<TARGET_FILE:affrescoui_serve>)
+	set_tests_properties(kill_osteria PROPERTIES TIMEOUT 600)
 	add_dependencies(affrescoui_server_tests affrescoui_serve)
 	if(AFFRESCOUI_BUILD_TOOLS) # every conformance file, against the address of a server that the command serves
 		add_test(NAME conform_osteria COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/conform_osteria.py

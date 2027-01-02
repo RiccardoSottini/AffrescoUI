@@ -7,7 +7,7 @@ no library is used: what strangers send is read here, within bounds. Target: `af
 | Header | Offers |
 |---|---|
 | `Graphql.hpp` | `addGraphql`: a program's routes, for an `http::Router`; `GraphqlOptions`: what `api` is handed, registered operations, `open` |
-| `Operations.hpp` | `Ledger`: registered operations, and who uses what; `openLedger(file)`: tables of its own in a SQLite file |
+| `Operations.hpp` | `Ledger`: registered operations, and who uses what; `openLedger(where)`: tables of its own beside the records |
 | `Schema.hpp` | `schemaOf(contract)`: a role's schema; `write`: its text (SDL) |
 | `Document.hpp` | `parse`: a document, and its `Limits` |
 | `Validation.hpp` | `validate`: whether a schema can answer a document; `partsUsed`: what of the server it uses |

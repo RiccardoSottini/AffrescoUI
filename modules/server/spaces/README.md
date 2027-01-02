@@ -26,6 +26,9 @@ spaces->ask(owner, {{"do", "switch"}, {"space", "kitchen"}, {"on", false}});
 binding carries a space's names, and `{"type": "space", "do": "list"}` what people ask about spaces. The HTTP and GraphQL
 bindings carry neither yet: a contract is the shared server's, so they have no such name.
 
+**On a store that several processes share** (a PostgreSQL) there are none: a space's records are a file beside one process, so each
+would have a list of its own. The server says so as it starts, and refuses every name of a space.
+
 ## What a space is made of
 
 Models, queries, commands, workers, jobs, rules with `:always` and `:never`, and functions. It reads the server's queries

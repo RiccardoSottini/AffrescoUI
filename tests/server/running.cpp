@@ -63,6 +63,25 @@ TEST_CASE("a run has so many operations, and so much time") {
 	request.name = "spin";
 	CHECK(refused(slow.call(Room::staff("owner"), request)).kind == RefusalKind::Limit);
 	CHECK(looked < 1000000); // stopped after its 200 ms, long before its operations
+
+	// A store elsewhere that is slow isn't the program's doing
+	Environment far = room.environment();
+	std::int64_t passed = 0;
+	far.stopwatch = [&passed] { return passed += 50000; };
+	far.waited = [&passed] { return passed; };
+	Server patient(spin, std::move(far));
+	CHECK(refused(patient.call(Room::staff("owner"), request)).kind == RefusalKind::Limit);
+	CHECK(passed > 1000000); // by its operations
+}
+
+TEST_CASE("a text with a character 0 in it is refused, whatever the store could keep") {
+	Room room;
+	json with = carbonara();
+	with["lines"][0]["note"] = std::string("no\0salt", 7);
+	CHECK(refused(room.run(Room::guest(7), "placeOrder", with)).kind == RefusalKind::Shape);
+	CHECK(refused(room.run(Room::guest(7), "placeOrder", carbonara(), std::string("k\0", 2))).kind ==
+	      RefusalKind::Shape);
+	(void)done(room.run(Room::guest(7), "placeOrder", carbonara()));
 }
 
 TEST_CASE("another program takes over between two calls") {

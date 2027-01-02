@@ -45,6 +45,10 @@ struct WorksOptions {
 	std::function<Viewer(const Definition& definition)> acting{};
 	bool workers = true;                           ///< Whether this process delivers messages and runs workflows.
 	bool jobs = true;                              ///< Whether it runs jobs.
+	/// The workers, workflows and jobs this process runs, where others run the rest; std::nullopt: all of them. Every
+	/// process hands events on, whoever listens.
+	std::optional<std::set<std::string>> only{};
+	std::string process{}; ///< This process's id, where others share the store (data::holderOf()).
 	std::int64_t leaseMs = 60000;                  ///< How long a message is held between two signs of life.
 	Faults faults{};                               ///< What goes wrong on purpose.
 	telemetry::Telemetry* telemetry = nullptr;     ///< Where work is watched from, or nullptr. Outlives the work.

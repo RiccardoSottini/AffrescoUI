@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS steps(seq INTEGER PRIMARY KEY AUTOINCREMENT, run TEXT
 	result TEXT NOT NULL, UNIQUE(run, step));
 CREATE TABLE IF NOT EXISTS jobs(name TEXT PRIMARY KEY, last INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sent(name TEXT NOT NULL, body TEXT NOT NULL, until INTEGER NOT NULL, PRIMARY KEY(name, body));
-INSERT OR IGNORE INTO meta(key, value) VALUES('version', '0');
+INSERT INTO meta(key, value) VALUES('version', '0') ON CONFLICT(key) DO NOTHING;
 )sql"; ///< Made when the first unit is asked for.
 
 /// A message of the current row. @param read Its columns: seq, kind, name, id, ord, time, due, holder, tries, error,
@@ -63,8 +63,13 @@ std::vector<Message> messagesOf(const Prepared& read) {
 	return found;
 }
 
-/// A list as SQLite's json_each() reads it. @param names The names. @return It.
+/// A list as a statement reads it (sql::Dialect::isOneOf()). @param names The names. @return It.
 std::string listed(const std::vector<std::string>& names) { return json(names).dump(); }
+
+/// Whether a message `m` is next of its order: those of its name and order before it are gone, or set aside.
+constexpr const char* isNext =
+    " (m.ord = '' OR NOT EXISTS (SELECT 1 FROM messages e WHERE e.kind = m.kind AND e.name = m.name AND "
+    "e.ord = m.ord AND e.ord != '' AND e.aside = 0 AND e.seq < m.seq))";
 
 /// Changes a message its holder still has. @param store The store. @param message It. @param text The statement: its
 /// parameters are ?1 the message, ?2 the holder, then the values. @param values They, integers and texts.
@@ -96,7 +101,7 @@ void UnitAccess::tell(Store& store) {
 void leaveMessage(Store::Impl& impl, const Message& message) {
 	if(message.dedupe > 0) {
 		Prepared(impl, "DELETE FROM sent WHERE until <= ?1")->bind(1, message.time).run();
-		const Prepared once(impl, "INSERT OR IGNORE INTO sent(name, body, until) VALUES(?1, ?2, ?3)");
+		const Prepared once(impl, "INSERT INTO sent(name, body, until) VALUES(?1, ?2, ?3) ON CONFLICT DO NOTHING");
 		once->bind(1, message.name).bind(2, sha256::hex(message.body.dump())).bind(3, message.time + message.dedupe);
 		once->run();
 		if(impl.db.changes() == 0) return;
@@ -113,14 +118,14 @@ void leaveMessage(Store::Impl& impl, const Message& message) {
 }
 
 std::optional<Message> take(Store& store, const Claim& claim) {
-	const Prepared write(UnitAccess::of(store), R"sql(
-UPDATE messages SET leased = ?1, holder = ?2 WHERE seq = (SELECT m.seq FROM messages m WHERE m.aside = 0
-	AND m.kind IN (SELECT value FROM json_each(?3)) AND m.due <= ?4 AND m.leased <= ?4
-	AND m.name NOT IN (SELECT value FROM json_each(?5))
-	AND (m.ord = '' OR NOT EXISTS (SELECT 1 FROM messages e WHERE e.kind = m.kind AND e.name = m.name AND e.ord = m.ord
-		AND e.ord != '' AND e.aside = 0 AND e.seq < m.seq))
-	ORDER BY m.seq LIMIT 1)
-RETURNING seq, kind, name, id, ord, time, due, holder, tries, error, back, note)sql");
+	Store::Impl& impl = UnitAccess::of(store);
+	const sql::Dialect& dialect = impl.db.dialect();
+	const Prepared write(
+	    impl, "UPDATE messages SET leased = ?1, holder = ?2 WHERE seq = (SELECT m.seq FROM messages m WHERE "
+	          "m.aside = 0 AND " +
+	              dialect.isOneOf("m.kind", "?3") + " AND m.due <= ?4 AND m.leased <= ?4 AND NOT " +
+	              dialect.isOneOf("m.name", "?5") + " AND" + isNext + " ORDER BY m.seq LIMIT 1" + dialect.skipTaken() +
+	              ") RETURNING seq, kind, name, id, ord, time, due, holder, tries, error, back, note");
 	write->bind(1, claim.until).bind(2, claim.holder).bind(3, listed(claim.kinds)).bind(4, claim.now);
 	write->bind(5, listed(claim.except));
 	const std::vector<Message> taken = messagesOf(write);
@@ -183,7 +188,7 @@ bool keepStep(Store& store, const Message& message, const std::string& step, con
 	Store::Impl& impl = UnitAccess::of(store);
 	sql::Transaction transaction(impl.db);
 	if(!change(store, message, "UPDATE messages SET tries = 0 WHERE seq = ?1 AND holder = ?2")) return false;
-	const Prepared keep(impl, "INSERT OR IGNORE INTO steps(run, step, result) VALUES(?1, ?2, ?3)");
+	const Prepared keep(impl, "INSERT INTO steps(run, step, result) VALUES(?1, ?2, ?3) ON CONFLICT DO NOTHING");
 	keep->bind(1, message.id).bind(2, step).bind(3, json{{"result", result}}.dump()).run();
 	transaction.commit();
 	return true;
@@ -232,11 +237,11 @@ bool sendAgain(Store& store, std::int64_t sequence, std::int64_t now, const std:
 }
 
 std::optional<std::int64_t> nextDue(Store& store, const Claim& claim) {
-	const Prepared read(UnitAccess::of(store), R"sql(
-SELECT MIN(MAX(m.due, m.leased)) FROM messages m WHERE m.aside = 0 AND m.kind IN (SELECT value FROM json_each(?1))
-	AND m.name NOT IN (SELECT value FROM json_each(?2))
-	AND (m.ord = '' OR NOT EXISTS (SELECT 1 FROM messages e WHERE e.kind = m.kind AND e.name = m.name AND e.ord = m.ord
-		AND e.ord != '' AND e.aside = 0 AND e.seq < m.seq)))sql");
+	Store::Impl& impl = UnitAccess::of(store);
+	const sql::Dialect& dialect = impl.db.dialect();
+	const Prepared read(impl, "SELECT MIN(" + dialect.later("m.due", "m.leased") +
+	                              ") FROM messages m WHERE m.aside = 0 AND " + dialect.isOneOf("m.kind", "?1") +
+	                              " AND NOT " + dialect.isOneOf("m.name", "?2") + " AND" + isNext);
 	read->bind(1, listed(claim.kinds)).bind(2, listed(claim.except));
 	if(!read->step() || read->isNull(0)) return std::nullopt;
 	return read->integer(0);

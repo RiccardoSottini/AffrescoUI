@@ -63,7 +63,7 @@ TEST_CASE("served work: the clock closes the day, once") {
 	guest->say(call("run", 2, {{"command", "payBill"}, {"key", "k2"}}));
 	(void)guest->hear("done");
 	REQUIRE(until([&] { return osteria.elsewhere.calls("print").size() == 2; }));
-	data::Store records(osteria.folder.path / "osteria.sqlite"); // as another process sees them
+	data::Store records = osteria.records(); // as another process sees them
 	const auto closed = [&] {
 		json days = json::array();
 		for(const data::JournalEntry& entry : records.journal(1000))

@@ -106,20 +106,19 @@ int answered(const std::function<int()>& body) {
 	}
 }
 
-/// Where an app's server runs. @param line The command line. @param app The app. @return It.
-Infrastructure whereFor(const Line& line, const ServerApp& app) {
-	const std::string name = line.value("--infrastructure");
-	Infrastructure made = infrastructureOf(app, name.empty() ? "laptop" : name, line.value("--process"));
-	if(line.has("--data")) made.store = line.value("--data");
-	if(line.has("--listen")) made.listen = line.value("--listen");
-	if(line.has("--allow-remote")) made.allowRemote = true;
-	if(const std::string url = line.value("--url"); !url.empty()) made.entry.url = url;
-	if(made.provided->entry.behindProxy && made.entry.url.empty())
-		made.notes.emplace_back(
-		    "The entry is behind a proxy and nothing says the address people open: only this machine's "
-		    "own addresses are answered. Say it with --url, or with the entry's :host.");
-	made.recordCalls = !line.has("--no-record");
-	made.openGraphql = made.openGraphql && !made.allowRemote && made.entry.url.empty(); // else registered ones only
+/// An option that is a whole number. @param line The command line. @param name The option. @param most The most it may
+/// be; the least is 1. @return It.
+int whole(const Line& line, std::string_view name, int most) {
+	const std::string text = line.value(name);
+	int count = 0;
+	const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), count);
+	if(error != std::errc() || end != text.data() + text.size() || count < 1 || count > most)
+		throw WrongLine(std::string(name) + " takes a whole number, at most " + std::to_string(most));
+	return count;
+}
+
+/// Leads connections where a command line says. @param line It. @param app The app. @param made Gets it.
+void addConnections(const Line& line, const ServerApp& app, Infrastructure& made) {
 	for(const std::string& one : line.all("--connection")) {
 		const std::size_t equals = one.find('=');
 		const std::string connection = one.substr(0, equals);
@@ -129,6 +128,27 @@ Infrastructure whereFor(const Line& line, const ServerApp& app) {
 		made.refused.erase(connection);
 		made.recorded.erase(connection);
 	}
+}
+
+/// Where an app's server runs. @param line The command line. @param app The app. @return It.
+Infrastructure whereFor(const Line& line, const ServerApp& app) {
+	const std::string name = line.value("--infrastructure");
+	Infrastructure made = infrastructureOf(app, name.empty() ? "laptop" : name, line.value("--process"));
+	if(line.has("--data")) {
+		if(made.store.isShared())
+			throw WrongLine("--data names a file, and the records of " + made.name + " are in " + made.store.text());
+		made.store = std::filesystem::path(line.value("--data"));
+	}
+	if(line.has("--listen")) made.listen = line.value("--listen");
+	if(line.has("--allow-remote")) made.allowRemote = true;
+	if(const std::string url = line.value("--url"); !url.empty()) made.entry.url = url;
+	if(made.provided->entry.behindProxy && made.entry.url.empty())
+		made.notes.emplace_back(
+		    "The entry is behind a proxy and nothing says the address people open: only this machine's "
+		    "own addresses are answered. Say it with --url, or with the entry's :host.");
+	made.recordCalls = made.recordCalls && !line.has("--no-record");
+	made.openGraphql = made.openGraphql && !made.allowRemote && made.entry.url.empty(); // else registered ones only
+	addConnections(line, app, made);
 	for(std::string& host : line.all("--private-host")) {
 		if(net::isPrivateHost(host)) // a public one is outside this machine still
 			std::erase_if(made.refused, [&](const auto& one) {
@@ -163,7 +183,7 @@ void sayWhomItCalls(const ServerApp& app, const Infrastructure& infrastructure) 
 void sayWhatIsKept(const Infrastructure& infrastructure) {
 	if(!infrastructure.recordCalls) return;
 	constexpr std::int64_t day = 86'400'000;
-	std::cerr << "note: calls are recorded in " << callsFile(infrastructure.store).string() << " for "
+	std::cerr << "note: calls are recorded in " << callsFile(infrastructure.store.file).string() << " for "
 	          << evidence::Runs::Keep{}.ms / day
 	          << " days, without what is :private, to try a change on them (affrescoui evidence --runs): --no-record "
 	             "turns it off\n";
@@ -251,12 +271,7 @@ signin::Grant grantIn(const Line& line) {
 		grant.names[name.substr(0, equals)] = whole ? json(number) : json(value);
 	}
 	if(line.has("--hours")) {
-		const std::string hours = line.value("--hours");
-		int count = 0;
-		const auto [end, error] = std::from_chars(hours.data(), hours.data() + hours.size(), count);
-		if(error != std::errc() || end != hours.data() + hours.size() || count < 1 || count > 100'000)
-			throw WrongLine("--hours takes a whole number of hours");
-		grant.until = timeNow() + std::int64_t{count} * 3'600'000;
+		grant.until = timeNow() + std::int64_t{whole(line, "--hours", 100'000)} * 3'600'000;
 	}
 	return grant;
 }
@@ -295,7 +310,7 @@ std::vector<std::string> tracesOf(data::Store& store, const std::string& record)
 std::string_view usage() noexcept {
 	return "  serve <app> [--infrastructure NAME [--process NAME]] [--data FILE] [--listen ADDRESS:PORT]\n"
 	       "              [--allow-remote] [--url URL] [--given FILE] [--answers FILE]... [--connection NAME=URL]...\n"
-	       "              [--private-host HOST]... [--no-record]\n"
+	       "              [--private-host HOST]... [--no-record] [--lease SECONDS]\n"
 	       "  grant <app> --code ID | --token ID [--name NAME=VALUE]... [--role ROLE]... [--hours N] [--note TEXT]\n"
 	       "              [--agent NAME]\n"
 	       "  grant <app> --list | --take-back PLACE\n"
@@ -308,7 +323,7 @@ int serveCommand(std::span<const std::string_view> args) {
 	return answered([&] {
 		const Line line(args,
 		                {"--infrastructure", "--process", "--data", "--listen", "--url", "--given", "--answers",
-		                 "--connection", "--private-host"},
+		                 "--connection", "--private-host", "--lease"},
 		                {"--allow-remote", "--no-record"});
 		ServerApp app = readApp(line.plain(0, "which app"));
 		line.atMost(1);
@@ -318,6 +333,7 @@ int serveCommand(std::span<const std::string_view> args) {
 		sayWhomItCalls(app, options.infrastructure);
 		sayWhatIsKept(options.infrastructure);
 		options.given = givenIn(line.value("--given"));
+		if(line.has("--lease")) options.staying.lease = std::chrono::seconds(whole(line, "--lease", 3600));
 		blockSignals();
 		std::vector<std::unique_ptr<Part>> parts = usualParts();
 		parts.insert(parts.begin(), changing(app, options.infrastructure)); // it says what the others begin with
@@ -339,7 +355,7 @@ int grantCommand(std::span<const std::string_view> args) {
 		const ServerApp app = readApp(line.plain(0, "which app"));
 		line.atMost(1);
 		const Infrastructure where = whereFor(line, app);
-		const std::shared_ptr<signin::Vault> vault = signin::openVault(where.store);
+		const std::shared_ptr<signin::Vault> vault = signin::openVault(where.store, where.signing);
 		if(line.has("--list")) return list(*vault), 0;
 		if(line.has("--take-back")) {
 			if(signin::SignIn(vault).takeBack(line.value("--take-back"))) return 0;
@@ -383,14 +399,16 @@ int traceCommand(std::span<const std::string_view> args) {
 		const std::string& asked = line.plain(1, "which record or trace");
 		line.atMost(2);
 		const Infrastructure where = whereFor(line, app);
-		if(!std::filesystem::exists(where.store))
-			throw std::runtime_error("nothing was served from " + where.store.string());
+		if(!where.store.isShared() && !std::filesystem::exists(where.store.file))
+			throw std::runtime_error("nothing was served from " + where.store.text());
+		if(where.store.isShared())
+			throw std::runtime_error("telemetry is kept in each process's memory, or sent to a collector: ask there");
 		std::vector<std::string> traces{asked};
 		if(!telemetry::parseTraceId(asked)) {
-			data::Store store(where.store);
+			data::Store store = where.store.open();
 			traces = tracesOf(store, asked);
 		}
-		const std::shared_ptr<telemetry::Table> table = openTelemetry(where.store);
+		const std::shared_ptr<telemetry::Table> table = openTelemetry(where.store.file);
 		bool any = false;
 		for(const std::string& trace : traces) {
 			const std::vector<telemetry::CallText> calls = telemetry::readCalls(*table, {.trace = trace});

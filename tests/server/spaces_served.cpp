@@ -17,6 +17,13 @@ using test::Evening;
 using test::HttpClient;
 using test::Someone;
 
+/// Whether the server's store is one that spaces can be beside. @return true if so.
+bool isAlone() {
+	if(places::postgresAddress().empty()) return true;
+	MESSAGE("not asked: spaces aren't served on a store that processes share (served_processes.cpp)");
+	return false;
+}
+
 /// What is still to get ready, as a cook reads it. @param cook They. @return The records.
 json toPrepare(Someone& cook) {
 	cook.say(call("read", 90, {{"query", "kitchen/toPrepare"}}));
@@ -50,6 +57,7 @@ json space(Someone& who, const json& more) {
 } // namespace
 
 TEST_CASE("spaces served: the kitchen's own list, filled by the kitchen and by a dish that runs out") {
+	if(!isAlone()) return;
 	Evening osteria;
 	const auto cook = osteria.kitchen();
 	cook->say(call("run", 1, {{"command", "kitchen/addPrep"}, {"key", "a"}, {"with", {{"what", "Basil"}}}}));
@@ -72,6 +80,7 @@ TEST_CASE("spaces served: the kitchen's own list, filled by the kitchen and by a
 }
 
 TEST_CASE("spaces served: nobody else has the kitchen's list, whichever way they ask") {
+	if(!isAlone()) return;
 	const Evening osteria;
 	const auto guest = osteria.guest();
 	int id = 0;
@@ -98,6 +107,7 @@ TEST_CASE("spaces served: nobody else has the kitchen's list, whichever way they
 }
 
 TEST_CASE("spaces served: its owner sees it, switches it off, and what it made can be everyone's") {
+	if(!isAlone()) return;
 	const Evening osteria;
 	const auto cook = osteria.kitchen();
 	const auto leo = osteria.welcomed({{"token", osteria.owner}});

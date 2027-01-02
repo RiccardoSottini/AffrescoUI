@@ -46,7 +46,8 @@ public:
 	AgentsPart(AgentsPart&&) = delete;
 	AgentsPart& operator=(AgentsPart&&) = delete;
 	void join(Running& running) override {
-		const std::string path = pathOf(*running.program, "mcp");
+		where_ = &running.infrastructure;
+		const std::string path = pathOf(*where_, *running.program, "mcp");
 		if(path.empty()) return;
 		const auto standing = std::make_shared<Standing>(running.signIn);
 		server::Home& home = running.home;
@@ -62,8 +63,9 @@ public:
 		running.bindings["mcp"] = path;
 	}
 	void routes(const std::shared_ptr<const server::Program>& program, http::Router& routes) override {
-		const std::string path = pathOf(*program, "mcp");
-		if(agents_ && !path.empty()) agents::addTo(routes, path, agents_, program->bounds().bodyKb * 1024);
+		if(!agents_) return;
+		const std::string path = pathOf(*where_, *program, "mcp");
+		if(!path.empty()) agents::addTo(routes, path, agents_, program->bounds().bodyKb * 1024);
 	}
 	void resume(const std::shared_ptr<const server::Program>& program) override {
 		if(!agents_) return;
@@ -95,7 +97,7 @@ private:
 			return standing->begin(session, std::move(end));
 		};
 		options.asked = verbOf(running, "ask");
-		if(!running.infrastructure.frozen) options.proposed = verbOf(running, "propose");
+		if(running.infrastructure.mayChange()) options.proposed = verbOf(running, "propose");
 		if(running.links.programAt)
 			options.programAt = [&home, links = &running.links](const std::string& commit) {
 				std::optional<json> program;
@@ -117,6 +119,7 @@ private:
 	}
 
 	std::shared_ptr<agents::Agents> agents_; ///< The conversations, or null.
+	const Infrastructure* where_ = nullptr;  ///< Where it runs.
 	std::function<void()> look_;             ///< Ends those whose sign-in no longer stands.
 };
 

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -31,7 +32,8 @@ public:
 	/// Holds what it is joined to. @param running What is there.
 	explicit Engine(const Running& running)
 	    : infrastructure_(running.infrastructure), program_(running.program), serving_(running.home),
-	      telemetry_(running.telemetry), clock_(running.clock) {}
+	      telemetry_(running.telemetry), clock_(running.clock), neighbours_(running.neighbours), holds_(running.holds) {
+	}
 	~Engine() {
 		if(!home_) return;
 		stopping_ = true;
@@ -77,12 +79,14 @@ public:
 private:
 	/// Makes the server the work is done with, on its thread. @param served See begin(). @return It.
 	std::unique_ptr<server::Server> made(const std::shared_ptr<telemetry::Program>& served) {
-		store_ = std::make_unique<data::Store>(infrastructure_.store);
+		store_ = infrastructure_.store.openOwned();
+		if(neighbours_) data::readThrough(*store_, neighbours_->readsThrough());
 		watched_ = std::make_shared<server::Watched>(telemetry_);
 		watched_->serve(*program_, served);
 		server::Environment environment = server::realEnvironment();
 		environment.clock = clock_;
 		environment.stores.emplace("main", server::openRecords(*store_));
+		environment.waited = [this] { return store_->waited(); };
 		environment.observer = watched_;
 		auto server = std::make_unique<server::Server>(program_, std::move(environment));
 		seen_ = store_->changes();
@@ -95,10 +99,21 @@ private:
 		options.store = store_.get();
 		options.clock = clock_;
 		options.ids = server::realEnvironment().ids;
+		options.leaseMs = holds_.count();
+		options.process = neighbours_ ? neighbours_->id() : "";
 		options.connections = connectionsOf(infrastructure_, *program_);
 		options.source =
 		    infrastructure_.entry.url.empty() ? "http://" + infrastructure_.listen : infrastructure_.entry.url;
+		if(infrastructure_.provided) {
+			const infrastructure::Process& process = infrastructure_.provided->process;
+			std::set<std::string> only(process.workers.begin(), process.workers.end());
+			only.insert(process.workflows.begin(), process.workflows.end());
+			only.insert(process.jobs.begin(), process.jobs.end());
+			options.only = std::move(only);
+		}
 		options.bus = [this](const server::CloudEvent& event) {
+			if(neighbours_) // every process hears it, this one's server too, after what was written before it
+				return data::publish(*store_, {.name = event.topic(), .body = event.data}, clock_());
 			tellWritten(); // a watcher hears of a change before the event it came with
 			if(!serving_.post([topic = event.topic(), data = event.data, id = event.id](server::Server& server) {
 				   server.tell(topic, data, id);
@@ -147,7 +162,7 @@ private:
 	/// Tells the serving server which models the work wrote, for its watches.
 	void tellWritten() {
 		const std::uint64_t now = store_->changes();
-		if(now == seen_) return;
+		if(now == seen_ || neighbours_) return; // or Neighbours tells it, with what others wrote
 		std::set<std::string> models;
 		if(const auto written = store_->writtenSince(seen_))
 			for(const data::WrittenRecord& record : *written) models.insert(record.collection);
@@ -162,6 +177,8 @@ private:
 	server::Home& serving_;                          ///< The server that answers people.
 	telemetry::Telemetry& telemetry_;                ///< Where to say things.
 	const std::function<std::int64_t()> clock_;      ///< The time.
+	Neighbours* const neighbours_;                   ///< The other processes on the store, or nullptr.
+	const std::chrono::milliseconds holds_;          ///< See Running::holds.
 	std::unique_ptr<data::Store> store_;             ///< Its own connection to the records.
 	std::shared_ptr<server::Watched> watched_;       ///< Its calls, watched.
 	std::unique_ptr<server::Works> works_;           ///< The work.
@@ -185,9 +202,11 @@ public:
 			there.program = program;
 			engine_ = std::make_shared<Engine>(there);
 			engine_->begin(there.watched.served());
-			there.watched.whenQueued([engine = std::weak_ptr(engine_)] {
+			const auto wake = [engine = std::weak_ptr(engine_)] {
 				if(const auto still = engine.lock()) still->wake();
-			});
+			};
+			there.watched.whenQueued(wake);
+			if(there.neighbours) there.neighbours->whenNews(wake);
 		};
 		served_ = [&watched = running.watched] { return watched.served(); };
 		begin_(running.program);

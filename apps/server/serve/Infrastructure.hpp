@@ -5,6 +5,7 @@
 /// secrets, where telemetry goes. It is worked out from the app's infrastructure (modules/server/infrastructure).
 
 #include <affresco/ask/Asking.hpp>
+#include <affresco/data/Where.hpp>
 #include <affresco/http/Server.hpp>
 #include <affresco/infrastructure/Provided.hpp>
 #include <affresco/server/Connections.hpp>
@@ -27,7 +28,8 @@ struct ServerApp;
 /// Where a server runs.
 struct Infrastructure {
 	std::string name = "laptop";             ///< Its name.
-	std::filesystem::path store;             ///< The SQLite file of the server's store; empty for one in memory.
+	data::Where store;                       ///< Where the server's records are; by itself, memory.
+	std::string signing;                     ///< What signs who may enter; "" for a key beside the store's file.
 	std::string listen = "127.0.0.1:7420";   ///< The address it listens on.
 	bool allowRemote = false;                ///< Whether that may be another than this computer's own.
 	http::Entry entry{};                     ///< Where requests come in.
@@ -45,6 +47,10 @@ struct Infrastructure {
 	std::optional<ask::Price> modelPrice{}; ///< What it costs, for the resource's `:budget`.
 	server::Exchange exchange{}; ///< What answers every call to another system, none leaving; empty: connectionsOf().
 	bool frozen = false;         ///< The app changes only through the infrastructure's rollout (`:changes frozen`).
+	/// Whether it may be changed while it runs. Where several processes share the records, none is: each would go on
+	/// with a history of its own, and the next to start would run another program than the rest.
+	/// @return true if so.
+	[[nodiscard]] bool mayChange() const noexcept { return !frozen && !store.isShared(); }
 	/// Whether a GraphQL operation nobody registered is answered: only where nobody else can reach the server.
 	bool openGraphql = false;
 	bool recordCalls = true; ///< Whether calls are recorded, to be asked of a change to the program (callsFile()).

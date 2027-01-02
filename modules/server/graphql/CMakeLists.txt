@@ -13,7 +13,7 @@ affrescoui_module(graphql
 	src/Planner.cpp
 	src/Print.cpp
 	src/Schema.cpp
-	src/SqliteLedger.cpp
+	src/StoredLedger.cpp
 	src/Subscription.cpp
 	src/Taking.cpp
 	src/Uses.cpp
@@ -22,4 +22,4 @@ affrescoui_module(graphql
 	src/Way.cpp
 	src/Wire.cpp)
 target_link_libraries(affrescoui_graphql PUBLIC affrescoui::core affrescoui::server_core affrescoui::contract affrescoui::api
-	affrescoui::http PRIVATE affrescoui::data)
+	affrescoui::http affrescoui::data)

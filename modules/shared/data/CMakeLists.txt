@@ -3,8 +3,10 @@ affrescoui_module(data
 	src/Changes.cpp
 	src/Csv.cpp
 	src/Delivery.cpp
+	src/Dialect.cpp
 	src/Migration.cpp
 	src/Model.cpp
+	src/Processes.cpp
 	src/Query.cpp
 	src/Sqlite.cpp
 	src/Store.cpp
@@ -13,6 +15,7 @@ affrescoui_module(data
 	src/StoreQuery.cpp
 	src/StoreReplica.cpp
 	src/Unit.cpp
+	src/Where.cpp
 	${AFFRESCOUI_SQLITE_SOURCES})
 target_link_libraries(affrescoui_data PUBLIC affrescoui::core nlohmann_json::nlohmann_json)
 target_include_directories(affrescoui_data SYSTEM PRIVATE ${AFFRESCOUI_SQLITE_DIR})

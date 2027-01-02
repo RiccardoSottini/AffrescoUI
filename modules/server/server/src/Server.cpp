@@ -25,9 +25,12 @@ Server::Impl::Entered::Entered(Impl& impl, Session& session)
 	impl_.session = &session;
 	const Bounds& bounds = impl_.program->bounds();
 	impl_.interpreter->setBudget({.operations = bounds.operations, .bytes = bounds.bytes});
-	impl_.until = impl_.environment.stopwatch && session.doing != Doing::Working
-	                  ? impl_.environment.stopwatch() + bounds.runMs * 1000
-	                  : 0;
+	impl_.until =
+	    impl_.environment.stopwatch && session.doing != Doing::Working ? impl_.worked() + bounds.runMs * 1000 : 0;
+}
+
+std::int64_t Server::Impl::worked() const {
+	return environment.stopwatch() - (environment.waited ? environment.waited() : 0);
 }
 
 Server::Impl::Entered::~Entered() {
@@ -49,7 +52,7 @@ std::unique_ptr<lisp::Interpreter> Server::Impl::loaded(const Program& from) {
 		throw ProgramError({{true, error.message(), error.file(), error.line(), error.column(), error.definition()}});
 	}
 	made->setPure(false);
-	made->setDeadline([this] { return until != 0 && environment.stopwatch() > until; });
+	made->setDeadline([this] { return until != 0 && worked() > until; });
 	return made;
 }
 
@@ -224,6 +227,19 @@ bool shallow(const json& value, int left) {
 
 constexpr std::size_t maxKeyBytes = 200; ///< Of a caller's key, a name or an id.
 
+/// Whether a text in a value, or a name, has a character 0 in it. @param value It, which isn't deep. @return true if
+/// so.
+// NOLINTNEXTLINE(misc-no-recursion): bounded, as shallow()
+bool hasZero(const json& value) {
+	constexpr char zero = '\0';
+	if(value.is_string()) return value.get_ref<const std::string&>().contains(zero);
+	if(value.is_array()) return std::ranges::any_of(value, hasZero);
+	if(!value.is_object()) return false;
+	return std::ranges::any_of(value.get_ref<const json::object_t&>(), [](const auto& member) {
+		return member.first.contains(zero) || hasZero(member.second);
+	});
+}
+
 } // namespace
 
 void Server::Impl::checkCall(const Viewer& viewer, const Request& request) const {
@@ -234,6 +250,9 @@ void Server::Impl::checkCall(const Viewer& viewer, const Request& request) const
 	if(request.with.dump().size() + request.pull.dump().size() > program->bounds().bodyKb * 1024 ||
 	   request.key.size() > maxKeyBytes || request.name.size() > maxKeyBytes)
 		refuse(RefusalKind::Limit, "This message is too large.");
+	constexpr char zero = '\0'; // not every store can keep it in a text
+	if(hasZero(request.with) || request.key.contains(zero) || request.node.contains(zero))
+		refuse(RefusalKind::Shape, "A text can't have a character 0 in it.", "with");
 }
 
 void Server::Impl::checkPace(const Viewer& viewer) {

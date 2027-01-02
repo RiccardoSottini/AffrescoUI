@@ -38,7 +38,7 @@ told one thing at a time, in order. An idle connection has no thread and no buff
 - **Limits** (`Limits`): the head, the body, messages, connections, requests of one address (an IPv6 client is its /64
   network), and time for each. A reader too slow for what waits for it is cut.
 
-`GET /healthz` answers while the process is alive; `GET /readyz` asks `ServerOptions::ready`. A handler has no time
+`GET /healthz` and `GET /livez` answer while the process is alive; `GET /readyz` asks `ServerOptions::ready`. A handler has no time
 limit of its own: whoever writes one that waits bounds the wait.
 
 Tests: `tests/server/http_*.cpp`; fuzzing: `tests/fuzz/http_request.cpp`, `tests/fuzz/websocket.cpp`.

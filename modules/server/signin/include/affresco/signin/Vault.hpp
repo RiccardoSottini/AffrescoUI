@@ -5,10 +5,10 @@
 /// is, and its hash.
 
 #include <affresco/core/Json.hpp>
+#include <affresco/data/Where.hpp>
 #include <affresco/signin/Grant.hpp>
 
 #include <cstdint>
-#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -78,12 +78,14 @@ public:
 	virtual void forget(std::int64_t now) = 0;
 };
 
-/// Opens a vault in tables of its own in a SQLite file, which may be the one the records are in.
-/// @param file The file; empty for one in memory.
-/// @param key The server's key, where an infrastructure provides it; empty: it is in `<file>.key`, which only its owner
-/// may read, and is made if there is none.
+/// Opens a vault in tables of its own, which may be beside the records: a server's processes then share its sessions,
+/// and what one of them takes back is taken back in all.
+/// @param where Where; by itself, in memory.
+/// @param key The server's key, where an infrastructure provides it. Empty: it is in `<file>.key`, which only its owner
+/// may read, and is made if there is none; in memory it is a new one.
 /// @return It.
-/// @throws std::runtime_error If it can't be opened, or others may read the key.
-[[nodiscard]] std::unique_ptr<Vault> openVault(const std::filesystem::path& file, std::string key = {});
+/// @throws std::runtime_error If it can't be opened, if others may read the key, or if several processes may share
+/// where it is and no key is given: each would refuse what another signed.
+[[nodiscard]] std::unique_ptr<Vault> openVault(const data::Where& where, std::string key = {});
 
 } // namespace affresco::signin

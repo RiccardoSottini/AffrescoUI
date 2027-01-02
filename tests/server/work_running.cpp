@@ -14,7 +14,6 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
-#include <filesystem>
 #include <functional>
 #include <map>
 #include <set>
@@ -389,20 +388,16 @@ TEST_CASE("one trace follows a press through the queue, the steps and the calls"
 }
 
 TEST_CASE("two processes work on one store while a third takes orders") {
-	const std::filesystem::path folder =
-	    std::filesystem::temp_directory_path() /
-	    ("affrescoui-works-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
-	std::filesystem::create_directories(folder);
-	const std::filesystem::path file = folder / "main.sqlite";
+	const Place place;
 	constexpr int orders = 40;
 	std::atomic<int> printed = 0;
 	std::atomic<bool> open = true;
 	std::string wrong;
 	{
-		/// One process: a store of its own on the file, and a server.
+		/// One process: a store of its own on the records, and a server.
 		struct Process {
-			/// Opens it. @param file The file. @param seed Of its ids.
-			Process(const std::filesystem::path& file, std::uint64_t seed) : store(file) {
+			/// Opens it. @param place The records. @param seed Of its ids.
+			Process(const Place& place, std::uint64_t seed) : store(place.open()) {
 				Environment environment = fixedEnvironment(clock, seed);
 				ids = environment.ids;
 				environment.stores.emplace("main", openRecords(store));
@@ -415,11 +410,11 @@ TEST_CASE("two processes work on one store while a third takes orders") {
 			data::Store store;                                                             ///< The records.
 			std::unique_ptr<Server> server;                                                ///< The server.
 		};
-		Process counter(file, 1);
+		Process counter(place, 1);
 		counter.store.insert(
 		    "dishes", {{"id", "dish_carbonara"}, {"name", "Carbonara"}, {"course", "main"}, {"price", 1400}}, "test");
 		const auto print = [&](std::uint64_t seed) {
-			Process process(file, seed);
+			Process process(place, seed);
 			WorksOptions options;
 			options.store = &process.store;
 			options.clock = [&process] { return *process.clock; };
@@ -451,7 +446,6 @@ TEST_CASE("two processes work on one store while a third takes orders") {
 		CHECK(data::waiting(counter.store, evening, 10).empty());
 		CHECK(data::setAside(counter.store, 10).empty());
 	}
-	std::filesystem::remove_all(folder);
 }
 
 TEST_CASE("the example's cases of work hold, and its work is safe to run twice and to stop anywhere") {

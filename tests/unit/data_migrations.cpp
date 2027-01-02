@@ -3,6 +3,8 @@
 /// that fails leaves the store untouched; a destructive change archives what it drops and a revert brings it back;
 /// a field the models stop declaring keeps its values; compareModels classifies changes like a schema registry.
 
+#include "../Stores.hpp"
+
 #include <affresco/data/Changes.hpp>
 #include <affresco/data/Store.hpp>
 
@@ -91,7 +93,7 @@ json withoutTimes(json records) {
 
 TEST_CASE("migrations: random records migrate and the inverse round-trips them") {
 	for(unsigned seed = 1; seed <= 8; ++seed) {
-		Store store;
+		Store store = affresco::places::openStore();
 		const json before = randomSongs(store, seed);
 		const auto planned = store.plan(version2());
 		CHECK(planned.ok());
@@ -112,7 +114,7 @@ TEST_CASE("migrations: random records migrate and the inverse round-trips them")
 }
 
 TEST_CASE("migrations: a record that fails leaves the store untouched") {
-	Store store;
+	Store store = affresco::places::openStore();
 	const json before = randomSongs(store, 3);
 	(void)store.insert("songs", {{"title", "huge"}, {"duration", 9007199254740}}, "app");
 	json narrow = version2(); // a maximum the huge one breaks once converted
@@ -135,7 +137,7 @@ TEST_CASE("migrations: a record that fails leaves the store untouched") {
 }
 
 TEST_CASE("migrations: a drop archives the values, and the revert brings them back") {
-	Store store;
+	Store store = affresco::places::openStore();
 	const json before = randomSongs(store, 5);
 	json dropped = version1();
 	dropped["songs"]["version"] = 2;
@@ -156,7 +158,7 @@ TEST_CASE("migrations: a drop archives the values, and the revert brings them ba
 }
 
 TEST_CASE("migrations: without an inverse, the revert restores the archive") {
-	Store store;
+	Store store = affresco::places::openStore();
 	const json before = randomSongs(store, 7);
 	json textual = version1(); // durations become texts, with no way back written
 	textual["songs"]["version"] = 2;
@@ -173,7 +175,7 @@ TEST_CASE("migrations: without an inverse, the revert restores the archive") {
 }
 
 TEST_CASE("migrations: a field the models stop declaring keeps its values") {
-	Store store;
+	Store store = affresco::places::openStore();
 	const json before = randomSongs(store, 9);
 	json hidden = version1();
 	hidden["songs"]["fields"].erase("legacy");
@@ -219,7 +221,7 @@ TEST_CASE("migrations: malformed models and migrations are refused with their pl
 	                affresco::DocumentError);
 	CHECK_THROWS_AS((void)parseModels(json::parse(R"({"a": {"fields": {"r": {"type": "reference", "to": "b"}}}})")),
 	                affresco::DocumentError);
-	Store store;
+	Store store = affresco::places::openStore();
 	json bad = version2();
 	bad["songs"]["migrations"][0]["steps"][0] = {{"rename", "artist"}}; // no "to"
 	CHECK_THROWS_AS((void)store.follow(bad, "test"), affresco::DocumentError);

@@ -2,12 +2,15 @@
 
 /// @file
 /// data::sql: a thin RAII layer over SQLite: a connection, prepared statements with bound parameters, and
-/// transactions. Every statement's text is a constant of the data module; documents only ever give bound values.
+/// transactions. Every statement's text is a constant of the module that uses it; documents only ever give bound
+/// values. Another database can stand under the same three classes (Engine.hpp).
 
 #include "affresco/core/Json.hpp"
+#include "affresco/data/Engine.hpp"
 
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -24,6 +27,8 @@ public:
 	/// @param file The file; empty for an in-memory database.
 	/// @throws DataError "io" if it can't be opened.
 	explicit Database(const std::filesystem::path& file);
+	/// Uses another database. @param engine Its connection, not shared with another thread.
+	explicit Database(std::shared_ptr<Engine> engine);
 	~Database();
 	Database(const Database&) = delete;
 	Database& operator=(const Database&) = delete;
@@ -36,26 +41,34 @@ public:
 	void run(const char* text);
 
 	/// The connection.
-	/// @return It.
+	/// @return It, or nullptr when it is another database's.
 	[[nodiscard]] sqlite3* handle() const noexcept { return db_; }
 
-	/// The rowid of the last insert.
+	/// The other database, if it is one.
+	/// @return It, or nullptr for SQLite.
+	[[nodiscard]] Engine* engine() const noexcept { return engine_.get(); }
+	/// How the database says what differs.
 	/// @return It.
+	[[nodiscard]] const Dialect& dialect() const noexcept { return engine_ ? engine_->dialect() : sqliteDialect(); }
+
+	/// The rowid of the last insert.
+	/// @return It; 0 for another database, whose statement gives it back (Dialect::givingBack()).
 	[[nodiscard]] std::int64_t lastRow() const noexcept;
 
 	/// Rows changed by the last statement.
 	/// @return The count.
 	[[nodiscard]] int changes() const noexcept;
 
-	/// The last error, for messages.
-	/// @return The text.
+	/// SQLite's last error, for messages.
+	/// @return The text, "" for another database.
 	[[nodiscard]] std::string error() const;
 
 private:
-	sqlite3* db_ = nullptr; ///< The connection.
+	sqlite3* db_ = nullptr;          ///< The connection, for SQLite.
+	std::shared_ptr<Engine> engine_; ///< Or another database's.
 };
 
-/// Copies a whole database into another one (SQLite's online backup), replacing what it held.
+/// Copies a whole database into another one (SQLite's online backup), replacing what it held. Both are SQLite's.
 /// @param from The database copied.
 /// @param to The copy.
 /// @throws DataError "io" on failure.
@@ -123,7 +136,8 @@ public:
 
 private:
 	Database& database_;                ///< The connection.
-	sqlite3_stmt* statement_ = nullptr; ///< The statement.
+	sqlite3_stmt* statement_ = nullptr; ///< The statement, for SQLite.
+	std::unique_ptr<Cursor> cursor_;    ///< Or another database's.
 };
 
 /// A transaction: committed by commit(), rolled back if it goes out of scope first. Nested ones are savepoints.
@@ -131,7 +145,8 @@ class Transaction {
 public:
 	/// Begins one.
 	/// @param database The connection; outlives it.
-	explicit Transaction(Database& database);
+	/// @param holds What other processes can't do meanwhile, in another database: in SQLite one writes at a time.
+	explicit Transaction(Database& database, Holds holds = Holds::Rows);
 	~Transaction();
 	Transaction(const Transaction&) = delete;
 	Transaction& operator=(const Transaction&) = delete;

@@ -21,6 +21,9 @@ the amalgamation compiled in, `cmake/AffrescoUISqlite.cmake`).
 | `Store.hpp` | `Store`: `follow` (the models of a version: create and seed, migrate, revert, check), `plan` (the same on a copy), `copy`, `insert`, `update`, `remove`, `get`, `query`, `count`, `run`, `Batch` (one step of undo), `undo`, `redo`, `undoElsewhere` (what another device sent last), `journal`, `archived`, `restoreArchived`, `outline` (versions and counts, never a record), `onChange`, `changes`; for the same app on another device, `placed`, `placedAfter`, `writtenSince`, `take` (records sent together, whatever their order), `replicate` and `setIdPrefix`; `keep` and `kept`, a small value a caller keeps with the records; `LiveQuery`, which tells when its results change |
 | `Unit.hpp` | `Unit`: several writes kept whole or not at all, with a note of who ran what (`RunNote`: viewer, agent, command, commit, key, undo token, result) and the messages it leaves (`Message`); `takeBack`; `versionOf`, a number that grows with each unit; `runWithKey`, `runWithUndo`, `runs` |
 | `Delivery.hpp` | For what delivers a unit's messages: `take` one under a lease, `hold` it for longer, `delivered`, `postpone`, `giveUp`, `sendAgain`; `fanOut` of an event to its listeners; a workflow's finished steps (`keepStep`, `stepsOf`, `dropStep`, `turnBack`); a job's due times, each seen to once (`fire`); `lengthOf` a queue |
+| `Where.hpp` | `Where`: where records are kept, a file, memory or another database, opened by everyone who needs a connection |
+| `Engine.hpp` | `sql::Engine`, another database under the same `sql::Database`, `sql::Statement` and `sql::Transaction` ([`postgres`](../../server/postgres/README.md)); `sql::Dialect`, what databases say differently |
+| `Processes.hpp` | Several processes on one store: who may begin beside whom (`arrive`), their leases, what the others wrote and published (`newsSince`), what a dead one held |
 | `Csv.hpp` | `parseCsv` (RFC 4180) and `importCsv`: rows into a collection, columns by header or mapping, cells converted to the fields' types, failing rows reported, all or none if asked |
 
 ## Invariants
@@ -79,6 +82,9 @@ src/
   Store.cpp             opening the database, records, the query builder, outlines, live queries
   StoreJournal.cpp      the journal, undo and redo, the archive
   StoreFollow.cpp       following models: create and seed or import, migrate, revert, check; plan
+  Where.cpp             where records are
+  Dialect.cpp           SQLite's way of saying things
+  Processes.cpp         the processes that share a store
   Csv.cpp               CSV import
 CMakeLists.txt          the affrescoui_data target, with SQLite's amalgamation
 ```

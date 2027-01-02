@@ -41,8 +41,9 @@ constexpr std::array<Names, 7> everyKind = {"store", "queue", "bus", "files", "c
 constexpr std::array<Names, 1> inKeys = {"in"};
 /// Of a SQLite file.
 constexpr std::array<Names, 1> sqliteKeys = {"copyTo"};
-/// Of a PostgreSQL.
-constexpr std::array<Names, 4> postgresKeys = {"product", "size", "copies", "url"};
+/// Of a PostgreSQL: a provider's, or the one at an address, with the secrets that are its password and the key the
+/// server signs with.
+constexpr std::array<Names, 7> postgresKeys = {"product", "size", "copies", "url", "password", "signing", "schema"};
 /// Of a bucket.
 constexpr std::array<Names, 3> bucketKeys = {"product", "bucket", "url"};
 /// Of a model.
@@ -66,10 +67,17 @@ std::string_view kafkaBreaks(std::string_view promise, const json& /*is*/) {
 	return promise == "dedupe" || promise == "delay" ? "hands every message over as soon as it can, repeats too" : "";
 }
 
+/// Whether this build has what speaks to a PostgreSQL (AFFRESCOUI_POSTGRES).
+#ifdef AFFRESCOUI_WITH_POSTGRES
+constexpr bool speaksPostgres = true;
+#else
+constexpr bool speaksPostgres = false;
+#endif
+
 /// The products.
 constexpr std::array products = {
     Product{"sqlite", "a SQLite file", storeKind, sqliteKeys, Takes::Text, true},
-    Product{"postgres", "a PostgreSQL", storeKind, postgresKeys},
+    Product{"postgres", "a PostgreSQL", storeKind, postgresKeys, Takes::Nothing, speaksPostgres},
     Product{"table", "a table in the store", tableKinds, inKeys, Takes::Nothing, true},
     Product{"journal", "the journal of the store", busKind, inKeys, Takes::Nothing, true},
     Product{"folder", "a folder", filesKind, {}, Takes::Text, true},
@@ -91,11 +99,13 @@ const Adapter* adapterFor(std::string_view provider) noexcept {
 
 const Adapter* writerFor(const Infrastructure& infrastructure) {
 	if(!infrastructure.provider().empty()) return adapterFor(infrastructure.provider());
-	// Containers mount what they keep at a path of their own; a laptop's files are beside the app
+	// Containers mount what they keep, and their secrets, at paths of their own; a laptop's files are beside the app
 	const Resource* store = nullptr;
 	for(const Resource& one : infrastructure.resources())
 		if(one.kind == "store") store = &one;
-	const bool inContainer = store && store->is.value("value", "").starts_with('/');
+	const bool isMounted = infrastructure.document().value("secrets", json::object()).value("type", "") == "files";
+	const bool inContainer =
+	    store && (store->is.value("value", "").starts_with('/') || (store->product == "postgres" && isMounted));
 	return inContainer ? &composeAdapter() : nullptr;
 }
 

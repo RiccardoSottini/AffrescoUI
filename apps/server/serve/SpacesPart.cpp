@@ -4,13 +4,16 @@
 #include "Parts.hpp"
 
 #include <affresco/live/Messages.hpp>
+#include <affresco/server/Beside.hpp>
 #include <affresco/server/Environment.hpp>
 #include <affresco/spaces/Spaces.hpp>
 
 #include <atomic>
 #include <chrono>
+#include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <set>
 #include <string>
@@ -29,12 +32,50 @@ std::set<std::string> aloneIn(const server::Program& program) {
 	return alone.is_string() ? std::set<std::string>{alone.get<std::string>()} : alone.get<std::set<std::string>>();
 }
 
+/// What a call that names a space is told where spaces can't be: everyone the same, whatever the name.
+/// @return The refusal.
+server::Refusal nowhere() {
+	return {.kind = server::RefusalKind::Missing,
+	        .message = "People's own spaces aren't served here: several processes share this server's records, and a "
+	                   "space's are one process's."};
+}
+
+/// Stands where spaces would, on a store that several processes share, and refuses each by name. A space's records and
+/// programs are files beside one process's: with several, each would have a kitchen's list of its own, and lose it.
+class Nowhere final : public server::Beside {
+public:
+	[[nodiscard]] server::Answer call(server::Server& /*server*/, const server::Viewer& /*viewer*/,
+	                                  const server::Request& /*request*/) override {
+		return nowhere();
+	}
+	/// Refuses it, as call() does. @return The refusal.
+	[[nodiscard]] server::Answer watch(server::Server& /*server*/, const server::Viewer& /*viewer*/,
+	                                   const server::Request& /*request*/, const std::string& /*connection*/,
+	                                   std::function<void(const server::Change&)> /*told*/,
+	                                   std::uint64_t& /*id*/) override {
+		return nowhere();
+	}
+	[[nodiscard]] server::Answer undo(server::Server& /*server*/, const server::Viewer& /*viewer*/,
+	                                  const std::string& /*token*/, const std::string& /*key*/) override {
+		return nowhere();
+	}
+	[[nodiscard]] bool offers(server::Server& /*server*/, const server::Viewer& /*viewer*/,
+	                          const std::string& /*command*/) override {
+		return false;
+	}
+	void unwatch(std::uint64_t /*id*/) override {}
+	void leave(const std::string& /*connection*/) override {}
+	void told(server::Server& /*server*/, const std::string& /*topic*/, const json& /*event*/,
+	          const std::string& /*id*/) override {}
+	void moved(server::Server& /*server*/) override {}
+};
+
 /// The spaces, on the server's thread. What waits there holds them, so they outlive their part if need be.
 class Beside : public std::enable_shared_from_this<Beside> {
 public:
 	/// Holds what they are joined to. @param running What is there.
 	explicit Beside(const Running& running) : home_(running.home), telemetry_(running.telemetry) {
-		const std::filesystem::path& store = running.infrastructure.store;
+		const std::filesystem::path& store = running.infrastructure.store.file;
 		options_.folder = running.folder.empty() ? std::filesystem::path() : running.folder / "spaces";
 		options_.alone = aloneIn(*running.program);
 		options_.kept = spacesFolder(store);
@@ -149,6 +190,7 @@ public:
 	void join(Running& running) override {
 		auto beside = std::make_shared<Beside>(running);
 		if(!beside->any()) return;
+		if(running.infrastructure.store.isShared()) return refuse(running);
 		beside_ = std::move(beside);
 		home_ = &running.home;
 		(void)home_->post([there = beside_](server::Server& server) { there->open(server); });
@@ -166,6 +208,20 @@ public:
 	}
 
 private:
+	/// Serves none, and says so: as it starts, and to whoever asks. @param running What is there.
+	static void refuse(Running& running) {
+		running.telemetry.say(telemetry::Level::warn,
+		                      "People's own spaces (spaces/, :spaces) aren't served: the records are in " +
+		                          running.infrastructure.store.text() +
+		                          ", which several processes share, and a space's are a file beside one process's.",
+		                      json::object(), running.program->commit());
+		(void)running.home.post([](server::Server& server) { server.stand(std::make_shared<Nowhere>()); });
+		running.links.verbs["space"] = [](server::Server& /*server*/, const server::Viewer& /*viewer*/,
+		                                  const live::Other& asked, const live::Reply& reply) {
+			reply(json::parse(live::answerText(asked.id, server::Verb::Read, nowhere())));
+		};
+	}
+
 	std::shared_ptr<Beside> beside_; ///< Once joined, if there are any.
 	server::Home* home_ = nullptr;   ///< The server's thread, with beside_.
 };

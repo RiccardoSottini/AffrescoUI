@@ -1,8 +1,10 @@
 #pragma once
 
 /// @file
-/// Osteria, the example server (examples/osteria), on nothing real: a store in memory, a clock that stands still and
+/// Osteria, the example server (examples/osteria), on nothing real: a store of its own, a clock that stands still and
 /// ids from a seed.
+
+#include "../Stores.hpp"
 
 #include <affresco/data/Store.hpp>
 #include <affresco/server/Server.hpp>
@@ -17,6 +19,9 @@
 #include <vector>
 
 namespace affresco::server::test {
+
+using affresco::places::openStore;
+using affresco::places::Place;
 
 /// 2027-01-15T19:30:00Z: half past eight in the evening in Rome, when the kitchen takes orders.
 inline constexpr std::int64_t evening = 1800041400000;
@@ -110,7 +115,7 @@ struct Room {
 
 	std::shared_ptr<std::int64_t> clock = std::make_shared<std::int64_t>(evening); ///< The time.
 	std::shared_ptr<Heard> heard = std::make_shared<Heard>();                      ///< What it said.
-	data::Store store{{}};                                                         ///< Its records.
+	data::Store store = openStore();                                               ///< Its records.
 	std::shared_ptr<Grants> grants;                                                ///< Who may do what, if it asks.
 	Server server;                                                                 ///< The server.
 };

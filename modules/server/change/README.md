@@ -65,6 +65,8 @@ with what it `was` and `is`), `impact`, `asks`, `evidence`, `inFlight` and `part
 
 ## Not there yet
 
+- A history is one process's. `affrescoui serve` changes nothing while it runs on a store that several processes share, says so as it
+  starts, and refuses `propose`, `review` and `decide`.
 - A command's arguments aren't carried across a migration: such a change is named `breaking`.
 - What becomes of a workflow that is under way isn't chosen: the review lists it, and it goes on with its own steps.
 - Recorded calls are the host's to hand over. `affrescoui serve` does, and a review says how many are answered otherwise, never whose they are

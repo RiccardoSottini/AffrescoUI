@@ -1,5 +1,5 @@
 /// @file
-/// Registered operations and uses in a SQLite file (Operations.hpp).
+/// Registered operations and uses in a store's database (Operations.hpp).
 
 #include "affresco/graphql/Operations.hpp"
 
@@ -23,17 +23,18 @@ CREATE TABLE IF NOT EXISTS graphqlUses (part TEXT NOT NULL, day INTEGER NOT NULL
 )sql";
 
 /// See openLedger().
-class SqliteLedger final : public Ledger {
+class StoredLedger final : public Ledger {
 public:
-	/// Opens it. @param file The file.
-	explicit SqliteLedger(const std::filesystem::path& file) : database_(file) { database_.run(tables); }
+	/// Opens it. @param where Where.
+	explicit StoredLedger(const data::Where& where) : database_(where.connect()) { database_.run(tables); }
 
 	bool keep(const Registered& operation) override {
 		const std::scoped_lock lock(mutex_);
 		if(stored(operation.role, operation.hash)) return true;
 		Statement count(database_, "SELECT COUNT(*) FROM graphqlOperations");
 		if(count.step() && count.integer(0) >= static_cast<std::int64_t>(maxRegistered)) return false;
-		Statement put(database_, "INSERT INTO graphqlOperations VALUES (?, ?, ?, ?, ?)");
+		Statement put(database_, "INSERT INTO graphqlOperations VALUES (?, ?, ?, ?, ?) ON CONFLICT (role, hash) DO "
+		                         "NOTHING");
 		put.bind(1, operation.role).bind(2, operation.hash).bind(3, operation.text).bind(4, operation.by);
 		put.bind(5, operation.at).run();
 		return true;
@@ -67,8 +68,8 @@ public:
 			const auto count = static_cast<std::int64_t>(use.count);
 			more.bind(1, count).bind(2, use.part).bind(3, use.day).bind(4, use.role).bind(5, use.caller).run();
 			if(database_.changes() > 0) continue;
-			Statement put(database_, "INSERT INTO graphqlUses VALUES (?, ?, ?, ?, ?) "
-			                         "ON CONFLICT DO UPDATE SET count = count + excluded.count");
+			Statement put(database_, "INSERT INTO graphqlUses VALUES (?, ?, ?, ?, ?) ON CONFLICT (part, day, role, "
+			                         "caller) DO UPDATE SET count = graphqlUses.count + excluded.count");
 			put.bind(1, use.part).bind(2, use.day).bind(3, use.role);
 			put.bind(4, isFull(use) ? std::string_view("") : std::string_view(use.caller)).bind(5, count).run();
 		}
@@ -120,7 +121,7 @@ private:
 
 } // namespace
 
-std::unique_ptr<Ledger> openLedger(const std::filesystem::path& file) { return std::make_unique<SqliteLedger>(file); }
+std::unique_ptr<Ledger> openLedger(const data::Where& where) { return std::make_unique<StoredLedger>(where); }
 
 std::optional<std::string> hashOf(std::string_view id) {
 	constexpr std::string_view way = "sha256:";

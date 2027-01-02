@@ -107,13 +107,18 @@ void writeJson(const std::filesystem::path& file, const json& value) {
 	std::filesystem::rename(next, file);
 }
 
-/// Where an app's history is, and what is kept with it. @param infrastructure Where it runs. @return The folder.
+/// Where an app's history is, and what is kept with it. @param infrastructure Where it runs. @return The folder, or
+/// empty where several processes share the records: nothing is changed there, so nothing is kept of it.
 std::filesystem::path folderOf(const Infrastructure& infrastructure) {
-	return infrastructure.store.string() + ".changes";
+	return infrastructure.store.isShared() ? "" : infrastructure.store.file.string() + ".changes";
 }
 
 /// The file of the people's keys. @param infrastructure Where the app runs. @return It.
+/// @throws std::runtime_error If nobody decides anything there.
 std::filesystem::path keysFile(const Infrastructure& infrastructure) {
+	if(infrastructure.store.isShared())
+		throw std::runtime_error("nobody needs a key here: the records are in " + infrastructure.store.text() +
+		                         ", which several processes share, so the app isn't changed while it runs");
 	return folderOf(infrastructure) / "change.keys.json";
 }
 
@@ -189,11 +194,13 @@ public:
 	/// Goes on from an app's history. @param app The app. @param infrastructure Where it runs.
 	Changing(const ServerApp& app, const Infrastructure& infrastructure)
 	    : folder_(folderOf(infrastructure)),
-	      changes_(change::appOf(app.program->document(), app.clients), host(infrastructure.frozen)) {
-		if(infrastructure.frozen) return; // its files say what runs
+	      changes_(change::appOf(app.program->document(), app.clients), host(!infrastructure.mayChange())),
+	      unchanged_(!infrastructure.frozen && infrastructure.store.isShared()) {
+		if(!infrastructure.mayChange()) return; // its files say what runs
 		if(!app.folder.empty())
-			gathering_ = std::make_shared<Gathering>(
-			    app.folder, infrastructure.recordCalls ? callsFile(infrastructure.store) : std::filesystem::path());
+			gathering_ = std::make_shared<Gathering>(app.folder, infrastructure.recordCalls
+			                                                         ? callsFile(infrastructure.store.file)
+			                                                         : std::filesystem::path());
 		const vcs::Repository::OpenedHistory opened = changes_.openHistory(folder_ / "history");
 		if(!opened.memoryOnly.empty())
 			throw std::runtime_error("the app's history can't be kept: " + opened.memoryOnly);
@@ -213,6 +220,11 @@ public:
 		if(!setAside_.empty())
 			running.telemetry.say(telemetry::Level::warn, "The app's files changed: its history starts again.",
 			                      {{"setAside", setAside_.string()}}, program()->commit());
+		if(unchanged_)
+			running.telemetry.say(telemetry::Level::warn,
+			                      "The app isn't changed while it runs, though :changes is live: several processes "
+			                      "share its records, and a change is one process's. It arrives as a new version.",
+			                      json::object(), program()->commit());
 		const std::shared_ptr<Changing> held = shared_from_this();
 		for(const char* verb : {"propose", "review", "decide"})
 			running.links.verbs[verb] = [held](server::Server& server, const server::Viewer& viewer,
@@ -276,16 +288,18 @@ private:
 		Changing& changing_; ///< Whom to.
 	};
 
-	/// What the changes are handed. What isn't there before join() is reached through this. @param frozen See
-	/// Infrastructure::frozen. @return It.
+	/// What the changes are handed. What isn't there before join() is reached through this. @param frozen Whether
+	/// it refuses them. @return It.
 	change::Host host(bool frozen) {
 		change::Host made;
 		made.now = [this] { return clock_ ? clock_() : 0; };
 		made.use = [this](std::shared_ptr<const server::Program> program) { change_(*server_, std::move(program)); };
 		made.keep = [this](const std::string& name, const json& value) {
-			writeJson(folder_ / (name + ".json"), value);
+			if(!folder_.empty()) writeJson(folder_ / (name + ".json"), value);
 		};
-		made.kept = [this](const std::string& name) { return readJson(folder_ / (name + ".json")); };
+		made.kept = [this](const std::string& name) {
+			return folder_.empty() ? json() : readJson(folder_ / (name + ".json"));
+		};
 		made.version = [this] { return server_->version(); };
 		made.tell = [this](const json& notice) { notices_.push_back(notice); };
 		made.records = [this] { return store_; };
@@ -410,6 +424,7 @@ private:
 	std::vector<json> notices_;              ///< What a message gave to tell.
 	int moments_ = 0;                        ///< See join().
 	change::Changes changes_;                ///< The changes.
+	bool unchanged_ = false;                 ///< The infrastructure allows changes, and the store doesn't.
 };
 
 /// See changing().

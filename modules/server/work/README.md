@@ -49,7 +49,9 @@ inside).
 
 `Works::turn` runs on the thread that owns its `Server`, and waits for the calls it makes. A server that also answers
 people gives its work a thread with a `Server` and a store connection of its own, and tells the first what was written
-with `Server::wrote`. Two processes, or ten, may do the same on one store.
+with `Server::wrote`. Two processes, or ten, may do the same on one store. `WorksOptions::only` says which workers,
+workflows and jobs are this process's, and `process` whose what it holds is: what a process held is free as soon as
+it is known to be gone (`data/Processes.hpp`), and not at the end of a lease.
 
 ## Where to add things
 

@@ -25,7 +25,7 @@ Answer laterAnswer(int status) {
 /// Whether a path is one of the health checks', which a balancer asks for by the process's address.
 /// @param path The path.
 /// @return true if so.
-bool isHealth(std::string_view path) { return path == "/healthz" || path == "/readyz"; }
+bool isHealth(std::string_view path) { return path == "/healthz" || path == "/livez" || path == "/readyz"; }
 
 } // namespace
 
@@ -84,7 +84,7 @@ Server::Loop::Step Server::Loop::asked(Connection& connection) {
 std::optional<Answer> Server::Loop::decide(const Request& request, Exchange& exchange) {
 	const bool reads = request.method == "GET" || request.method == "HEAD";
 	if(reads && isHealth(request.path)) {
-		if(request.path == "/healthz") return plainAnswer(200);
+		if(request.path != "/readyz") return plainAnswer(200);
 		exchange.match.route = &ready_;
 		return std::nullopt;
 	}

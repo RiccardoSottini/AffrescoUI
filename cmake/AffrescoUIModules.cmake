@@ -16,6 +16,7 @@
 
 set(AFFRESCOUI_MODULES everything CACHE STRING "The modules to build: names, or shared, ui, server, everything")
 option(AFFRESCOUI_AUDIO "Build the audio module (modules/ui/audio) and play screens' sounds, through miniaudio" ON)
+option(AFFRESCOUI_POSTGRES "Build the postgres module (modules/server/postgres): a server's records in PostgreSQL" OFF)
 
 set(AFFRESCOUI_ALL_MODULES)
 
@@ -76,6 +77,7 @@ affrescoui_declare_module(ui pages NEEDS screen html net imaging)
 affrescoui_declare_module(ui capi NEEDS screen)
 
 affrescoui_declare_module(server http NEEDS core net)
+affrescoui_declare_module(server postgres NEEDS core data) # AFFRESCOUI_POSTGRES
 affrescoui_declare_module(server documents NEEDS core vcs channel net document lisp notation)
 # affrescoui_server is the program (apps/server)
 affrescoui_declare_module(server server TARGET affrescoui_server_core NEEDS core notation lisp data telemetry)
@@ -105,6 +107,9 @@ foreach(asked IN LISTS AFFRESCOUI_MODULES)
 			if((name STREQUAL "audio" AND NOT AFFRESCOUI_AUDIO) OR (name STREQUAL "capi" AND NOT AFFRESCOUI_BUILD_CAPI))
 				continue()
 			endif()
+			if(name STREQUAL "postgres" AND NOT AFFRESCOUI_POSTGRES)
+				continue()
+			endif()
 			if(AFFRESCOUI_CROSSES_${name} AND NOT asked STREQUAL "everything")
 				continue()
 			endif()
@@ -125,7 +130,7 @@ if(EMSCRIPTEN) # a browser has no threads, which the audio module's events and s
 	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES audio)
 endif()
 if(EMSCRIPTEN OR IOS OR ANDROID) # a browser tab and a phone serve nobody
-	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES pages http documents server contract conform api graphql work evidence change
+	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES pages http postgres documents server contract conform api graphql work evidence change
 		signin live ask agents infrastructure)
 endif()
 
@@ -146,7 +151,7 @@ endforeach()
 set(AFFRESCOUI_BUILT_MODULES ${modules}) # each once, in the order they are built
 unset(modules)
 
-# The two switches older than AFFRESCOUI_MODULES say what is built, for the modules and programs that read them. A
+# The switches beside AFFRESCOUI_MODULES say what is built, for the modules and programs that read them. A
 # variable hides the cached one of the same name, so each is set only where they differ
 if("audio" IN_LIST AFFRESCOUI_BUILT_MODULES AND NOT AFFRESCOUI_AUDIO)
 	set(AFFRESCOUI_AUDIO ON)
@@ -157,6 +162,11 @@ if("capi" IN_LIST AFFRESCOUI_BUILT_MODULES AND NOT AFFRESCOUI_BUILD_CAPI)
 	set(AFFRESCOUI_BUILD_CAPI ON)
 elseif(NOT "capi" IN_LIST AFFRESCOUI_BUILT_MODULES)
 	set(AFFRESCOUI_BUILD_CAPI OFF)
+endif()
+if("postgres" IN_LIST AFFRESCOUI_BUILT_MODULES AND NOT AFFRESCOUI_POSTGRES)
+	set(AFFRESCOUI_POSTGRES ON)
+elseif(NOT "postgres" IN_LIST AFFRESCOUI_BUILT_MODULES AND AFFRESCOUI_POSTGRES)
+	set(AFFRESCOUI_POSTGRES OFF)
 endif()
 
 list(JOIN AFFRESCOUI_BUILT_MODULES " " built)
@@ -170,11 +180,12 @@ foreach(name automation intelligence html)
 		set(AFFRESCOUI_WHOLE_INTERFACE OFF)
 	endif()
 endforeach()
-# ... and the server's tests use every shared module and every one of the server's: AFFRESCOUI_WHOLE_SERVER
+# ... and the server's tests use every shared module and every one of the server's, postgres when it is there:
+# AFFRESCOUI_WHOLE_SERVER
 set(AFFRESCOUI_WHOLE_SERVER ON)
 foreach(name IN LISTS AFFRESCOUI_ALL_MODULES)
 	if(NOT AFFRESCOUI_GROUP_${name} STREQUAL "ui" AND NOT AFFRESCOUI_CROSSES_${name}
-			AND NOT name IN_LIST AFFRESCOUI_BUILT_MODULES)
+			AND NOT name STREQUAL "postgres" AND NOT name IN_LIST AFFRESCOUI_BUILT_MODULES)
 		set(AFFRESCOUI_WHOLE_SERVER OFF)
 	endif()
 endforeach()

@@ -5,6 +5,6 @@ affrescoui_module(signin
 	src/HandingOn.cpp
 	src/Routes.cpp
 	src/SignIn.cpp
-	src/SqliteVault.cpp)
-target_link_libraries(affrescoui_signin PUBLIC affrescoui::core affrescoui::server_core affrescoui::http affrescoui::net
-	PRIVATE affrescoui::data)
+	src/StoredVault.cpp)
+target_link_libraries(affrescoui_signin PUBLIC affrescoui::core affrescoui::data affrescoui::server_core affrescoui::http
+	affrescoui::net)

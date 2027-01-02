@@ -72,9 +72,9 @@ cloud product (this RFC fixes the shape an adapter fills, and names the first on
 | 9. Signing in | Codes, tokens, grants that are handed on and taken back | Accounts, workload identity, keys held by a device |
 | 10. Changing a server | Proposals, parts by several authors, signed decisions, impact, bridges, revert, `live` and `frozen`; access, cases, watching, states, replay, twice and uses as evidence | A running client taking its own revision; choosing what a workflow in flight does; the evidence of scenarios, which is "unknown"; a change of an infrastructure by revision |
 | 11. Spaces | All of it, over the live binding | |
-| 12. Infrastructure | Read and checked, drawn as a map and planned. Served: memory, a laptop, one container. Written as Terraform files: AWS | PostgreSQL, brokers and object stores as running adapters; several processes; Google Cloud and Azure, refused by name; costs; rollouts and objectives, which are checked and not evaluated; drift |
+| 12. Infrastructure | Read and checked, drawn as a map and planned. Served: memory, a laptop, one container, and several processes on one PostgreSQL in a build that has it. Written as Terraform files: AWS | Brokers and object stores as running adapters; following a rollout's steps; Google Cloud and Azure, refused by name; costs; drift; a live change, spaces and recorded calls on a store that several processes share |
 | 13. Server to server | Topics leave as CloudEvents; one trace across calls | `:server` and `:contract` on a `defconnection` |
-| 14. Telemetry | Traces, measurements, logs, the journal, OTLP, the owner's queries | Objectives measured |
+| 14. Telemetry | Traces, measurements, logs, the journal, OTLP, the owner's queries, objectives judged by each process | Objectives across processes, and over a longer time than a process has run |
 | 15. Running it | `serve`, `grant`, `key`, `trace`, `contract`, `evidence`, `map`, `infrastructure plan`, `conform` | `check` of a server's program, `replay` as a command of its own |
 | 17. The repository | The three groups, presets, components, Lisp as the only notation, MCP in the engine | |
 | 20. Conformance | `tests/exchanges`, `affrescoui conform` | Levels |
@@ -1451,6 +1451,10 @@ those words, and made in the files.
 The history, the evidence and the undo are the same in both. Only the door differs, so the same app can be `live` where it is
 written and `frozen` where it is relied on.
 
+On a store that several processes share, the server is `frozen` whatever the document says, and it says so as it starts. An older
+program and a newer one may run there side by side for an additive or a bridged change. A breaking one waits until the older
+processes are gone, so a deployment stops them first.
+
 ### 11. A person's own space on the server
 
 **Between "my client" and "everyone's server" there is a third scope.**
@@ -1492,6 +1496,7 @@ The kitchen wants a list of what to get ready before service. Nobody else needs 
 - **It can't bind anyone else.** It has no `:may` rule over a shared model, no route and no shared topic. Its rules that must
   hold cover its own models.
 - **It has its own history, and its people undo it.** An agent proposes, and one of its people accepts.
+- **It is served where one process holds the records.** Several processes over one shared store don't serve spaces yet.
 - **A grant into a space names what it is for:** `:may [kitchen/addPrep]`. One with a `:when` is about the server's records, and opens
   no space.
 - **The owner can see that a space exists, what it costs and what its program says, and can switch it off.** It runs on their
@@ -1675,8 +1680,8 @@ product with a protocol of its own gets an adapter of its own, as a kit beside t
 | Entry | HTTP/1.1, WebSocket and event streams behind TLS | A load balancer | Cloud Run, a load balancer | Container Apps' entry | `127.0.0.1` |
 
 The table says which products speak which protocol at the time of writing. It isn't a test result. The
-adapters that run today are a SQLite file, its tables, a folder, a model at an address, and OTLP. The AWS column's PostgreSQL,
-SQS and S3 are checked, planned and written as files.
+adapters that run today are a SQLite file, a PostgreSQL (in a build that has it), their tables, a folder, a model at an address,
+and OTLP. The AWS column's SQS and S3 are checked, planned and written as files.
 Telemetry reaches a provider's product directly where the product takes OTLP, and through an OpenTelemetry Collector where it
 doesn't.
 
@@ -1765,6 +1770,8 @@ Rollouts are checked as they are written today, and nothing runs them yet.
 - **When a rule breaks, the infrastructure goes back by itself, and the records go back with it,** by the migration's inverse. The
   history gains a revert whose author is the infrastructure, with the rule's sentence as its message.
 - **Only an additive or a bridged change is let in by steps** (section 10.6). A breaking one says so in its review.
+- **What is built is the check:** a rollout's rules and steps are read and judged as they are written. Sharing requests out by
+  steps is the balancer's work, and nothing follows them yet.
 
 #### 12.7 The memory infrastructure
 
@@ -2062,7 +2069,7 @@ worker printTicket: Prints an order's ticket on the kitchen's printer.          
 - **An objective is a rule over measurements,** in the form a rollout's rules have: a sentence a person reads, and a test.
   `:on server` says it is about the server as it runs, and `:over` how far back it looks.
 - **An infrastructure names the objectives that hold on it** (`:objectives`). A laptop has none.
-- **A broken objective is a topic** (not built: an objective is checked as it is written, and not measured). The server
+- **A broken objective is a topic.** The server
   publishes `objectiveBroken`, with the rule's name and sentence, to the owner. The owner's client shows it, and a worker can
   pass it on through a connection: a message, a pager. So an alert needs no system of its own.
 - **An agent may act on one, within its grant.** It reads the traces and the measurements as its person, finds the commit, and
@@ -2151,7 +2158,7 @@ machine's own loopback for the proxy that holds the certificate.
 | Queue and bus | A table and the journal, in the store | They share the store's speed | Bind them to a broker |
 | Delivery | At least once | A worker must be safe to run twice (checked) | Nothing: no other promise is portable |
 | A list | 100 records | More need a second request | `:limit`, up to `:queryRows` |
-| A run | 200 ms, 10 million operations, 64 MiB | Longer work is refused | `:limits`, or a workflow |
+| A run | 200 ms, 10 million operations, 64 MiB | Longer work is refused. Waiting for the store isn't counted | `:limits`, or a workflow |
 | A message | 64 KiB | Files go to `files`, never through a command | `:limits :bodyKb`, a route's `:maxKb` |
 | Runs | 60 a minute for each viewer | More are refused, with the kind `limit` | `:limits :runsPerMinute` |
 | Telemetry | Kept in the store for a day, and sent nowhere | After a day nothing says what happened, the journal aside | The infrastructure's `telemetry` resource |

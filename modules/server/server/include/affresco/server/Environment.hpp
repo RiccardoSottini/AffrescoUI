@@ -88,7 +88,10 @@ struct Environment {
 	std::function<std::int64_t()> clock;     ///< The time, in ms since 1970. Required.
 	std::function<std::string()> ids;        ///< A new unguessable text of letters and digits. Required.
 	std::function<std::int64_t()> stopwatch; ///< Real time in microseconds, for limits and spans; none: no time limit.
-	std::shared_ptr<Observer> observer;      ///< Who is told, or none.
+	/// How long the store has kept it waiting so far, in microseconds: a run's time (Bounds::runMs) is what the program
+	/// takes, not what another machine or another process does. None: the store is here.
+	std::function<std::int64_t()> waited{};
+	std::shared_ptr<Observer> observer; ///< Who is told, or none.
 	/// Answers one of Program::ownQueries() but `records`, which the server reads itself: its name, its checked
 	/// arguments, and who asks, who keeps the program. It gives nothing for what isn't kept here, which is refused by
 	/// name; none: all of them.

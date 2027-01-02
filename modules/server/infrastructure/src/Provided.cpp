@@ -3,6 +3,7 @@
 
 #include "affresco/infrastructure/Provided.hpp"
 
+#include "Database.hpp"
 #include "Durations.hpp"
 #include "Secrets.hpp"
 
@@ -81,10 +82,24 @@ private:
 			                    " there, which this build of the server can't use yet");
 		const std::string path = resource.is.value("value", "");
 		const bool memory = resource.product == "memory";
-		if(resource.kind == "store") out_.stores[resource.name] = memory ? fs::path() : placed(path);
+		if(resource.kind == "store") addStore(resource);
 		else if(resource.kind == "files") out_.files[resource.name] = memory ? fs::path() : placed(path);
 		else if(resource.kind == "model") addModel(resource);
 		else if(resource.kind == "telemetry") addTelemetry(resource);
+	}
+	/// Adds a store. @param resource It.
+	void addStore(const Resource& resource) {
+		if(resource.product == "memory") out_.stores[resource.name] = {};
+		else if(resource.product == "sqlite") out_.stores[resource.name] = placed(resource.is.value("value", ""));
+		else {
+			out_.stores[resource.name] = databaseOf(infrastructure_, resource, secrets());
+			out_.signing = signingOf(infrastructure_, resource, secrets());
+		}
+	}
+	/// What gives the infrastructure's secrets, its own too. @return It.
+	const Secrets& secrets() {
+		if(!secrets_) secrets_ = openSecrets(infrastructure_.document().value("secrets", json()), options_.app);
+		return secrets_;
 	}
 	/// Adds a model. @param resource It.
 	void addModel(const Resource& resource) {
@@ -108,7 +123,8 @@ private:
 		}
 		if(resource.product != "table") return;
 		const Resource* store = infrastructure_.resource(resource.is["in"].get<std::string>());
-		if(store->product == "memory") telemetry.to = Telemetered::To::Memory;
+		if(store->product != "sqlite")
+			telemetry.to = Telemetered::To::Memory; // a shared database holds the records only
 		else telemetry.file = placed(store->is.value("value", ""));
 	}
 	/// Adds the entry this machine can open.
@@ -171,6 +187,9 @@ private:
 		out_.seed = document.value("seed", std::uint64_t{0});
 		const json faults = document.value("faults", json::object());
 		out_.faults = {faults.value("deliverTwice", false), faults.value("stopBetweenSteps", false)};
+		for(const std::string& name : infrastructure_.objectives())
+			out_.objectives.push_back(infrastructure_.expectations().find(name)->second);
+		out_.hasRollout = infrastructure_.rollout().has_value();
 		out_.isLive = infrastructure_.changes() == "live";
 		const bool own = infrastructure_.name() == "laptop"; // the one place where nobody registers an operation first
 		out_.openGraphql = document.value("graphql", json::object()).value("open", own);
@@ -184,7 +203,7 @@ private:
 	/// Adds the secrets, and finds those with no value among the ones this process is given.
 	void addSecrets() {
 		const json where = infrastructure_.document().value("secrets", json());
-		const Secrets all = openSecrets(where, options_.app);
+		const Secrets& all = secrets();
 		std::set<std::string> known = infrastructure_.grants().at(out_.process.name).secrets;
 		for(const std::string& name : known) {
 			const server::Definition* secret = program_.find("defsecret", name);
@@ -207,6 +226,7 @@ private:
 	const Infrastructure& infrastructure_; ///< The infrastructure.
 	const server::Program& program_;       ///< The server.
 	const ProvideOptions& options_;        ///< Where things are.
+	Secrets secrets_;                      ///< See secrets(); empty until it is asked.
 	Provided out_;                         ///< What is given.
 };
 
@@ -232,7 +252,7 @@ Provided provide(const Infrastructure& infrastructure, const server::Program& pr
 }
 
 OpenStores::OpenStores(const Provided& provided) {
-	for(const auto& [name, file] : provided.stores) stores_.emplace(name, std::make_unique<data::Store>(file));
+	for(const auto& [name, where] : provided.stores) stores_[name] = where.openOwned();
 }
 
 void OpenStores::addTo(server::Environment& environment) {

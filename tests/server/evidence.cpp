@@ -253,8 +253,10 @@ TEST_CASE("evidence: whatever a call doesn't read can go, and its answer stays")
 }
 
 TEST_CASE("evidence: the same seed gives the same piece, and an unreadable line is refused") {
-	const Piece once = pieceOf(questionOf(atTodaysPrices()), "states");
-	CHECK(pieceOf(questionOf(atTodaysPrices()), "states").toJson() == once.toJson());
+	Question asked = questionOf(atTodaysPrices());
+	asked.budget.ms = 600'000; // its calls end it, and not the clock, which a busy machine would reach first
+	const Piece once = pieceOf(asked, "states");
+	CHECK(pieceOf(asked, "states").toJson() == once.toJson());
 	Question other = questionOf(atTodaysPrices());
 	other.seed = 8;
 	CHECK(pieceOf(other, "states").again.contains(R"("seed":8)"));

@@ -3,7 +3,6 @@
 /// takes its proposals.
 
 #include "Parts.hpp"
-#include "TelemetryFile.hpp"
 
 #include <affresco/api/Writing.hpp>
 #include <affresco/ask/Asking.hpp>
@@ -149,6 +148,7 @@ public:
 			                      json::object(), running.program->commit());
 			return;
 		}
+		where_ = &running.infrastructure;
 		reach_ = std::make_shared<Reach>(running.home, running.links);
 		watched_ = &running.watched;
 		reach_->served = running.watched.served();
@@ -167,8 +167,9 @@ public:
 		routes(running.program, running.routes);
 	}
 	void routes(const std::shared_ptr<const server::Program>& program, http::Router& routes) override {
-		const std::string path = pathOf(*program, "http");
-		if(!asking_ || path.empty()) return;
+		if(!asking_) return;
+		const std::string path = pathOf(*where_, *program, "http");
+		if(path.empty()) return;
 		http::Route route;
 		route.method = "POST";
 		route.path = path + "/ask";
@@ -210,7 +211,7 @@ private:
 			return reach->home.ask(std::move(question));
 		};
 		options.clock = running.clock;
-		if(running.links.verbs.contains("propose") && !running.infrastructure.frozen)
+		if(running.links.verbs.contains("propose") && running.infrastructure.mayChange())
 			options.propose = [reach = reach_](const server::Viewer& viewer, const json& revision) {
 				return proposed(reach, viewer, revision);
 			};
@@ -234,6 +235,7 @@ private:
 
 	std::shared_ptr<Reach> reach_;                                                        ///< The way to the server.
 	std::shared_ptr<ask::Model> model_;                                                   ///< Who answers.
+	const Infrastructure* where_ = nullptr;                                               ///< Where it runs.
 	const server::Watched* watched_ = nullptr;                                            ///< Its calls, watched.
 	std::shared_ptr<ask::Asking> asking_;                                                 ///< Who answers, or null.
 	std::function<std::variant<api::Caller, server::Refusal>(const http::Call&)> caller_; ///< Says who sent a request.
@@ -242,7 +244,7 @@ private:
 } // namespace
 
 std::function<std::optional<std::string>(const std::string&)> tracesOf(const Running& running) {
-	return [table = openTelemetry(running.infrastructure.store)](const std::string& trace) {
+	return [table = running.table](const std::string& trace) {
 		const std::vector<telemetry::CallText> calls = telemetry::readCalls(*table, {.trace = trace});
 		return calls.empty() ? std::nullopt : std::optional(telemetry::traceText(calls));
 	};

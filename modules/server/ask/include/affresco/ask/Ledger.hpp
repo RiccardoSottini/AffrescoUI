@@ -6,10 +6,10 @@
 /// so that an asking can be played again exactly.
 
 #include <affresco/core/Json.hpp>
+#include <affresco/data/Where.hpp>
 
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -81,9 +81,9 @@ public:
 	virtual void forget(std::int64_t before, std::int64_t now) = 0;
 };
 
-/// A ledger in a SQLite file, which may be the one the records are in.
-/// @param file The file; empty for one in memory. @return It.
+/// A ledger in tables of its own, which may be beside the records: the processes that share them share what was used.
+/// @param where Where; by itself, in memory. @return It.
 /// @throws data::DataError If it can't be opened.
-[[nodiscard]] std::shared_ptr<Ledger> openLedger(const std::filesystem::path& file);
+[[nodiscard]] std::shared_ptr<Ledger> openLedger(const data::Where& where);
 
 } // namespace affresco::ask

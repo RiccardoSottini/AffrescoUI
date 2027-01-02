@@ -10,6 +10,7 @@
 #include "GitIndex.hpp"
 
 #include <affresco/infrastructure/Infrastructure.hpp>
+#include <affresco/infrastructure/Judging.hpp>
 #include <affresco/infrastructure/Map.hpp>
 #include <affresco/infrastructure/Plan.hpp>
 #include <affresco/infrastructure/Provided.hpp>
@@ -18,6 +19,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -82,6 +84,9 @@ void document(std::size_t base, std::string_view text) {
 		if(text.contains("${") || text.contains("%{"))
 			for(const auto& [name, file] : infrastructure::filesOf(nullptr, revision))
 				if(file.contains("${file(") || file.contains("${path.")) broken("a text became an expression");
+		for(const auto& [name, rule] : made.expectations()) // judged with everything known, and with nothing
+			for(const std::optional<double> known : {std::optional(2.0), std::optional<double>()})
+				(void)infrastructure::holds(rule, [&](const std::string&, const std::string&) { return known; });
 		(void)infrastructure::provide(made, program(), {.app = "/nowhere", .file = {}, .data = {}, .process = ""});
 	} catch(const affresco::DocumentError&) { // refused, by name
 		return;

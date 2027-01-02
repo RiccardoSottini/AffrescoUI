@@ -5,6 +5,7 @@
 /// (a binding) or works for it (its workers) is a Part, joined to them in one place.
 
 #include "Infrastructure.hpp"
+#include "Neighbours.hpp"
 
 #include <affresco/data/Store.hpp>
 #include <affresco/evidence/Recorder.hpp>
@@ -15,6 +16,7 @@
 #include <affresco/server/Program.hpp>
 #include <affresco/server/Watched.hpp>
 #include <affresco/signin/SignIn.hpp>
+#include <affresco/telemetry/TableSink.hpp>
 #include <affresco/telemetry/Telemetry.hpp>
 
 #include <atomic>
@@ -87,6 +89,11 @@ struct Running {
 	std::function<void(server::Server& server, std::shared_ptr<const server::Program> program)> change;
 	Links& links;                 ///< What the parts give each other.
 	std::filesystem::path folder; ///< The app's folder; empty for one that has none.
+	/// What the server wrote of itself, to read: a connection of its own to the store's file, else the one in memory.
+	std::shared_ptr<telemetry::Table> table;
+	Neighbours* neighbours = nullptr; ///< The other processes on the store, or nullptr where it is this one's alone.
+	/// How long a message is held without a sign of life: what a process that hung, and isn't gone, keeps to itself.
+	std::chrono::milliseconds holds{60'000};
 };
 
 /// Something that answers a server's callers, or works for it: a binding, the work engine.
@@ -140,8 +147,13 @@ public:
 /// thread of its own, with a server and a connection to the store of its own, so a call to another system that takes
 /// long holds nobody who asks. @return It.
 [[nodiscard]] std::unique_ptr<Part> work();
+/// What the infrastructure promises of it (`:objectives`): looked at every two seconds, and said when one breaks, in
+/// the log and to those who listen to the program's topic `objectiveBroken`, `:fields {:rule (string) :says (string)}`.
+/// @return It.
+[[nodiscard]] std::unique_ptr<Part> objectives();
 /// The app changed while it runs: `propose`, `review` and `decide` (modules/server/change). Its history is beside the
-/// store, and what it says is what runs: @p app gets the program of its newest version. Joined before the bindings.
+/// store, and what it says is what runs (on a store that several processes share it changes nothing, and says so): @p
+/// app gets the program of its newest version. Joined before the bindings.
 /// @param app The app. @param infrastructure Where it runs.
 /// @return It. @throws DocumentError If the history is damaged.
 [[nodiscard]] std::unique_ptr<Part> changing(ServerApp& app, const Infrastructure& infrastructure);
@@ -157,7 +169,8 @@ public:
 /// The people's public keys. @param infrastructure Where the app runs. @return `{person: [key]}`.
 [[nodiscard]] json keysOf(const Infrastructure& infrastructure);
 /// People's own programs beside the server's (modules/server/spaces), if the app has a folder `spaces/` or its
-/// `:spaces` says whose people may each have one. Their records are beside the store (spacesFolder()). Joined before
+/// `:spaces` says whose people may each have one. Their records are beside the store (spacesFolder()); on one that
+/// several processes share they are refused by name, and the server says so as it starts. Joined before
 /// the live binding, which takes `space` with it. @return It.
 [[nodiscard]] std::unique_ptr<Part> spacesBeside();
 /// Where the spaces of a server are kept. @param store The file of its records: `osteria.sqlite`.
@@ -175,6 +188,8 @@ struct Options {
 	signin::Options signIn{};              ///< How long sessions last.
 	http::Limits limits{};                 ///< What the listener takes; a message's size is the program's `:bodyKb`.
 	std::function<std::int64_t()> clock{}; ///< The time its calls see, in ms since 1970; empty for the real one.
+	/// How it stays beside the others on a shared store. Its work is held four times as long as it is (Running::holds).
+	Staying staying{};
 };
 
 /// A server that runs, until it is destroyed.
@@ -235,6 +250,7 @@ private:
 	std::unique_ptr<evidence::Recorder> recorder_; ///< What records them, or none: the home's thread only.
 	std::int64_t callsTidied_ = 0;                 ///< When tidyCalls() last did: the home's thread only.
 	std::size_t callsFailed_ = 0;                  ///< How many calls it has said weren't kept: the home's thread only.
+	std::unique_ptr<Neighbours> neighbours_;       ///< The other processes on the store, or none.
 	std::unique_ptr<server::Home> home_;           ///< The server.
 	std::shared_ptr<signin::SignIn> signIn_;       ///< Who is who.
 	json bindings_ = json::object();               ///< See Running::bindings.

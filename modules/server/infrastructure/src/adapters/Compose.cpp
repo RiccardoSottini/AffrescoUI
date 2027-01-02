@@ -6,6 +6,7 @@
 #include "affresco/infrastructure/Infrastructure.hpp"
 
 #include <algorithm>
+#include <set>
 #include <string>
 #include <utility>
 
@@ -56,12 +57,10 @@ public:
 		for(const Process& process : infrastructure_.processes()) addProcess(process);
 		for(const Resource& resource : infrastructure_.resources()) addCopies(resource);
 		if(infrastructure_.document().value("secrets", json::object()).value("type", "") != "files") return;
-		for(const server::Definition* secret : program_.all("defsecret"))
-			things_.push_back({"secrets." + secret->name,
-			                   "/secrets/" + secret->name,
-			                   {{"file", "./secrets/" + secret->name}},
-			                   {},
-			                   false});
+		std::set<std::string> names = ofStores();
+		for(const server::Definition* secret : program_.all("defsecret")) names.insert(secret->name);
+		for(const std::string& name : names)
+			things_.push_back({"secrets." + name, "/secrets/" + name, {{"file", "./secrets/" + name}}, {}, false});
 	}
 	/// What it makes. @return The things.
 	std::vector<Thing> things() { return std::move(things_); }
@@ -81,6 +80,15 @@ public:
 	}
 
 private:
+	/// The secrets that open stores and sign who may enter: the engine's own, which no program reads.
+	/// @return Their names.
+	[[nodiscard]] std::set<std::string> ofStores() const {
+		std::set<std::string> names;
+		for(const Resource& resource : infrastructure_.resources())
+			for(const char* key : {"password", "signing"})
+				if(std::string name = resource.is.value(key, ""); !name.empty()) names.insert(std::move(name));
+		return names;
+	}
 	/// A name as Compose takes one. @param name It. @return It, in small letters.
 	static std::string lower(std::string name) {
 		for(char& c : name)
@@ -122,7 +130,9 @@ private:
 		for(const json& mount : mounts_) volumes.push_back(mount);
 		service["volumes"] = std::move(volumes);
 		const Grant& grant = infrastructure_.grants().at(process.name);
-		if(!grant.secrets.empty()) service["secrets"] = grant.secrets;
+		std::set<std::string> secrets = ofStores();
+		secrets.insert(grant.secrets.begin(), grant.secrets.end());
+		if(!secrets.empty()) service["secrets"] = secrets;
 		if(process.most > 1) service["deploy"] = {{"replicas", process.least}};
 		if(!process.bindings.empty())
 			for(const Entry& entry : infrastructure_.entries()) addEntry(entry, service);

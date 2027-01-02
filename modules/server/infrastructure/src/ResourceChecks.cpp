@@ -3,6 +3,8 @@
 
 #include "Builder.hpp"
 
+#include "Database.hpp"
+
 #include <algorithm>
 #include <array>
 #include <string>
@@ -69,7 +71,12 @@ void Builder::checkOptions(const Written& written, const Product& product, const
 		     "\"" + std::string(product.word) + "\" needs its path: (" + std::string(product.word) + " \"...\")");
 	if(says && !is["value"].is_string()) find(written, "\"" + std::string(product.word) + "\" takes a text");
 	checkProductName(written, is);
-	if(!std::ranges::contains(product.keys, std::string_view("in"))) return;
+	if(const std::string_view why = product.word == "postgres" ? wrongDatabase(is) : ""; !why.empty())
+		find(written, std::string(why));
+	if(std::ranges::contains(product.keys, std::string_view("in"))) checkPlace(written, product, is);
+}
+
+void Builder::checkPlace(const Written& written, const Product& product, const json& is) {
 	const std::string in = is.value("in", "");
 	const Resource* store = out_.resource(in);
 	if(in.empty()) find(written, "it needs :in, the store it is part of: (" + std::string(product.word) + " :in main)");

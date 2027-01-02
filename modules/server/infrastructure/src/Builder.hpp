@@ -114,6 +114,9 @@ private:
 	void checkResource(const Written& written, const Resource& resource);
 	/// Checks a product's options. @param written Where it is. @param product It. @param is Its options.
 	void checkOptions(const Written& written, const Product& product, const json& is);
+	/// Checks that `:in` names a store, for a product that is a part of one. @param written Where. @param product It.
+	/// @param is Its options.
+	void checkPlace(const Written& written, const Product& product, const json& is);
 	/// Checks that `:product` names one of the provider's. @param written Where. @param is The product.
 	void checkProductName(const Written& written, const json& is);
 	/// Checks the promises the server asks for. @param written Where. @param resource It. @param product Its product.

@@ -33,7 +33,7 @@ ServerApp osteria() { return readApp(std::string(AFFRESCOUI_EXAMPLES) + "/osteri
 TEST_CASE("serving: the app's laptop and its container are what their documents say") {
 	const ServerApp app = osteria();
 	const Infrastructure laptop = infrastructureOf(app, "laptop");
-	CHECK(laptop.store == app.folder / "osteria.sqlite");
+	CHECK(laptop.store.file == app.folder / "osteria.sqlite");
 	CHECK(laptop.listen == "127.0.0.1:7420");
 	CHECK_FALSE(laptop.allowRemote);
 	CHECK_FALSE(laptop.everySecret);
@@ -43,7 +43,7 @@ TEST_CASE("serving: the app's laptop and its container are what their documents 
 	CHECK_FALSE(laptop.frozen);
 
 	const Infrastructure container = infrastructureOf(app, "container", "all");
-	CHECK(container.store == "/data/osteria.sqlite");
+	CHECK(container.store.file == "/data/osteria.sqlite");
 	CHECK(container.listen == "0.0.0.0:7420");
 	CHECK(container.allowRemote);
 	CHECK_FALSE(container.openGraphql); // others reach it: registered operations only
@@ -108,7 +108,11 @@ TEST_CASE("serving: what can't be served from here is refused by name") {
 		return "";
 	};
 	CHECK(why("memory").contains("in the same process"));
+#ifdef AFFRESCOUI_WITH_POSTGRES
+	CHECK(why("aws", "web").contains("no address this build can sign in to"));
+#else
 	CHECK(why("aws", "web").contains("can't use yet"));
+#endif
 	CHECK(why("gcp").contains("no adapter for Google Cloud"));
 	CHECK(why("nowhere").contains("it has laptop, memory, container"));
 	CHECK(why("container", "kitchen").contains("no process called \"kitchen\""));

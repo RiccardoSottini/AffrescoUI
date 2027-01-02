@@ -12,6 +12,7 @@
 
 #include <atomic>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -109,24 +110,50 @@ inline json usualDishes() {
 
 /// Osteria, open for the evening on a free port.
 struct Evening {
+	/// Opens. @param limits What its listener takes. @param dishes What is on the menu. @param process What it runs, by
+	/// its name, or nullptr for everything. @param beside Another, whose records it shares, or nullptr for its own.
+	/// @param changed Changes the program and the options before it opens, or empty.
+	explicit Evening(http::Limits limits = {}, json dishes = usualDishes(),
+	                 const infrastructure::Process* process = nullptr, const Evening* beside = nullptr,
+	                 const std::function<void(ServerApp&, Options&)>& changed = {})
+	    : place(beside ? beside->place : std::make_shared<affresco::places::Place>()) {
+		open(limits, std::move(dishes), process, changed);
+		giveAll();
+	}
 	/// Opens. @param limits What its listener takes. @param dishes What is on the menu. @param changed Whether it is
-	/// changed while it runs. @param answers Who answers what people ask in words, or nobody.
-	explicit Evening(http::Limits limits = {}, json dishes = usualDishes(), bool changed = false,
-	                 std::shared_ptr<ask::Model> answers = nullptr)
-	    : changes(changed), model(std::move(answers)) {
+	/// changed while it runs: its records are in a file then, whatever the tests' store is.
+	/// @param answers Who answers what people ask in words, or nobody.
+	Evening(http::Limits limits, json dishes, bool changed, std::shared_ptr<ask::Model> answers = nullptr)
+	    : place(std::make_shared<affresco::places::Place>()), changes(changed), model(std::move(answers)) {
 		open(limits, std::move(dishes));
+		giveAll();
+	}
+	/// Gives the three their secrets.
+	void giveAll() {
 		code = serving->signIn().give({.way = "code", .id = "table-7", .roles = {"guest"}, .names = {{"table", 7}}});
 		token = serving->signIn().give({.way = "token", .id = "ada"});
 		owner = serving->signIn().give({.way = "token", .id = "leo"});
 	}
 	/// Starts it, or starts it again on what it kept. @param limits What its listener takes.
-	/// @param dishes What is on the menu, the first time.
-	void open(http::Limits limits = {}, json dishes = usualDishes()) {
+	/// @param dishes What is on the menu, the first time. @param process See the constructor.
+	/// @param changed See the constructor.
+	void open(http::Limits limits = {}, json dishes = usualDishes(), const infrastructure::Process* process = nullptr,
+	          const std::function<void(ServerApp&, Options&)>& changed = {}) {
 		serving.reset();
 		ServerApp app = readApp(std::string(AFFRESCOUI_EXAMPLES) + "/osteria");
 		Options options;
 		options.infrastructure = laptop(folder.path, *app.program);
 		options.infrastructure.listen = "127.0.0.1:0";
+		if(isShared()) {
+			options.infrastructure.store = place->where();
+			options.infrastructure.signing = "the key every process of an evening signs with";
+		}
+		if(process) {
+			auto provided = *options.infrastructure.provided;
+			provided.process = *process;
+			options.infrastructure.provided = std::make_shared<const infrastructure::Provided>(std::move(provided));
+		}
+		options.staying.lease = std::chrono::seconds(3);
 		options.infrastructure.secret = [](const std::string&) { return std::optional<std::string>("a key"); };
 		options.infrastructure.exchange = [this](const server::OutgoingCall& call) { return elsewhere.answer(call); };
 		options.infrastructure.model = model;
@@ -137,10 +164,18 @@ struct Evening {
 		    {"dishes", std::move(dishes)},
 		    {"staff", json::array({{{"id", "staff_ada"}, {"person", "ada"}, {"name", "Ada"}, {"role", "kitchen"}},
 			                       {{"id", "staff_leo"}, {"person", "leo"}, {"name", "Leo"}, {"role", "owner"}}})}};
+		if(changed) changed(app, options);
 		infrastructure = options.infrastructure;
 		std::vector<std::unique_ptr<Part>> parts = usualParts();
 		if(changes) parts.insert(parts.begin(), changing(app, options.infrastructure));
 		serving = std::make_unique<Serving>(app, std::move(options), std::move(parts));
+	}
+	/// Whether its records are where other processes may keep theirs. @return true if so.
+	bool isShared() const { return !changes && !affresco::places::postgresAddress().empty(); }
+	/// Its records, as another process sees them. @return The store.
+	data::Store records() const {
+		if(isShared()) return place->open();
+		return data::Store(folder.path / "osteria.sqlite");
 	}
 	/// Someone at table 7. @return Them, welcomed.
 	std::unique_ptr<Someone> guest() const { return welcomed({{"code", code}}); }
@@ -160,6 +195,7 @@ struct Evening {
 		return made;
 	}
 
+	std::shared_ptr<affresco::places::Place> place;         ///< Its records, where they are in a PostgreSQL.
 	bool changes = false;                                   ///< Whether it is changed while it runs.
 	std::shared_ptr<ask::Model> model;                      ///< Who answers what people ask in words, or null.
 	Folder folder;                                          ///< Where its file is.

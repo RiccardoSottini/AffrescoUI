@@ -12,7 +12,8 @@ socket and holds no provider's key. Target: `affrescoui::infrastructure` (uses `
 | Header | Offers |
 |---|---|
 | `Infrastructure.hpp` | `readInfrastructure` (a file and what it requires, as a document); `Infrastructure` (the document checked and built: resources, processes, entries, outputs, rules, and what each process may reach); `usualInfrastructure` (the laptop and the memory one of an app that has neither); `reachOf` (what one definition of a server reaches) |
-| `Provided.hpp` | `openInfrastructure`: an app's folder and a name, to what `serve`, `check` and the cases need: the stores' files, the address, the secrets, the clock, the faults, where telemetry goes. `OpenStores` opens the stores |
+| `Judging.hpp` | `holds`: whether a rule about measurements does, for whoever reads them |
+| `Provided.hpp` | `openInfrastructure`: an app's folder and a name, to what `serve`, `check` and the cases need: where the stores are, the address, the secrets, the clock, the faults, where telemetry goes. `OpenStores` opens the stores |
 | `Map.hpp` | `mapOf`: the infrastructure as a Mermaid diagram, derived, so never out of date (`affrescoui map`) |
 | `Plan.hpp` | `planOf`: what a change between two revisions would make, change, set aside and take away, the rights gained and lost, the promises and what keeps them; `filesOf`: the files a provider's own tools apply (`affrescoui infrastructure plan`) |
 | `Products.hpp` | `Product` (what a resource can be, and which promises it keeps); `Adapter` (what knows a provider's products) |
@@ -30,7 +31,9 @@ socket and holds no provider's key. Target: `affrescoui::infrastructure` (uses `
 - **On a laptop or in memory, nothing outside this machine is called by accident.** `Provided::refused` names each
   `defconnection` the document doesn't provide, with the line that would: another address (a sandbox), `answers`,
   `:private true` for one on this machine's network, or its real address, written on purpose.
-- **What this build can't run on is refused by name**: a PostgreSQL is checked and planned, and can't be opened yet.
+- **What this build can't run on is refused by name.** A PostgreSQL is opened by a build that has it
+  ([`postgres`](../postgres/README.md)): at its `:url`, or the address in the process's `AFFRESCOUI_RESOURCE_<name>`, with
+  the secret that `:password` names, and the one that `:signing` names to sign who may enter. The program is given neither. Signing in with a provider's own identity isn't there.
 
 ## The files (`src/adapters/`)
 

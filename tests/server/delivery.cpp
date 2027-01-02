@@ -1,6 +1,8 @@
 /// @file
 /// The messages units leave (data/Delivery.hpp), as several processes share them, and when a job is due.
 
+#include "../Stores.hpp"
+
 #include <affresco/data/Delivery.hpp>
 #include <affresco/server/Schedule.hpp>
 
@@ -47,7 +49,7 @@ template <class Value> Value got(std::optional<Value> maybe) {
 } // namespace
 
 TEST_CASE("a message is one process's until its lease runs out") {
-	Store store{{}};
+	Store store = places::openStore();
 	leave(store, {{"a", ""}, {"b", ""}});
 	const Message first = got(next(store, 0, "p1"));
 	CHECK(first.id == "a");
@@ -71,7 +73,7 @@ TEST_CASE("a message is one process's until its lease runs out") {
 }
 
 TEST_CASE("messages of one order go one after another, and others pass them") {
-	Store store{{}};
+	Store store = places::openStore();
 	leave(store, {{"a", "7"}, {"b", "7"}, {"c", "8"}});
 	const Message first = got(next(store, 0, "p1"));
 	CHECK(got(next(store, 0, "p2")).id == "c");
@@ -94,7 +96,7 @@ TEST_CASE("messages of one order go one after another, and others pass them") {
 }
 
 TEST_CASE("the same body again is dropped for as long as a queue asks") {
-	Store store{{}};
+	Store store = places::openStore();
 	const auto send = [&](std::int64_t time, int body) {
 		Message message;
 		message.kind = "queue";
@@ -115,7 +117,7 @@ TEST_CASE("the same body again is dropped for as long as a queue asks") {
 }
 
 TEST_CASE("an event goes to each of its listeners, and a workflow's steps go with it") {
-	Store store{{}};
+	Store store = places::openStore();
 	leave(store, {{"e", ""}});
 	CHECK(fanOut(store, got(next(store, 0, "p")), {"one", "two"}, "7"));
 	const std::vector<Message> heard = waiting(store, 0, 10);
@@ -141,7 +143,7 @@ TEST_CASE("an event goes to each of its listeners, and a workflow's steps go wit
 }
 
 TEST_CASE("a due time is seen to once") {
-	Store store{{}};
+	Store store = places::openStore();
 	Message message;
 	message.kind = "job";
 	message.name = "close";

@@ -70,7 +70,7 @@ struct ServerOptions {
 	std::string sessionCookie{};
 	std::size_t threads = 4; ///< The threads handlers run on.
 	/// Says whether the server is ready for requests (GET /readyz), on the handlers' threads; empty: always. GET
-	/// /healthz answers while the process is alive.
+	/// /healthz and /livez answer while the process is alive.
 	std::function<bool()> ready{};
 	Limits limits{}; ///< See Limits.
 };

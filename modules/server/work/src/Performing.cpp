@@ -107,7 +107,7 @@ void Performing::stopOnce(bool on, const std::string& place) {
 }
 
 json Performing::request(const std::string& operation, const json& with) {
-	hold(Connections::longestTimeoutMs); // it is silent until the answer comes
+	hold(Connections::timeoutOf(about_.server.program(), operation)); // it is silent until the answer comes
 	const std::size_t dot = operation.find('.');
 	std::optional<telemetry::OpenSpan> open;
 	if(call_ && call_->watched() && dot != std::string::npos)

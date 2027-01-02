@@ -1,5 +1,5 @@
 /// @file
-/// Grants and sessions in a SQLite file (Vault.hpp).
+/// Grants and sessions in a store's database (Vault.hpp).
 
 #include <affresco/data/Sqlite.hpp>
 
@@ -47,14 +47,14 @@ CREATE TABLE IF NOT EXISTS signinSessions (place TEXT PRIMARY KEY, hash TEXT NOT
 	until INTEGER NOT NULL, latest INTEGER NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS signinSessionsOf ON signinSessions (granted);
 CREATE TABLE IF NOT EXISTS signinEndings (one INTEGER PRIMARY KEY, count INTEGER NOT NULL);
-INSERT OR IGNORE INTO signinEndings VALUES (1, 0);
+INSERT INTO signinEndings VALUES (1, 0) ON CONFLICT (one) DO NOTHING;
 )sql";
 
 /// See openVault().
-class SqliteVault final : public Vault {
+class StoredVault final : public Vault {
 public:
-	/// Opens it. @param file The file. @param key See key().
-	SqliteVault(const std::filesystem::path& file, std::string key) : key_(std::move(key)), database_(file) {
+	/// Opens it. @param where Where. @param key See key().
+	StoredVault(const data::Where& where, std::string key) : key_(std::move(key)), database_(where.connect()) {
 		database_.run(tables);
 	}
 
@@ -119,14 +119,14 @@ public:
 	bool takeBack(const std::string& place) override {
 		const std::scoped_lock lock(mutex_);
 		data::sql::Transaction whole(database_);
-		remove(
-		    "WITH RECURSIVE below(place) AS (SELECT ?1 UNION SELECT signinGiven.place FROM signinGiven JOIN below ON "
-		    "signinGiven.parent = below.place) DELETE FROM signinSessions WHERE granted IN (SELECT place FROM below)",
-		    place);
-		const bool there = remove(
-		    "WITH RECURSIVE below(place) AS (SELECT ?1 UNION SELECT signinGiven.place FROM signinGiven JOIN below "
-		    "ON signinGiven.parent = below.place) DELETE FROM signinGiven WHERE place IN (SELECT place FROM below)",
-		    place);
+		// Those handed on from it, however far. They begin at its row: a bare text has no collation for a PostgreSQL
+		const std::string below =
+		    "WITH RECURSIVE below(place) AS (SELECT place FROM signinGiven WHERE place = ?1 UNION "
+		    "SELECT signinGiven.place FROM signinGiven JOIN below ON signinGiven.parent = "
+		    "below.place) ";
+		const std::string ofThem = "IN (SELECT place FROM below)";
+		remove(below + "DELETE FROM signinSessions WHERE granted = ?1 OR granted " + ofThem, place);
+		const bool there = remove(below + "DELETE FROM signinGiven WHERE place " + ofThem, place);
 		count();
 		whole.commit();
 		return there;
@@ -134,7 +134,9 @@ public:
 
 	void keep(const Session& session) override {
 		const std::scoped_lock lock(mutex_);
-		Statement put(database_, "INSERT OR REPLACE INTO signinSessions VALUES (?, ?, ?, ?, ?)");
+		Statement put(database_, "INSERT INTO signinSessions VALUES (?, ?, ?, ?, ?) ON CONFLICT (place) DO UPDATE SET "
+		                         "hash = excluded.hash, granted = excluded.granted, until = excluded.until, latest = "
+		                         "excluded.latest");
 		put.bind(1, session.secret.place).bind(2, session.secret.hash).bind(3, session.grant);
 		put.bind(4, session.until).bind(5, session.latest);
 		put.run();
@@ -257,9 +259,12 @@ std::string keyBeside(std::filesystem::path file) {
 
 } // namespace
 
-std::unique_ptr<Vault> openVault(const std::filesystem::path& file, std::string key) {
-	if(key.empty()) key = file.empty() ? newKey() : keyBeside(file);
-	return std::make_unique<SqliteVault>(file, std::move(key));
+std::unique_ptr<Vault> openVault(const data::Where& where, std::string key) {
+	if(key.empty() && where.isShared())
+		throw std::runtime_error("who may enter is kept in " + where.text() +
+		                         ", and no key is given to sign it with: name a secret with :signing beside its :url");
+	if(key.empty()) key = where.file.empty() ? newKey() : keyBeside(where.file);
+	return std::make_unique<StoredVault>(where, std::move(key));
 }
 
 } // namespace affresco::signin

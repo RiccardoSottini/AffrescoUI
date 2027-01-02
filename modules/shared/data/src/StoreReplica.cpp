@@ -183,6 +183,8 @@ std::vector<PlacedRecord> Store::placedAfter(const std::string& collection, std:
 void Store::replicate(const std::string& collection, const std::vector<PlacedRecord>& records,
                       const std::vector<std::string>& gone, bool whole, const std::vector<std::string>& kept) {
 	Impl& impl = *impl_;
+	// Places are another store's numbers: in a database with others writing it, one could be given to two records
+	if(impl.db.engine()) throw DataError("model", collection + ": only a SQLite store takes another's places");
 	const Model& model = impl.modelOf(collection, collection);
 	std::set<std::string> changed = {collection};
 	sql::Transaction transaction(impl.db);
@@ -203,7 +205,7 @@ void Store::take(const std::vector<SentRecord>& records, const std::string& auth
 	std::set<std::string> touched;
 	{
 		const Elsewhere elsewhere(impl);
-		sql::Transaction transaction(impl.db);
+		sql::Transaction transaction(impl.db, sql::Holds::Records);
 		for(const SentRecord& sent : records)
 			if(sent.fields && takeFields(impl, sent, author)) touched.insert(sent.collection);
 		std::vector<const SentRecord*> removed;

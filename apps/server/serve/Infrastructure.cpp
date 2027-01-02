@@ -68,13 +68,11 @@ Infrastructure served(infrastructure::Provided given, const server::Program& pro
 	if(entry.listen.empty())
 		throw std::runtime_error("nothing is served from the infrastructure \"" + given.name +
 		                         "\": its clients are in the same process, for the cases");
-	if(given.process.bindings.empty())
-		throw std::runtime_error("the process \"" + given.process.name + "\" of \"" + given.name +
-		                         "\" answers nobody, and this command runs no process of workers alone yet");
 	if(given.stores.size() != 1) throw std::runtime_error("this build serves an app with one store");
 	Infrastructure made;
 	made.name = given.name;
 	made.store = given.stores.begin()->second;
+	made.signing = given.signing;
 	made.listen = entry.listen;
 	made.allowRemote = given.allowRemote;
 	if(!entry.host.empty()) made.entry.url = "https://" + entry.host;
@@ -89,6 +87,15 @@ Infrastructure served(infrastructure::Provided given, const server::Program& pro
 			                     "on this machine, and " +
 			                     given.telemetry.address + " is neither.");
 	}
+	if(made.store.isShared()) {
+		made.recordCalls = false; // what people sent stays out of a database several processes write
+		made.notes.emplace_back("Calls aren't recorded: the records are in " + made.store.text() +
+		                        ", and they are kept beside a file only.");
+	}
+	if(given.hasRollout)
+		made.notes.emplace_back(
+		    "A new program isn't let in by steps yet: the infrastructure's :rollout is checked, and "
+		    "nothing here follows it. Whoever starts the processes does.");
 	addConnections(given, program, made);
 	addModel(given, program, made);
 	made.secret = given.secret;

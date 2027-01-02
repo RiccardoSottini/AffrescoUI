@@ -95,6 +95,8 @@ public:
 	/// @throws CallFailed If it can't be sent, or its answer isn't a success.
 	[[nodiscard]] json call(const Program& program, const std::string& operation, const json& with,
 	                        const std::string& traceparent, int& status) const;
+	/// How long a call may take. @param program The program. @param operation `payments.charge`. @return It, in ms.
+	[[nodiscard]] static std::int64_t timeoutOf(const Program& program, const std::string& operation);
 	/// Sends a call that was made elsewhere, the way the others go: to a model that answers people. @param call It.
 	/// @return The answer, as it came. @throws CallFailed If it can't be sent.
 	[[nodiscard]] Reply send(const OutgoingCall& call) const { return exchange_(call); }

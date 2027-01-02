@@ -6,6 +6,7 @@
 /// it, checks it or plays its cases opens what it names.
 
 #include <affresco/data/Store.hpp>
+#include <affresco/data/Where.hpp>
 #include <affresco/infrastructure/Infrastructure.hpp>
 #include <affresco/server/Environment.hpp>
 
@@ -53,7 +54,7 @@ struct Faults {
 struct Provided {
 	std::string name;                                    ///< The infrastructure's name.
 	Process process;                                     ///< What this process runs.
-	std::map<std::string, std::filesystem::path> stores; ///< Each store's SQLite file; an empty path is memory.
+	std::map<std::string, data::Where> stores;           ///< Where each store's records are.
 	std::map<std::string, std::filesystem::path> files;  ///< Each folder of files; an empty path is memory.
 	Entry entry;                                         ///< Where requests come in; its `:listen` or its `:loopback`.
 	bool allowRemote = false;                            ///< Whether it may listen to other machines.
@@ -71,9 +72,13 @@ struct Provided {
 	bool openGraphql = false;            ///< Whether an operation nobody registered is answered.
 	std::int64_t deleteAfterMs = 0;      ///< How long what is taken away is set aside.
 	std::int64_t replayKeepMs = 0;       ///< How long recorded requests are kept.
+	std::vector<Expectation> objectives; ///< What must hold while the server runs here (`:objectives`).
+	bool hasRollout = false;             ///< Whether a new program is to be let in by steps (`:rollout`).
 	/// A secret's value, by its name; std::nullopt if it has none, or the server has no such secret. Safe on any
 	/// thread.
 	std::function<std::optional<std::string>(const std::string& name)> secret;
+	/// The key it signs with who may enter, where its processes share their store (`:signing`); "" for one of its own.
+	std::string signing;
 	/// The server's secrets with no value, each in a sentence: a server that is served refuses to start with one.
 	std::vector<std::string> missing;
 

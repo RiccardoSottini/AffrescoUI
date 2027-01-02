@@ -89,12 +89,12 @@ std::string indexWith(const std::string& path) {
 TEST_CASE("infrastructure: the laptop gives a file, an address and a day of telemetry") {
 	const Folder app("laptop");
 	const Provided laptop = laptopIn(app.path());
-	CHECK(laptop.stores.at("main") == app.path() / "osteria.sqlite");
+	CHECK(laptop.stores.at("main").file == app.path() / "osteria.sqlite");
 	CHECK(laptop.files.at("photos") == app.path() / "photos");
 	CHECK(laptop.entry.listen == "127.0.0.1:7420");
 	CHECK_FALSE(laptop.allowRemote);
 	CHECK(laptop.telemetry.to == Telemetered::To::Table);
-	CHECK(laptop.telemetry.file == laptop.stores.at("main"));
+	CHECK(laptop.telemetry.file == laptop.stores.at("main").file);
 	CHECK(laptop.telemetry.keepMs == 86'400'000);
 	CHECK(laptop.connections.at("payments").url == "https://sandbox.payments.example.com");
 	CHECK(laptop.connections.at("printer").isPrivate);
@@ -112,7 +112,7 @@ TEST_CASE("infrastructure: the laptop gives a file, an address and a day of tele
 TEST_CASE("infrastructure: the memory one gives a fixed clock, faults and answers written down") {
 	const Opened memory = openInfrastructure(osteriaFolder(), "memory", *server::test::osteria());
 	const Provided& given = memory.provided;
-	CHECK(given.stores.at("main").empty());
+	CHECK(given.stores.at("main").file.empty());
 	CHECK(given.entry.loopback);
 	REQUIRE(given.clock);
 	CHECK(*given.clock == server::test::evening);
@@ -256,7 +256,7 @@ TEST_CASE("infrastructure: the container's secrets are files, and its telemetry 
 	CHECK(given.telemetry.to == Telemetered::To::Otlp);
 	CHECK(given.telemetry.address == "http://collector:4318");
 	CHECK(given.models.at("assistant").url == "http://models:11434");
-	CHECK(given.stores.at("main").generic_string() == "/data/osteria.sqlite");
+	CHECK(given.stores.at("main").file.generic_string() == "/data/osteria.sqlite");
 	CHECK_FALSE(given.openGraphql);
 }
 
@@ -269,8 +269,12 @@ TEST_CASE("infrastructure: what this build can't run on, and what isn't there, i
 		}
 		return "";
 	};
+#ifdef AFFRESCOUI_WITH_POSTGRES
+	CHECK(refusal("aws").find("main is a PostgreSQL with no address this build can sign in to") != std::string::npos);
+#else
 	CHECK(refusal("aws").find("main is a PostgreSQL there, which this build of the server can't use yet") !=
 	      std::string::npos);
+#endif
 	CHECK(refusal("gcp").find("no adapter for Google Cloud yet") != std::string::npos);
 	CHECK(refusal("moon").find("no infrastructure called moon: it has laptop, memory") != std::string::npos);
 	CHECK(refusal("memory").find("has no process called \"web\": it has all") != std::string::npos);

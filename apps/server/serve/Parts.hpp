@@ -15,9 +15,13 @@
 
 namespace affresco::serving {
 
-/// Where `:serve` puts a binding. @param program The program. @param name The binding.
-/// @return Its path, or "" if it isn't served.
-[[nodiscard]] std::string pathOf(const server::Program& program, const std::string& name);
+/// Whether the process this is answers a binding. @param infrastructure Where it runs. @param name The binding.
+/// @return true if so.
+[[nodiscard]] bool answers(const Infrastructure& infrastructure, const std::string& name);
+/// Where `:serve` puts a binding. @param infrastructure Where it runs. @param program The program.
+/// @param name The binding. @return Its path, or "" if it isn't served, or other processes answer it.
+[[nodiscard]] std::string pathOf(const Infrastructure& infrastructure, const server::Program& program,
+                                 const std::string& name);
 
 /// Finds out who sent a request, on the listener's threads. @param home Where the server is. @param signIn Who is who.
 /// @param links Told of what they ask for. @param call The request.

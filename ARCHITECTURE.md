@@ -122,6 +122,7 @@ itself:
 | [`infrastructure`](modules/server/infrastructure/README.md) | `affrescoui::infrastructure` | Where a server runs, as a document: what it gives, a plan, a provider's files | `server`, `lisp`, `notation`, `data`, `telemetry`, `net` |
 | [`conform`](modules/server/conform/README.md) | `affrescoui::conform` | Recorded exchanges with a server, and playing them against one | `core` |
 | [`http`](modules/server/http/README.md) | `affrescoui::http` | The listener: HTTP/1.1, WebSockets and event streams for declared routes | `core`, `net` |
+| [`postgres`](modules/server/postgres/README.md) | `affrescoui::postgres` | A PostgreSQL under a `data::Store`, for several processes on the same records; optional (`AFFRESCOUI_POSTGRES`) | `data` |
 | [`documents`](modules/server/documents/README.md) | `affrescoui::documents` | The document server: documents and their history on disk, shared live | `document`, `vcs`, `channel`, `net`, `lisp`, `notation` |
 
 [`pages`](modules/ui/pages/README.md) (`affrescoui::pages`) runs an app for each visitor and gives their browser elements;

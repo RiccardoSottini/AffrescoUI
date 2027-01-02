@@ -8,7 +8,7 @@ section 8). The model that answers is a resource behind an interface. Target: `a
 |---|---|
 | `Asking.hpp` | `Asking`: answers what people ask, on threads of its own; `termsOf`: what `:ask` says; `playedAgain`: an asking with the model's kept answers |
 | `Model.hpp` | `Model`, the interface; `Written` (answers in a file, for cases), `Again` (kept ones), `modelOverHttp` (a model that serves `/v1/chat/completions`) |
-| `Ledger.hpp` | `Ledger`: what was asked, what came of it, what it used; `openLedger(file)`, a table of a SQLite file |
+| `Ledger.hpp` | `Ledger`: what was asked, what came of it, what it used; `openLedger(where)`, a table beside the records |
 | `Definitions.hpp` | `Definitions`: `find` (words in, definitions out) and `one` (a definition by its address); `changedBetween` two versions |
 | `Dialogue.hpp` | What the model is told, and what it says, read as data |
 

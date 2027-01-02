@@ -6,6 +6,7 @@
 #include "Performing.hpp"
 #include "Traces.hpp"
 
+#include <affresco/data/Processes.hpp>
 #include <affresco/server/Schedule.hpp>
 
 #include <algorithm>
@@ -25,6 +26,8 @@ struct Works::Impl {
 
 	/// The program. @return It.
 	[[nodiscard]] const Program& program() const { return server.program(); }
+	/// Whether this process runs a worker, a workflow or a job. @param name It. @return true if so.
+	[[nodiscard]] bool runs(const std::string& name) const { return !options.only || options.only->contains(name); }
 	/// How it takes messages. @return The claim, its times and its holder not set.
 	[[nodiscard]] data::Claim claim() const;
 	/// Sees to the jobs that are due.
@@ -62,8 +65,12 @@ data::Claim Works::Impl::claim() const {
 	if(options.workers) claim.kinds = {"queue", "topic", "heard", "workflow"};
 	if(options.jobs) claim.kinds.emplace_back("job");
 	for(const Definition* resource : program().all("defresource")) // one nobody reads keeps its messages
-		if(resource->options.value("is", "") == "queue" && workersOf(resource->name).empty())
+		if(resource->options.value("is", "") == "queue" &&
+		   std::ranges::none_of(workersOf(resource->name), [&](const Definition* one) { return runs(one->name); }))
 			claim.except.push_back(resource->name);
+	for(const char* kind : {"defworker", "defworkflow", "defjob"}) // other processes do these
+		for(const Definition* one : program().all(kind))
+			if(!runs(one->name)) claim.except.push_back(one->name);
 	return claim;
 }
 
@@ -76,8 +83,8 @@ std::vector<const Definition*> Works::Impl::workersOf(const std::string& from) c
 void Works::Impl::fireJobs() const {
 	const std::int64_t now = options.clock();
 	for(const Definition* job : program().all("defjob")) {
-		const std::optional<Schedule> schedule = scheduleOf(*job);
-		if(!schedule) continue; // the check refuses such a program
+		const std::optional<Schedule> schedule = runs(job->name) ? scheduleOf(*job) : std::nullopt;
+		if(!schedule) continue; // another process's, or the check refuses such a program
 		const std::int64_t due = dueBefore(*schedule, now);
 		const std::optional<std::int64_t> last = data::lastDue(*options.store, job->name);
 		if(last && *last >= due) continue;
@@ -231,7 +238,7 @@ std::size_t Works::turn(std::size_t most) {
 	for(; taken < most; ++taken) {
 		claim.now = impl_->options.clock();
 		claim.until = claim.now + impl_->options.leaseMs;
-		claim.holder = impl_->options.ids();
+		claim.holder = data::holderOf(impl_->options.process, impl_->options.ids());
 		const std::optional<data::Message> message = data::take(*impl_->options.store, claim);
 		if(!message) break;
 		impl_->deliver(*message);
@@ -246,7 +253,7 @@ std::optional<std::int64_t> Works::next() const {
 	std::optional<std::int64_t> next = nextMessage();
 	if(!impl_->options.jobs) return next;
 	for(const Definition* job : impl_->program().all("defjob")) {
-		const std::optional<Schedule> schedule = scheduleOf(*job);
+		const std::optional<Schedule> schedule = impl_->runs(job->name) ? scheduleOf(*job) : std::nullopt;
 		if(!schedule) continue;
 		const std::int64_t due = dueAfter(*schedule, impl_->options.clock());
 		next = std::min(next.value_or(due), due);

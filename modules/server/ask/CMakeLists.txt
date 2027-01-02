@@ -7,4 +7,4 @@ affrescoui_module(ask
 	src/Model.cpp
 	src/Talk.cpp)
 target_link_libraries(affrescoui_ask PUBLIC affrescoui::core affrescoui::server_core affrescoui::server_work affrescoui::telemetry
-	PRIVATE affrescoui::contract affrescoui::data)
+	affrescoui::data PRIVATE affrescoui::contract)

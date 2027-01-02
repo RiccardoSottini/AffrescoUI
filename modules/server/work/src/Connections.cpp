@@ -198,9 +198,15 @@ OutgoingCall Connections::build(const Program& program, const std::string& opera
 	if(const json auth = options.value("auth", json()); auth.is_object())
 		addSecret(builder, auth, options_.secret, call.headers);
 	if(net::checkHeaders(call.headers)) builder.fail("a header holds what a header can't"); // its words might quote it
-	call.timeoutMs = std::clamp<std::int64_t>(options.value("timeout", defaultTimeoutMs), 1, longestTimeoutMs);
+	call.timeoutMs = timeoutOf(program, operation);
 	call.maxBytes = maxAnswerBytes;
 	return call;
+}
+
+std::int64_t Connections::timeoutOf(const Program& program, const std::string& operation) {
+	const Definition* connection = program.find("defconnection", operation.substr(0, operation.find('.')));
+	const std::int64_t says = connection ? connection->options.value("timeout", defaultTimeoutMs) : defaultTimeoutMs;
+	return std::clamp<std::int64_t>(says, 1, longestTimeoutMs);
 }
 
 json Connections::call(const Program& program, const std::string& operation, const json& with,

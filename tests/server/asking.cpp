@@ -85,7 +85,8 @@ struct AskedRoom {
 	Room room;                                                 ///< The server.
 	std::mutex mutex;                                          ///< One asks it at a time.
 	std::shared_ptr<Scripted> model;                           ///< Who answers.
-	std::shared_ptr<ask::Ledger> ledger = ask::openLedger({}); ///< What was asked.
+	affresco::places::Place place;                             ///< Where that is kept.
+	std::shared_ptr<ask::Ledger> ledger = ask::openLedger(place.where()); ///< What was asked.
 	std::unique_ptr<Asking> asking;                            ///< See Asking.
 };
 
@@ -247,6 +248,27 @@ TEST_CASE("asking: each viewer has a rate, a share of tokens, and all of them a 
 	(void)said(dear.say(Room::guest(7)));
 	CHECK(no(dear.say(Room::guest(8))).message == "The assistant has answered as much as it may in a day.");
 	CHECK(dear.ledger->used("table-7", *dear.room.clock).cost == 5'000'000);
+}
+
+TEST_CASE("asking: the rate is one for every process that asks at once") {
+	const affresco::places::Place place;
+	std::vector<std::future<std::size_t>> processes(4);
+	for(std::future<std::size_t>& process : processes)
+		process = std::async(std::launch::async, [ledger = ask::openLedger(place.where())] {
+			std::size_t let = 0;
+			for(int i = 0; i < 6; ++i) {
+				ask::Asked asked{.at = 1'800'000'000'000, .viewer = "1"};
+				if(!ledger->begin(asked, 10)) continue;
+				++let;
+				asked.tokens = 3;
+				ledger->write(asked);
+			}
+			return let;
+		});
+	std::size_t let = 0;
+	for(std::future<std::size_t>& process : processes) let += process.get();
+	CHECK(let == 10);
+	CHECK(ask::openLedger(place.where())->used("1", 1'800'000'000'001).tokens == 30);
 }
 
 TEST_CASE("asking: looks are bounded, and one that gives too much is refused") {

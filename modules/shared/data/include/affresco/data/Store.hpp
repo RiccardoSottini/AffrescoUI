@@ -6,6 +6,7 @@
 /// and redo, and every model change applied as an atomic, archived migration.
 
 #include "affresco/core/Signal.hpp"
+#include "affresco/data/Engine.hpp"
 #include "affresco/data/Migration.hpp"
 #include "affresco/data/Model.hpp"
 #include "affresco/data/Query.hpp"
@@ -143,6 +144,12 @@ public:
 	/// @param file The database file (created if missing, WAL mode); empty for an in-memory store.
 	/// @throws DataError "io" if it can't be opened.
 	explicit Store(std::filesystem::path file = {});
+	/// Opens a store kept in another database, which other processes may be using too: a server's (its units,
+	/// Unit.hpp). What only SQLite has, a copy() and what a second device of an app sends, is refused.
+	/// @param engine Its connection, which is this store's alone.
+	/// @return It.
+	/// @throws DataError "io" if its tables can't be made.
+	[[nodiscard]] static Store over(std::shared_ptr<sql::Engine> engine);
 	~Store();
 	Store(const Store&) = delete;
 	Store& operator=(const Store&) = delete;
@@ -389,10 +396,16 @@ public:
 	/// kept until it changes.
 	/// @return The count.
 	[[nodiscard]] std::uint64_t changes() const noexcept;
+	/// How long it has waited for a database elsewhere (sql::Engine::waited()): time in which nothing was worked out
+	/// here.
+	/// @return It, in microseconds; 0 for a SQLite file.
+	[[nodiscard]] std::int64_t waited() const noexcept;
 
 	struct Impl; ///< The connection and statements (StoreImpl.hpp).
 
 private:
+	/// See over(). @param engine The connection. @param impl What is made of it.
+	Store(const sql::Engine& engine, std::unique_ptr<Impl> impl);
 	/// Counts a change and tells onChange.
 	/// @param collection The collection that changed.
 	void notify(const std::string& collection);

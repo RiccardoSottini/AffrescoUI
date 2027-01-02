@@ -317,6 +317,8 @@ The server names its resources; an infrastructure says what each one is there. N
 
 - **An app with none** runs as on a laptop: everything in one SQLite file beside the app, at `127.0.0.1:7420`.
 - **Rights are derived** from what each process runs, and never written.
+- **A PostgreSQL is named with its secrets, never its password:** `:is (postgres :url "postgres://app@db.internal/shop" :password
+  storePassword :signing grantsKey)`. `:signing` names the secret, the same for every process, that signs who may enter.
 - **On a laptop no outside system is called by accident.** A `defconnection` is refused until the document gives it an address, an
   answers file, or `:private true` for one on the local network.
 - `affrescoui map` draws an infrastructure. `affrescoui infrastructure plan` says what a change to it would make or take
@@ -325,7 +327,8 @@ The server names its resources; an infrastructure says what each one is there. N
 | Infrastructure | State |
 |---|---|
 | Memory, a laptop, one container | Served |
-| AWS | Checked, planned and written as Terraform files. PostgreSQL, SQS and S3 can't be opened by this build, so it isn't served there |
+| Several processes on a PostgreSQL | Served by a build with `-DAFFRESCOUI_POSTGRES=ON` ([`postgres`](modules/server/postgres/README.md)): `--process` says which `defprocess` this one is |
+| AWS | Checked, planned and written as Terraform files. SQS and S3 can't be opened by this build, and neither can a database by the provider's own identity, so it isn't served there |
 | Google Cloud, Azure | Refused by name |
 
 ## Limits
@@ -364,10 +367,13 @@ Those of each way in are in [SECURITY.md](SECURITY.md#limits).
 
 ## Not there yet
 
-- **One process and one SQLite file.** A second process, or another database, is refused.
+- **On a store that several processes share,** the app isn't changed while it runs, people have no spaces, and calls aren't
+  recorded. The server says so as it starts. A SQLite file has one process.
 - **`affrescoui check` reads the clients, not the server's program.** `contract` and `evidence` report what is wrong in it.
 - **The server hands out no client.** `:serve {:clients "/"}` is said as not spoken when it starts.
 - **Signing in with an account,** and keys held by a device.
-- **Rollouts, objectives and costs** are checked as they are written, and aren't measured or acted on.
+- **Rollouts and costs.** A rollout's steps are checked and not followed, and a cost is "unknown". Objectives are judged every two
+  seconds by each process, for the calls it answered: one that breaks is a line of the log, and an event of the topic
+  `objectiveBroken` if the program has one.
 - **HTTP, GraphQL and MCP don't carry spaces,** and no client of ours signs a decision yet.
 - **The cases of a whole app,** played on its clients and its server together, aren't run by a command.

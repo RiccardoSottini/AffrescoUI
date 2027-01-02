@@ -62,7 +62,7 @@ struct Taped {
 	}
 
 	std::shared_ptr<std::int64_t> clock = std::make_shared<std::int64_t>(test::evening); ///< The time.
-	data::Store store{{}};                                                               ///< The records.
+	data::Store store = test::openStore();                                               ///< The records.
 	Runs runs;                                                                           ///< They.
 	Recorder recorder;                                                                   ///< What records them.
 	Server server;                                                                       ///< The server.

@@ -1,5 +1,5 @@
 /// @file
-/// Askings in a SQLite file (Ledger.hpp).
+/// Askings in a store's database (Ledger.hpp).
 
 #include "affresco/ask/Ledger.hpp"
 
@@ -19,12 +19,15 @@ constexpr std::int64_t minute = 60'000;  ///< In ms.
 constexpr std::int64_t day = 86'400'000; ///< In ms.
 constexpr std::size_t mostGiven = 1000;  ///< The most askings given at once.
 
-/// The table. `body` holds everything that is somebody's words, so that forgetting them is one column.
+/// The tables. `body` holds everything that is somebody's words, so that forgetting them is one column. `askingTurn` is
+/// one row that whoever begins an asking writes first, in any process, so that they are counted one after another.
 constexpr const char* tables = R"sql(
 CREATE TABLE IF NOT EXISTS askings (number INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, viewer TEXT NOT NULL,
 	kind TEXT NOT NULL, wanted INTEGER NOT NULL, tokens INTEGER NOT NULL, cost INTEGER NOT NULL, body TEXT);
 CREATE INDEX IF NOT EXISTS askingsOf ON askings (viewer, at);
 CREATE INDEX IF NOT EXISTS askingsAt ON askings (at);
+CREATE TABLE IF NOT EXISTS askingTurn (one INTEGER PRIMARY KEY, last INTEGER NOT NULL);
+INSERT INTO askingTurn VALUES (1, 0) ON CONFLICT DO NOTHING;
 )sql";
 /// The columns, as read() takes them.
 constexpr const char* columns = "SELECT number, at, viewer, kind, wanted, tokens, cost, body FROM askings ";
@@ -38,20 +41,24 @@ std::string bodyOf(const Asked& asked) {
 }
 
 /// See openLedger().
-class SqliteLedger final : public Ledger {
+class StoredLedger final : public Ledger {
 public:
-	/// Opens it. @param file The file.
-	explicit SqliteLedger(const std::filesystem::path& file) : database_(file) { database_.run(tables); }
+	/// Opens it. @param where Where.
+	explicit StoredLedger(const data::Where& where) : database_(where.connect()) { database_.run(tables); }
 
 	bool begin(Asked& asked, std::size_t perMinute) override {
 		const std::scoped_lock lock(mutex_);
+		// Two that count at once would each let the last one in: the second waits here for the first
 		data::sql::Transaction whole(database_);
-		// It writes first, which waits for whoever else writes to the file: after a read it would fail instead
+		Statement turn(database_, "UPDATE askingTurn SET last = ? WHERE one = 1");
+		turn.bind(1, asked.at).run();
 		Statement put(database_, "INSERT INTO askings (at, viewer, kind, wanted, tokens, cost, body) "
-		                         "VALUES (?, ?, '', 0, 0, 0, ?)");
+		                         "VALUES (?, ?, '', 0, 0, 0, ?)" +
+		                             database_.dialect().givingBack("number"));
 		put.bind(1, asked.at).bind(2, asked.viewer).bind(3, bodyOf(asked));
-		put.run();
-		const std::int64_t number = database_.lastRow();
+		const std::int64_t given = put.step() ? put.integer(0) : 0;
+		put.reset();
+		const std::int64_t number = given > 0 ? given : database_.lastRow();
 		Statement count(database_, "SELECT COUNT(*) FROM askings WHERE viewer = ? AND at > ?");
 		count.bind(1, asked.viewer).bind(2, asked.at - minute);
 		if(count.step() && std::cmp_greater(count.integer(0), perMinute)) return false; // taken back
@@ -131,7 +138,7 @@ private:
 	}
 
 	std::mutex mutex_;             ///< Guards the connection.
-	data::sql::Database database_; ///< The file.
+	data::sql::Database database_; ///< A connection of its own.
 };
 
 } // namespace
@@ -145,6 +152,6 @@ json Asked::toJson() const {
 	return made;
 }
 
-std::shared_ptr<Ledger> openLedger(const std::filesystem::path& file) { return std::make_shared<SqliteLedger>(file); }
+std::shared_ptr<Ledger> openLedger(const data::Where& where) { return std::make_shared<StoredLedger>(where); }
 
 } // namespace affresco::ask

@@ -61,6 +61,14 @@ struct WorkCall {
 	std::string takeBack;                   ///< A workflow's step to take back instead of running it on, or "".
 };
 
+/// A record another process wrote.
+struct WrittenElsewhere {
+	std::string model; ///< Its model.
+	std::string id;    ///< The record.
+	json was;          ///< Before, or null.
+	json it;           ///< After, or null once deleted.
+};
+
 /// A record that doesn't hold what must.
 struct Unheld {
 	std::string rule;  ///< The rule.
@@ -125,9 +133,18 @@ public:
 
 	/// Tells the watches of what another process wrote. @param models The models written.
 	void wrote(const std::vector<std::string>& models);
+	/// Tells the watches of what another process wrote, where it is known record by record: those whose question it
+	/// can't change aren't asked again. @param records They.
+	void wroteRecords(const std::vector<WrittenElsewhere>& records);
 	/// Tells those who watch a topic, and may hear it, of an event: what delivers a message of the kind `topic` calls.
 	/// @param topic The topic. @param event Its fields. @param id The event's id, for the programs beside this one.
 	void tell(const std::string& topic, const json& event, const std::string& id = "");
+	/// Publishes an event that no call did: something noticed beside them, as an objective that broke. It is kept as a
+	/// command's is, and handed to everyone who listens (`kind` `topic`, modules/server/work). Between two calls only.
+	/// @param topic The topic. @param event Its fields.
+	/// @return Why not, if the program has no such topic or its `:fields` are others; std::nullopt once it is kept.
+	/// @throws data::DataError If the store fails.
+	std::optional<Refusal> publish(const std::string& topic, json event);
 
 	/// The records that don't hold, as they are now, what rules say must (`:always`, `:never`). A run is judged on the
 	/// records it writes; a rule that reads others can stop holding of one that nobody wrote.

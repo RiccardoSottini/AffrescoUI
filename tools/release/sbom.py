@@ -32,7 +32,7 @@ SHA256 = re.compile(r"^[0-9a-f]{64}$")
 # Licences that ask for no more than attribution and the licence text: SPDX identifiers, plus public domain
 PERMISSIVE = {
     "0BSD", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "CC-BY-4.0", "CC0-1.0", "FTL", "ISC", "MIT",
-    "MIT-Modern-Variant", "OFL-1.1", "PSF-2.0", "Unlicense", "Zlib", "curl", "LicenseRef-Public-Domain",
+    "MIT-Modern-Variant", "OFL-1.1", "PSF-2.0", "PostgreSQL", "Unlicense", "Zlib", "curl", "LicenseRef-Public-Domain",
 }
 EXCEPTIONS = {"PCRE2-exception", "LLVM-exception"}  # exceptions that only grant more
 NOTICES_HEAD = """# Third-party notices

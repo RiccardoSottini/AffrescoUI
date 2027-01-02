@@ -14,7 +14,7 @@ namespace {
 
 /// The version kept in the database. @param impl The store. @return It.
 std::int64_t keptVersion(Store::Impl& impl) {
-	const Prepared read(impl, "SELECT CAST(value AS INTEGER) FROM meta WHERE key = 'version'");
+	const Prepared read(impl, "SELECT CAST(value AS BIGINT) FROM meta WHERE key = 'version'");
 	return read->step() ? read->integer(0) : 0;
 }
 
@@ -107,9 +107,10 @@ struct Unit::State {
 	sql::Transaction transaction; ///< Rolled back if it isn't committed.
 
 	/// Opens it. @param opened The store. @param impl Its implementation.
-	State(Store& opened, Store::Impl& impl) : store(opened), batch(opened), transaction(impl.db) {
-		// The first statement writes, so that another process's unit waits here, and not after this one has read
-		Prepared(impl, "UPDATE meta SET value = value WHERE key = 'version'")->run();
+	State(Store& opened, Store::Impl& impl) : store(opened), batch(opened), transaction(impl.db, sql::Holds::Records) {
+		// In SQLite the first statement writes, so that another process's unit waits here, and not after this one has
+		// read. Another database holds the records from the start
+		if(!impl.db.engine()) Prepared(impl, "UPDATE meta SET value = value WHERE key = 'version'")->run();
 		impl.holding = true;
 	}
 	~State() {
@@ -126,6 +127,7 @@ Unit::Unit(Store& store) : store_(store) {
 	Store::Impl& impl = UnitAccess::of(store);
 	if(impl.holding) throw DataError("io", "data: a unit is open already");
 	state_ = std::make_unique<State>(store, impl);
+	impl.catchUp();
 }
 
 Unit::~Unit() {
@@ -165,11 +167,13 @@ std::uint64_t Unit::commit(RunNote run, const std::vector<Message>& messages) {
 		if(message.kind == "topic") message.part = part++;
 		leaveMessage(impl, message);
 	}
-	Prepared(impl, "UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'version'")->run();
+	Prepared(impl, "UPDATE meta SET value = CAST(value AS BIGINT) + 1 WHERE key = 'version'")->run();
 	const Prepared trim(impl, "DELETE FROM runs WHERE version <= ?1"); // as many as the journal keeps entries
 	trim->bind(1, version - static_cast<std::int64_t>(Limits::journalEntries)).run();
 	state_->transaction.commit();
 	state_.reset();
+	if(impl.db.engine()) impl.ownUnits.push_back(static_cast<std::uint64_t>(version));
+	if(impl.ownUnits.size() > Store::Impl::maxOwn) impl.ownUnits.pop_front();
 	UnitAccess::tell(store_);
 	return static_cast<std::uint64_t>(version);
 }

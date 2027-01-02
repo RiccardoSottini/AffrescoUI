@@ -7,6 +7,8 @@
 #include "affresco/data/Changes.hpp"
 #include "Places.hpp"
 
+#include <affresco/core/Sha256.hpp>
+
 #include <format>
 #include <map>
 
@@ -34,6 +36,9 @@ void failure(CollectionReport& report, const std::string& id, const std::string&
 	++report.failed;
 	if(report.failures.size() < Limits::failuresReported) report.failures.push_back("id " + id + ": " + error);
 }
+
+/// Tells one set of models from another. @param section They, as written. @return Their hash.
+std::string hashOf(const json& section) { return sha256::hex(section.dump()); }
 
 /// The message of a refused record without the store's place prefix.
 /// @param error The error.
@@ -109,10 +114,11 @@ struct Follower {
 	std::int64_t recordMigration(const std::string& name, int from, int to, const char* kind, const json& definition,
 	                             const json& before) {
 		sql::Statement write(impl.db, "INSERT INTO migrations(collection, fromVersion, toVersion, time, author, kind, "
-		                              "definition, modelBefore) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)");
+		                              "definition, modelBefore) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)" +
+		                                  impl.db.dialect().givingBack("seq"));
 		write.bind(1, name).bind(2, std::int64_t{from}).bind(3, std::int64_t{to}).bind(4, impl.clock());
-		write.bind(5, author).bind(6, std::string_view(kind)).bind(7, definition.dump()).bind(8, before.dump()).run();
-		return impl.db.lastRow();
+		write.bind(5, author).bind(6, std::string_view(kind)).bind(7, definition.dump()).bind(8, before.dump());
+		return impl.numbered(write);
 	}
 
 	/// Archives a record's former values.
@@ -417,10 +423,63 @@ FollowReport Store::Impl::apply(const json& next, const std::string& author, con
 		models = previous;
 		throw;
 	}
-	sql::Statement write(db, "INSERT OR REPLACE INTO meta(key, value) VALUES('models', ?1)");
+	sql::Statement write(db, "INSERT INTO meta(key, value) VALUES('models', ?1) "
+	                         "ON CONFLICT(key) DO UPDATE SET value = excluded.value");
 	write.bind(1, written.dump()).run();
+	sql::Statement hash(db, "INSERT INTO meta(key, value) VALUES('modelsHash', ?1) "
+	                        "ON CONFLICT(key) DO UPDATE SET value = excluded.value");
+	hash.bind(1, hashOf(written)).run();
 	section = written;
 	return report;
+}
+
+void Store::Impl::catchUp() {
+	if(!db.engine()) return;
+	const Prepared read(*this, "SELECT value FROM meta WHERE key = 'modelsHash'");
+	const std::string now = read->step() ? read->text(0) : "";
+	if(now == newerHash) return;
+	newer.clear();
+	newerHash = now;
+	if(now.empty() || now == hashOf(section)) return;
+	const Prepared kept(*this, "SELECT value FROM meta WHERE key = 'models'");
+	const json stored = kept->step() ? storedObject(kept->textView(0)) : json::object();
+	Models theirs = parseModels(stored);
+	if(compareModels(models, theirs).worst() != ChangeClass::Compatible) {
+		newerHash.clear(); // asked again, and refused again
+		throw DataError("model", "data: a newer program has changed the records: this one has to end");
+	}
+	std::erase_if(theirs, [&](const auto& one) {
+		const auto own = models.find(one.first);
+		return own == models.end() || own->second.written == one.second.written;
+	});
+	newer = std::move(theirs);
+}
+
+void Store::Impl::readThrough(const json& next) {
+	const sql::Transaction transaction(db, sql::Holds::Records); // it writes nothing
+	const Models previous = models;
+	const json previousSection = section;
+	models = parseModels(next);
+	section = next;
+	newerHash.clear();
+	try {
+		catchUp();
+	} catch(...) {
+		models = previous;
+		section = previousSection;
+		throw;
+	}
+}
+
+json Store::Impl::fitNewer(const std::string& collection, const json& body) const {
+	const auto model = newer.find(collection);
+	if(model == newer.end()) return body;
+	json declared = json::object();
+	for(const auto& [name, value] : body.items())
+		if(model->second.fields.contains(name)) declared[name] = value;
+	json fitted = body;
+	fitted.update(validateRecord(model->second, declared, collection));
+	return fitted;
 }
 
 FollowReport Store::follow(const json& section, const std::string& author, const json* oldState) {
@@ -430,8 +489,14 @@ FollowReport Store::follow(const json& section, const std::string& author, const
 	impl.changed.clear();
 	impl.touch("", "", true); // every query is read whole after: the models may change what and how it reads
 	FollowReport report;
+	if(impl.readsThrough) {
+		impl.readThrough(section.is_null() ? json::object() : section);
+		++impl.changes;
+		return report;
+	}
 	{
-		sql::Transaction transaction(impl.db);
+		sql::Transaction transaction(impl.db, sql::Holds::Records);
+		if(impl.db.engine()) impl.loadModels(); // another process may have followed some since
 		report = impl.apply(section, author, oldState);
 		if(!report.ok()) {
 			impl.models = previous;
@@ -456,6 +521,21 @@ std::unique_ptr<Store> Store::copy() const {
 }
 
 FollowReport Store::plan(const json& section, const json* oldState) const {
+	if(impl_->db.engine()) { // it is done where the records are, and taken back: others wait meanwhile
+		Impl& impl = *impl_;
+		const Models models = impl.models;
+		const json written = impl.section;
+		FollowReport report;
+		{
+			const sql::Transaction transaction(impl.db, sql::Holds::Records); // never committed
+			report = impl.apply(section, "plan", oldState);
+		}
+		impl.changed.clear();
+		impl.touch("", "", true);
+		impl.models = models;
+		impl.section = written;
+		return report;
+	}
 	const std::unique_ptr<Store> copied = copy();
 	const sql::Transaction transaction(copied->impl_->db); // never committed: the copy is dropped anyway
 	return copied->impl_->apply(section, "plan", oldState);

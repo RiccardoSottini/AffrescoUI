@@ -296,7 +296,7 @@ TEST_CASE("served again, an app is what its history says, until its files change
 	const Infrastructure infrastructure = laptop(folder.path, *readApp(example).program);
 	{
 		change::Changes changes(change::appOf(readApp(example).program->document(), readApp(example).clients), {});
-		(void)changes.openHistory(infrastructure.store.string() + ".changes/history");
+		(void)changes.openHistory(infrastructure.store.file.string() + ".changes/history");
 	}
 	ServerApp app = readApp(example);
 	const std::string read = app.program->commit();

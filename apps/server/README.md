@@ -76,7 +76,8 @@ cmake --build build --target affrescoui_serve            # or the tool, affresco
 ./build/affrescoui_serve trace examples/osteria order_8c2              # what wrote that record
 ```
 
-What a server's program can say is in [SERVER.md](../../SERVER.md). An app whose `app.lisp` names a `:server` is served by one process that keeps everything in one SQLite file beside the app
+What a server's program can say is in [SERVER.md](../../SERVER.md). An app whose `app.lisp` names a `:server` is served by one process that keeps everything in one SQLite file beside the app,
+or by several that share a PostgreSQL (below)
 (its infrastructure's, or `<server>.sqlite`): its records, who may enter, and a day of telemetry. `--data` names another file.
 `--infrastructure` names one of the infrastructures the app has ([`modules/server/infrastructure`](../../modules/server/infrastructure/README.md)):
 `laptop` unless it says so.
@@ -88,7 +89,7 @@ What a server's program can say is in [SERVER.md](../../SERVER.md). An app whose
 | `/graphql`, `/graphql/schema` | The GraphQL binding, where `:serve {:graphql ...}` says ([`modules/server/graphql`](../../modules/server/graphql/README.md)). An operation nobody registered is answered on this computer only: not with `--allow-remote` or `--url` |
 | `/sign-in`, `/sign-out` | A page's sign-in, for its cookie; with `"device": true`, a session that a device sends as `Bearer` |
 | `/.well-known/affrescoui` | The app's name, the bindings it is served with and the ways to sign in |
-| `/healthz`, `/readyz` | Whether the process is alive, and whether it takes requests |
+| `/livez` (and `/healthz`), `/readyz` | Whether the process is alive, and whether it takes requests: its store answers, and it isn't stopping |
 
 - **To begin with:** `--given` is a map of models to lists of records, `{:dishes [{:id "dish_1" :name "Carbonara"}]}`, put in a
   store that has none of them.
@@ -125,8 +126,27 @@ What a server's program can say is in [SERVER.md](../../SERVER.md). An app whose
 - **For a try:** `--connection payments=https://sandbox.example` and `--private-host printer.local` say the same on the
   command line, and `--answers` (repeatable) reads what every system would answer from a file like
   `examples/osteria/infrastructure/cases/printer.answers.lisp`: then no call leaves the process.
-- **Not there yet:** a binding of `:serve` that this server doesn't speak is said as it starts, an infrastructure with a
-  database, a queue or files this build can't use is refused by name.
+- **Several processes** share a store that is a PostgreSQL, in a build with `-DAFFRESCOUI_POSTGRES=ON`
+  ([`modules/server/postgres`](../../modules/server/postgres/README.md)). `--process` names which of the infrastructure's
+  `defprocess`es this one is: it answers the bindings it `:runs`, and does its workers, workflows and jobs. Whatever one writes or
+  publishes, the clients of the others are told, and a message is taken by one of them at a time.
+  - **A new program beside an older one** begins at once when it only adds to the models. One that changes them in a way the
+    older can't read waits, not ready, until the older are gone (a minute at most, then it says which it waited for and
+    stops, for the platform to start it again); from then on the older program doesn't start.
+  - **A process that dies** is known to be gone when its lease ends, `--lease` seconds after its last sign of life (15), and what it
+    was doing is taken up by another. In a SQLite file it is the work's own lease that ends, four times as long.
+  - **What is one process's is refused there**, and the server says so as it starts: a change while it runs (`propose` is answered that
+    a change arrives as a new version), and people's own spaces. Calls aren't recorded, and its telemetry is in memory.
+  - **Who may enter** is signed with the key that the store's `:signing` names, the same for every process. A grant taken back at one
+    ends what was open with it at the others within about a second.
+- **Nothing is lost when a process is killed.** A call that may or may not have been answered is made again, under the same
+  idempotency key: `tests/server/kill_osteria.py` kills servers at every step, and counts.
+- **Objectives** (an infrastructure's `:objectives`) are looked at every two seconds, each process judging the calls it answered
+  and the queues it works for, since it started. One that breaks is a line of the log, and an event of the program's topic
+  `objectiveBroken`, if it has one: `(deftopic objectiveBroken "..." :fields {:rule (string) :says (string)} :who [owner])`. A
+  share or a quantile is judged from a hundred calls on.
+- **Not there yet:** a `:rollout`'s steps are checked and not followed, a binding of `:serve` that this server doesn't speak is said as
+  it starts, and an infrastructure with a database, a queue or files this build can't use is refused by name.
 
 **In a container.** [`serve/Dockerfile`](serve/Dockerfile) makes the image, with no graphics in it. The file that runs it is written from the
 app's infrastructure:

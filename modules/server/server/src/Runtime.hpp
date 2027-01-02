@@ -199,7 +199,7 @@ struct Server::Impl {
 		lisp::Budget budget_; ///< What that one had left.
 		std::int64_t until_;  ///< And until when.
 	};
-	std::int64_t until = 0; ///< When the current run is over time, by the stopwatch; 0: never.
+	std::int64_t until = 0; ///< When the current run is over time, as worked() counts it; 0: never.
 
 	// Server.cpp
 	/// Loads a program into an interpreter with the server's words. @param from The program. @return It.
@@ -388,6 +388,8 @@ struct Server::Impl {
 	/// Whether an event of a topic is for a viewer who may hear it, by the topic's `:when`. @param viewer Who.
 	/// @param topic The topic. @param event Its fields. @return true if so.
 	bool isFor(const Viewer& viewer, const std::string& topic, const json& event);
+	/// The stopwatch, without the time the store kept it waiting. @return It, in microseconds.
+	[[nodiscard]] std::int64_t worked() const;
 	/// Whether a grant of a watch may have ended since the watches were last looked at. @return false if surely not.
 	[[nodiscard]] bool grantsMoved() const;
 	/// Ends the watches whose grant has ended. @param roles Whether a record that gives a role may have changed.

@@ -3,7 +3,6 @@
 /// theirs: what was asked, what waits to be decided, who uses what.
 
 #include "Parts.hpp"
-#include "TelemetryFile.hpp"
 
 #include <affresco/contract/Contract.hpp>
 #include <affresco/data/Unit.hpp>
@@ -110,7 +109,7 @@ void addOwnQueries(Running& running) {
 	                                       const server::Viewer& /*viewer*/) {
 		return runsOf(*store, arguments.value("limit", std::size_t{50}));
 	};
-	const std::shared_ptr<telemetry::Table> table = openTelemetry(running.infrastructure.store);
+	const std::shared_ptr<telemetry::Table> table = running.table;
 	own["traces"] = [table](const server::Program& /*program*/, const json& arguments,
 	                        const server::Viewer& /*viewer*/) { return tracesAs(*table, arguments); };
 	own["logs"] = [table](const server::Program& /*program*/, const json& arguments, const server::Viewer& /*viewer*/) {

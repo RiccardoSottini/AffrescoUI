@@ -11,113 +11,111 @@ namespace affresco::data {
 
 namespace {
 
-/// What a field's value is in SQL, appending its parameters: a column for the record's own fields, else
-/// json_extract with the field's path bound.
+/// Writes a query's SQL, and gathers the values to bind.
+struct Writing {
+	const sql::Dialect& dialect;     ///< The database's way of saying things.
+	json parameters = json::array(); ///< The values, from ?2.
+
+	/// Binds a value. @param value It. @return Its place in the SQL, "?N".
+	std::string bound(json value) {
+		parameters.push_back(std::move(value));
+		return std::format("?{}", parameters.size() + 1);
+	}
+	/// Binds a field's path: a name (letters, digits, _), and all the same never written into the SQL. @param field It.
+	/// @return Its place.
+	std::string path(const std::string& field) { return bound("$." + field); }
+};
+
+/// What a field's value is in SQL: what the store keeps beside the record, or a field of its body.
 /// @param field The field.
-/// @param parameters The parameters so far.
-/// @return The SQL.
-std::string fieldSql(const std::string& field, json& parameters) {
-	if(field == "id" || field == "created" || field == "updated") return field; // the column's constant name
-	parameters.push_back("$." + field); // a name (letters, digits, _): the path is bound, never written into the SQL
-	return std::format("json_extract(body, ?{})", parameters.size() + 1);
+/// @param writing The SQL.
+/// @return It.
+sql::Dialect::Value fieldSql(const std::string& field, Writing& writing) {
+	if(isSystemField(field)) return writing.dialect.own(field); // the column's constant name
+	return writing.dialect.field("body", writing.path(field));
 }
 
 /// What a condition's field is in SQL: the record's own, or that of the record its references lead to, each found by
 /// its id (nothing, NULL, where one is missing).
 /// @param condition The condition.
-/// @param parameters The parameters so far.
-/// @return The SQL.
-std::string conditionValueSql(const Condition& condition, json& parameters) {
-	if(condition.through.empty()) return fieldSql(condition.field, parameters);
+/// @param writing The SQL.
+/// @return It.
+sql::Dialect::Value conditionValueSql(const Condition& condition, Writing& writing) {
+	if(condition.through.empty()) return fieldSql(condition.field, writing);
 	std::string id;
 	std::string table = "records";
 	for(std::size_t i = 0; i < condition.through.size(); ++i) {
-		parameters.push_back("$." + condition.through[i].first);
-		const std::string next = std::format("json_extract({}.body, ?{})", table, parameters.size() + 1);
+		const std::string next = writing.dialect.referred(table + ".body", writing.path(condition.through[i].first));
 		id = i == 0 ? next : std::format("(SELECT {} FROM records {} WHERE {})", next, table, id);
 		table = std::format("r{}", i + 1);
-		parameters.push_back(condition.through[i].second);
-		id = std::format("{0}.collection = ?{1} AND {0}.id = {2}", table, parameters.size() + 1, id);
+		id =
+		    std::format("{0}.collection = {1} AND {0}.id = {2}", table, writing.bound(condition.through[i].second), id);
 	}
-	std::string value = table + "." + condition.field;
-	if(!isSystemField(condition.field)) {
-		parameters.push_back("$." + condition.field);
-		value = std::format("json_extract({}.body, ?{})", table, parameters.size() + 1);
-	}
-	return std::format("(SELECT {} FROM records {} WHERE {})", value, table, id);
-}
-
-/// Binds a value: appends it to the parameters.
-/// @param value The value.
-/// @param parameters The parameters so far.
-/// @return Its place in the SQL, "?N".
-std::string bound(json value, json& parameters) {
-	parameters.push_back(std::move(value));
-	return std::format("?{}", parameters.size() + 1);
+	sql::Dialect::Value value = isSystemField(condition.field)
+	                                ? writing.dialect.own(table + "." + condition.field)
+	                                : writing.dialect.field(table + ".body", writing.path(condition.field));
+	value.sql = std::format("(SELECT {} FROM records {} WHERE {})", value.sql, table, id);
+	return value;
 }
 
 /// A comparison of a field's value with a value, in SQL (a null compared with "==" or "!=" aside).
 /// @param op The comparison.
 /// @param value The field's value, in SQL.
 /// @param operand The value it is compared with.
-/// @param parameters The parameters so far.
+/// @param writing The SQL.
 /// @return The SQL.
 /// @throws DataError "invalid" for an unknown comparison.
-std::string comparisonSql(const std::string& op, const std::string& value, const json& operand, json& parameters) {
-	if(op == "==") return value + " = " + bound(operand, parameters);
-	if(op == "!=") return "(" + value + " IS NULL OR " + value + " != " + bound(operand, parameters) + ")";
-	if(op == "in") return value + " IN (SELECT value FROM json_each(" + bound(operand, parameters) + "))";
-	if(op == "contains") return "instr(" + value + ", " + bound(operand, parameters) + ") > 0";
-	if(op == "startsWith") {
-		const std::string start = bound(operand, parameters);
-		return "substr(" + value + ", 1, length(" + start + ")) = " + start;
-	}
+std::string comparisonSql(const std::string& op, const sql::Dialect::Value& value, const json& operand,
+                          Writing& writing) {
+	const sql::Dialect& dialect = writing.dialect;
+	if(op == "==") return dialect.compare(value, "=", writing.bound(operand));
+	if(op == "!=") return "(" + value.sql + " IS NULL OR " + dialect.compare(value, "!=", writing.bound(operand)) + ")";
+	if(op == "in") return dialect.within(value, writing.bound(operand));
+	if(op == "contains") return dialect.holds(value, writing.bound(operand));
+	if(op == "startsWith") return dialect.starts(value, writing.bound(operand));
 	for(const char* constant :
 	    {"<", "<=", ">", ">="}) // one of these, written from the constant, never from the document
-		if(op == constant) return value + " " + constant + " " + bound(operand, parameters);
+		if(op == constant) return dialect.compare(value, constant, writing.bound(operand));
 	throw DataError("invalid", "unknown comparison");
 }
 
 /// A condition in SQL.
 /// @param condition The condition.
 /// @param model The collection's model.
-/// @param parameters The parameters so far.
+/// @param writing The SQL.
 /// @return The SQL.
-std::string conditionSql(const Condition& condition, const Model& model, json& parameters) {
+std::string conditionSql(const Condition& condition, const Model& model, Writing& writing) {
 	const bool list =
 	    model.fields.contains(condition.field) && model.fields.at(condition.field).type == FieldType::List;
 	if(condition.op == "none") {
-		const std::string items = conditionValueSql(condition, parameters);
-		return "NOT EXISTS (SELECT 1 FROM json_each(" + items +
-		       ") AS item WHERE item.value IN (SELECT value FROM json_each(" + bound(condition.value, parameters) +
-		       ")))";
+		const sql::Dialect::Value items = conditionValueSql(condition, writing);
+		return "NOT " + writing.dialect.hasOneOf(items, writing.bound(condition.value));
 	}
 	if(condition.op == "contains" && list && condition.through.empty()) {
-		const std::string path = bound("$." + condition.field, parameters);
-		return "EXISTS (SELECT 1 FROM json_each(body, " + path +
-		       ") WHERE value = " + bound(condition.value, parameters) + ")";
+		const std::string path = writing.path(condition.field);
+		return writing.dialect.has("body", path, writing.bound(condition.value));
 	}
-	const std::string value = conditionValueSql(condition, parameters);
+	const sql::Dialect::Value value = conditionValueSql(condition, writing);
 	if(condition.value.is_null() && (condition.op == "==" || condition.op == "!="))
-		return value + (condition.op == "==" ? " IS NULL" : " IS NOT NULL");
-	return comparisonSql(condition.op, value, condition.value, parameters);
+		return value.sql + (condition.op == "==" ? " IS NULL" : " IS NOT NULL");
+	return comparisonSql(condition.op, value, condition.value, writing);
 }
 
 /// A filter in SQL.
 /// @param filter The filter.
 /// @param model The collection's model.
-/// @param parameters The parameters so far.
-/// @return The SQL ("1" for none).
-std::string filterSql(const Filter& filter, const Model& model, json& parameters) {
+/// @param writing The SQL.
+/// @return The SQL ("1 = 1" for none).
+std::string filterSql(const Filter& filter, const Model& model, Writing& writing) {
 	std::string sql;
 	for(const Condition& condition : filter.all)
-		sql += (sql.empty() ? "" : " AND ") + conditionSql(condition, model, parameters);
+		sql += (sql.empty() ? "" : " AND ") + conditionSql(condition, model, writing);
 	for(const std::vector<Filter>& group : filter.any) {
 		std::string either;
-		for(const Filter& inner : group) either += (either.empty() ? "" : " OR ") + filterSql(inner, model, parameters);
+		for(const Filter& inner : group) either += (either.empty() ? "" : " OR ") + filterSql(inner, model, writing);
 		sql += (sql.empty() ? "(" : " AND (") + either + ")";
 	}
-	return sql.empty() ? "1" : "(" + sql + ")";
+	return sql.empty() ? "1 = 1" : "(" + sql + ")";
 }
 
 /// Binds a query's parameters: the collection first, then the others.
@@ -151,16 +149,15 @@ void filterFields(const Filter& filter, std::vector<std::string>& fields) {
 /// The statement reading a query's records, in its order and within its limit and offset.
 /// @param query The query.
 /// @param model Its collection's model.
-/// @param parameters Takes the values to bind, from ?2.
+/// @param writing Takes the values to bind, from ?2.
 /// @return The statement's text: its columns `seq, id, created, updated, body`.
-std::string selectSql(const Query& query, const Model& model, json& parameters) {
+std::string selectSql(const Query& query, const Model& model, Writing& writing) {
 	std::string text = "SELECT seq, id, created, updated, body FROM records WHERE collection = ?1 AND " +
-	                   filterSql(query.where, model, parameters) + " ORDER BY ";
+	                   filterSql(query.where, model, writing) + " ORDER BY ";
 	for(const SortKey& key : query.sort)
-		text += fieldSql(key.field, parameters) + (key.descending ? " DESC, " : " ASC, ");
-	parameters.push_back(static_cast<std::int64_t>(std::min(query.limit, Limits::queryResults)));
-	parameters.push_back(static_cast<std::int64_t>(std::min<std::size_t>(query.offset, 1u << 30)));
-	text += std::format("seq LIMIT ?{} OFFSET ?{}", parameters.size(), parameters.size() + 1);
+		text += writing.dialect.order(fieldSql(key.field, writing), key.descending) + ", ";
+	text += "seq LIMIT " + writing.bound(static_cast<std::int64_t>(std::min(query.limit, Limits::queryResults)));
+	text += " OFFSET " + writing.bound(static_cast<std::int64_t>(std::min<std::size_t>(query.offset, 1u << 30)));
 	return text;
 }
 
@@ -172,9 +169,9 @@ std::string selectSql(const Query& query, const Model& model, json& parameters) 
 json resultsOf(const Store& store, Store::Impl& impl, const Query& query) {
 	if(query.count) return store.count(query);
 	const Model& model = impl.modelOf(query.from, "query");
-	json parameters = json::array();
-	const Prepared read(impl, selectSql(query, model, parameters));
-	bindAll(*read, query.from, parameters);
+	Writing writing{impl.db.dialect()};
+	const Prepared read(impl, selectSql(query, model, writing));
+	bindAll(*read, query.from, writing.parameters);
 	json records = json::array();
 	while(read->step()) records.push_back(Store::Impl::recordJson(model, Store::Impl::rowAt(*read)));
 	return records;
@@ -342,9 +339,10 @@ std::optional<Edits> editsOf(Store::Impl& impl, const Model& model, const Query&
 	                    .appendedSequence = 0};
 	filterFields(query.where, following.read);
 	for(const SortKey& key : query.sort) following.read.push_back(key.field);
-	json parameters = json::array();
+	Writing writing{impl.db.dialect()};
 	std::string text = "SELECT seq, id, created, updated, body FROM records WHERE collection = ?1 AND " +
-	                   filterSql(query.where, model, parameters);
+	                   filterSql(query.where, model, writing);
+	const json parameters = std::move(writing.parameters);
 	text += std::format(" AND id = ?{}", parameters.size() + 2); // the record's id is bound, as every value
 	const Prepared match(impl, text);
 	for(std::size_t i = 0; i < touched->size(); ++i) {
@@ -372,9 +370,9 @@ bool sameValue(const json& a, const json& b) {
 
 std::vector<Record> Store::query(const Query& query) const {
 	const Model& model = impl_->modelOf(query.from, "query");
-	json parameters = json::array();
-	const Prepared read(*impl_, selectSql(query, model, parameters));
-	bindAll(*read, query.from, parameters);
+	Writing writing{impl_->db.dialect()};
+	const Prepared read(*impl_, selectSql(query, model, writing));
+	bindAll(*read, query.from, writing.parameters);
 	std::vector<Record> records;
 	while(read->step()) records.push_back(Impl::recordOf(model, Impl::rowAt(*read)));
 	return records;
@@ -382,11 +380,11 @@ std::vector<Record> Store::query(const Query& query) const {
 
 std::size_t Store::count(const Query& query) const {
 	const Model& model = impl_->modelOf(query.from, "query");
-	json parameters = json::array();
+	Writing writing{impl_->db.dialect()};
 	const std::string text =
-	    "SELECT COUNT(*) FROM records WHERE collection = ?1 AND " + filterSql(query.where, model, parameters);
+	    "SELECT COUNT(*) FROM records WHERE collection = ?1 AND " + filterSql(query.where, model, writing);
 	const Prepared read(*impl_, text);
-	bindAll(*read, query.from, parameters);
+	bindAll(*read, query.from, writing.parameters);
 	return read->step() ? static_cast<std::size_t>(read->integer(0)) : 0;
 }
 

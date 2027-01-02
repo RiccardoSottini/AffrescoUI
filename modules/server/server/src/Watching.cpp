@@ -4,6 +4,7 @@
 #include "Runtime.hpp"
 
 #include <algorithm>
+#include <utility>
 
 namespace affresco::server {
 
@@ -271,6 +272,42 @@ void Server::wrote(const std::vector<std::string>& models) {
 	impl_->endGrants(true);
 	impl_->tellWatches(nullptr, &models);
 	if(impl_->environment.beside) impl_->environment.beside->moved(*this);
+}
+
+void Server::wroteRecords(const std::vector<WrittenElsewhere>& records) {
+	const lisp::Interpreter::Transient region(*impl_->interpreter);
+	std::map<RecordName, Written> written;
+	for(const WrittenElsewhere& one : records) // several writes of one record: from before the first to after the last
+		written.try_emplace({one.model, one.id}, Written{.was = one.was, .it = nullptr}).first->second.it = one.it;
+	impl_->rolesKnown.clear(); // what was written may be who has which role
+	impl_->endGrants(true);
+	impl_->tellWatches(&written, nullptr);
+	if(impl_->environment.beside) impl_->environment.beside->moved(*this);
+}
+
+std::optional<Refusal> Server::publish(const std::string& topic, json event) {
+	const Impl& impl = *impl_;
+	const Definition* definition = impl.program->find("deftopic", topic);
+	if(!definition) return Refusal{.kind = RefusalKind::Failed, .message = "There is no topic \"" + topic + "\"."};
+	if(std::optional<Refusal> wrong = checkShape(impl.program->typed(*definition, "fields"), event, topic))
+		return wrong;
+	data::Message message;
+	message.kind = "topic";
+	message.name = topic;
+	message.id = impl.environment.ids();
+	message.body = std::move(event);
+	message.time = impl.environment.clock();
+	message.due = message.time;
+	Records& store = impl.records();
+	store.begin();
+	try {
+		(void)store.commit({.command = topic, .commit = impl.program->commit()}, {message});
+	} catch(...) {
+		store.rollback();
+		throw;
+	}
+	if(impl.environment.observer) impl.environment.observer->queued();
+	return std::nullopt;
 }
 
 void Server::tell(const std::string& topic, const json& event, const std::string& id) {

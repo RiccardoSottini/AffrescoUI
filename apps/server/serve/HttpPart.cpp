@@ -57,24 +57,27 @@ public:
 			options.takesAsks = links->verbs.contains("ask");
 			return options;
 		};
+		where_ = &running.infrastructure;
 		openGraphql_ = running.infrastructure.openGraphql;
 		clock_ = running.clock;
-		if(!pathOf(*running.program, "graphql").empty())
+		if(!pathOf(running.infrastructure, *running.program, "graphql").empty())
 			operations_ = graphql::openLedger(running.infrastructure.store);
 		look_ = [&home, streams] { (void)home.post([streams](server::Server& server) { streams->look(server); }); };
 		routes(running.program, running.routes);
-		if(const std::string path = pathOf(*running.program, "http"); !path.empty()) running.bindings["http"] = path;
-		if(const std::string path = pathOf(*running.program, "graphql"); !path.empty())
+		if(const std::string path = pathOf(running.infrastructure, *running.program, "http"); !path.empty())
+			running.bindings["http"] = path;
+		if(const std::string path = pathOf(running.infrastructure, *running.program, "graphql"); !path.empty())
 			running.bindings["graphql"] = path;
 	}
 	void routes(const std::shared_ptr<const server::Program>& program, http::Router& routes) override {
 		if(!options_) return;
-		if(!pathOf(*program, "graphql").empty()) {
+		if(!pathOf(*where_, *program, "graphql").empty()) {
 			graphql::GraphqlOptions asked{
 			    .api = options_(), .ledger = operations_, .open = openGraphql_, .clock = clock_};
 			graphql::addGraphql(routes, program, std::move(asked));
 		}
-		if(!pathOf(*program, "http").empty() || !program->all("defroute").empty())
+		if(!pathOf(*where_, *program, "http").empty() ||
+		   (answers(*where_, "http") && !program->all("defroute").empty()))
 			api::addApi(routes, program, options_());
 	}
 	void resume(const std::shared_ptr<const server::Program>& /*program*/) override {
@@ -84,6 +87,7 @@ public:
 private:
 	std::function<api::ApiOptions()> options_;    ///< What each program's binding is handed, once joined.
 	std::shared_ptr<graphql::Ledger> operations_; ///< The GraphQL operations registered, from one program to the next.
+	const Infrastructure* where_ = nullptr;       ///< Where it runs.
 	bool openGraphql_ = false;                    ///< Whether a GraphQL operation nobody registered is answered.
 	std::function<std::int64_t()> clock_;         ///< The time.
 	std::function<void()> look_;                  ///< Ends the streams of those whose sign-in no longer stands.

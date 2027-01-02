@@ -102,9 +102,9 @@ Serving::Serving(const ServerApp& app, Options options, std::vector<std::unique_
     : infrastructure_(std::move(options.infrastructure)), telemetry_({.sample = infrastructure_.sample}),
       program_(app.program), parts_(std::move(parts)) {
 	if(options.lines) telemetry_.add(std::make_shared<telemetry::LineSink>());
+	const std::shared_ptr<telemetry::Table> table = openTelemetry(infrastructure_.store.file);
 	telemetry_.add(std::make_shared<telemetry::TableSink>(
-	    openTelemetry(infrastructure_.store),
-	    telemetry::TableSink::Bounds{.keepNanos = infrastructure_.keepMs * 1'000'000}));
+	    table, telemetry::TableSink::Bounds{.keepNanos = infrastructure_.keepMs * 1'000'000}));
 	if(!infrastructure_.collector.empty())
 		telemetry_.add(openCollector(infrastructure_.collector, app.program->server().name));
 	for(const std::string& note : infrastructure_.notes)
@@ -112,8 +112,11 @@ Serving::Serving(const ServerApp& app, Options options, std::vector<std::unique_
 	lookForSecrets(*app.program);
 	if(!options.clock) options.clock = server::realEnvironment().clock;
 	watched_ = std::make_shared<server::Watched>(telemetry_);
+	if(infrastructure_.store.isShared())
+		neighbours_ = std::make_unique<Neighbours>(infrastructure_, *app.program, telemetry_, options.staying);
 	if(!options.signIn.clock) options.signIn.clock = options.clock;
-	signIn_ = std::make_shared<signin::SignIn>(signin::openVault(infrastructure_.store), options.signIn);
+	signIn_ = std::make_shared<signin::SignIn>(signin::openVault(infrastructure_.store, infrastructure_.signing),
+	                                           options.signIn);
 	home_ = std::make_unique<server::Home>([&] { return made(app, options.given, options.clock); });
 	home_->everyMoment([this, clock = options.clock](server::Server& server) {
 		server.endGrants();
@@ -136,14 +139,20 @@ Serving::Serving(const ServerApp& app, Options options, std::vector<std::unique_
 			                change(server, program);
 		                },
 		                links_,
-		                app.folder};
+		                app.folder,
+		                infrastructure_.store.file.empty() ? table : openTelemetry(infrastructure_.store.file),
+		                neighbours_.get(),
+		                options.staying.lease * 4};
 		addOwnQueries(running);
 		for(const auto& part : parts_) part->join(running);
 		addRoutes(*app.program, *routes);
 		listener_ = std::make_unique<http::Server>(routes, listenerOf(infrastructure_, options, *app.program, [this] {
-			                                           return !stopping_ && home_->settle(std::chrono::seconds(2));
+			                                           return !stopping_ && (!neighbours_ || neighbours_->isThere()) &&
+													          home_->settle(std::chrono::seconds(2));
 		                                           }));
+		if(neighbours_) neighbours_->tell(*home_, *store_);
 	} catch(...) {
+		if(neighbours_) neighbours_->quiet();
 		parts_.clear();
 		home_.reset();
 		throw;
@@ -184,10 +193,10 @@ void Serving::change(server::Server& server, const std::shared_ptr<const server:
 
 server::Environment Serving::recorded(server::Environment environment, const std::string& commit) {
 	try {
-		calls_ = std::make_unique<evidence::Runs>(callsFile(infrastructure_.store));
+		calls_ = std::make_unique<evidence::Runs>(callsFile(infrastructure_.store.file));
 	} catch(const std::exception&) { // the file may be another's, or damaged: the calls matter more
 		telemetry_.say(telemetry::Level::warn, "Calls aren't recorded: their file can't be opened.",
-		               {{"file", callsFile(infrastructure_.store).string()}}, commit);
+		               {{"file", callsFile(infrastructure_.store.file).string()}}, commit);
 		return environment;
 	}
 	recorder_ = std::make_unique<evidence::Recorder>(*calls_);
@@ -224,10 +233,12 @@ void Serving::lookForSecrets(const server::Program& program) {
 
 std::unique_ptr<server::Server> Serving::made(const ServerApp& app, const json& given,
                                               const std::function<std::int64_t()>& clock) {
-	store_ = std::make_unique<data::Store>(infrastructure_.store);
+	store_ = infrastructure_.store.openOwned();
+	if(neighbours_) data::readThrough(*store_, neighbours_->readsThrough());
 	server::Environment environment = server::realEnvironment();
 	environment.clock = clock;
 	environment.stores.emplace("main", server::openRecords(*store_));
+	environment.waited = [this] { return store_->waited(); };
 	environment.observer = watched_;
 	environment.own = [this](const std::string& name, const json& arguments,
 	                         const server::Viewer& viewer) -> std::optional<json> {
@@ -240,14 +251,21 @@ std::unique_ptr<server::Server> Serving::made(const ServerApp& app, const json& 
 	if(infrastructure_.recordCalls) environment = recorded(std::move(environment), app.program->commit());
 	auto server = std::make_unique<server::Server>(app.program, std::move(environment));
 	if(!given.is_object()) return server;
-	for(const auto& [model, records] : given.items())
-		if(app.program->models().contains(model) && store_->size(model) > 0) return server; // it has begun already
-	if(const std::string why = server::give(*app.program, *store_, given); !why.empty())
+	const auto hasBegun = [&] {
+		return std::ranges::any_of(app.program->models(), [&](const auto& model) {
+			return given.contains(model.first) && store_->size(model.first) > 0;
+		});
+	};
+	if(hasBegun()) return server;
+	// Of several that begin together, one gives them, and the others find them there
+	if(const std::string why = server::give(*app.program, *store_, given); !why.empty() && !(neighbours_ && hasBegun()))
 		throw std::runtime_error("the records to begin with can't be stored: " + why);
 	return server;
 }
 
 void Serving::addRoutes(const server::Program& program, http::Router& routes) {
+	if(infrastructure_.provided && infrastructure_.provided->process.bindings.empty())
+		return; // it answers nobody: whoever watches it asks for its health only
 	signin::addRoutes(routes, *home_, signIn_);
 	json ways = json::object();
 	const json declared = program.server().options.value("signIn", json::object());
@@ -265,7 +283,7 @@ void Serving::addRoutes(const server::Program& program, http::Router& routes) {
 	                    {"signIn", ways},
 	                    {"takes",
 	                     {{"ask", links_.verbs.contains("ask")},
-	                      {"propose", links_.verbs.contains("propose") && !infrastructure_.frozen}}}};
+	                      {"propose", links_.verbs.contains("propose") && infrastructure_.mayChange()}}}};
 	const std::string body = known.dump(-1, ' ', false, json::error_handler_t::replace);
 	http::Answer answer = http::textAnswer(200, "application/json", body);
 	answer.cache = "public, max-age=60";
@@ -308,6 +326,7 @@ bool Serving::stop() {
 
 Serving::~Serving() {
 	listener_.reset(); // no request arrives any more
+	if(neighbours_) neighbours_->quiet();
 	{
 		const std::scoped_lock lock(mutex_);
 		over_ = true;

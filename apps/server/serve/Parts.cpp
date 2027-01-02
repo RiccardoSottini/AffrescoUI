@@ -16,7 +16,7 @@ namespace {
 class LivePart final : public Part {
 public:
 	void join(Running& running) override {
-		const std::string path = pathOf(*running.program, "live");
+		const std::string path = pathOf(running.infrastructure, *running.program, "live");
 		if(path.empty()) return;
 		live::Options options;
 		options.path = path;
@@ -46,7 +46,12 @@ private:
 
 } // namespace
 
-std::string pathOf(const server::Program& program, const std::string& name) {
+bool answers(const Infrastructure& infrastructure, const std::string& name) {
+	return !infrastructure.provided || infrastructure.provided->process.bindings.contains(name);
+}
+
+std::string pathOf(const Infrastructure& infrastructure, const server::Program& program, const std::string& name) {
+	if(!answers(infrastructure, name)) return "";
 	return program.server().options.value("serve", json::object()).value(name, "");
 }
 
@@ -60,6 +65,7 @@ std::vector<std::unique_ptr<Part>> usualParts() {
 	parts.push_back(httpBinding());
 	parts.push_back(agentsBinding());
 	parts.push_back(work());
+	parts.push_back(objectives());
 	return parts;
 }
 

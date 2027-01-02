@@ -5,9 +5,10 @@
 /// (RFC 0009 sections 6.2 and 10.2). A public server answers registered operations only: nobody can ask it a question
 /// it hasn't seen.
 
+#include <affresco/data/Where.hpp>
+
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -72,11 +73,11 @@ public:
 	virtual void forget(std::int64_t before) = 0;
 };
 
-/// Opens a ledger in tables of its own in a SQLite file, which may be the one the records are in.
-/// @param file The file; empty for one in memory.
+/// Opens a ledger in tables of its own, which may be beside the records: a server's processes then share it.
+/// @param where Where; by itself, in memory.
 /// @return It.
 /// @throws data::DataError If it can't be opened.
-[[nodiscard]] std::unique_ptr<Ledger> openLedger(const std::filesystem::path& file);
+[[nodiscard]] std::unique_ptr<Ledger> openLedger(const data::Where& where);
 
 /// Reads an operation's id, as a request names it. @param id `sha256:` and 64 digits. @return The digits, or
 /// std::nullopt.

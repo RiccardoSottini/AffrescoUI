@@ -113,7 +113,7 @@ void checkBack(Store::Impl& impl, const std::vector<GroupEntry>& entries, std::s
 std::set<std::string> takeBack(Store::Impl& impl, std::int64_t group, std::int64_t state) {
 	const std::vector<GroupEntry> entries = groupEntries(impl, group);
 	std::set<std::string> touched;
-	sql::Transaction transaction(impl.db);
+	sql::Transaction transaction(impl.db, sql::Holds::Records);
 	for(const GroupEntry& it : std::views::reverse(entries)) {
 		const JournalEntry& entry = it.entry;
 		const auto model = impl.models.find(entry.collection);
@@ -244,7 +244,7 @@ bool Store::redo() {
 	if(!next) return false;
 	const std::vector<GroupEntry> entries = groupEntries(impl, next->group);
 	std::set<std::string> touched;
-	sql::Transaction transaction(impl.db);
+	sql::Transaction transaction(impl.db, sql::Holds::Records);
 	for(const GroupEntry& it : entries) {
 		const JournalEntry& entry = it.entry;
 		const auto model = impl.models.find(entry.collection);

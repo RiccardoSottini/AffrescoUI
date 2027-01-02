@@ -29,6 +29,9 @@ struct Store::Impl {
 	/// Opens the database and makes its tables.
 	/// @param path The file, or empty for memory.
 	explicit Impl(std::filesystem::path path);
+	/// Makes the tables in another database.
+	/// @param engine Its connection.
+	explicit Impl(std::shared_ptr<sql::Engine> engine);
 
 	/// Statements prepared once, by their text (a constant of the module, or assembled from constants).
 	using Statements = std::map<std::string, std::unique_ptr<sql::Statement>, std::less<>>;
@@ -45,6 +48,7 @@ struct Store::Impl {
 	std::int64_t group = 0;              ///< The batch's group of writes, while one is open.
 	int batches = 0;                     ///< Batches open.
 	std::uint32_t untrimmed = 0;         ///< Entries journaled: every trimEvery-th trims.
+	std::uint32_t counted = 0;           ///< Rows added to another database: every trimEvery-th counts them.
 	bool elsewhere = false;              ///< What is written is another device's (Store::take()).
 	std::set<std::string> changed;       ///< Collections changed by the running follow().
 	std::uint64_t changes = 0;           ///< See Store::changes().
@@ -52,6 +56,12 @@ struct Store::Impl {
 	bool units = false;                  ///< The tables of units are there (Unit.cpp).
 	bool holding = false;                ///< A Unit is open: onChange waits until it is kept.
 	std::set<std::string> held;          ///< The collections it wrote.
+	bool processes = false;              ///< The tables of processes are there (Processes.cpp).
+	bool readsThrough = false;           ///< The records have newer models than those followed (data::readThrough()).
+	Models newer;                        ///< The records' models, where another process followed newer ones.
+	std::string newerHash;               ///< Which, or "" (catchUp()).
+	std::deque<std::uint64_t> ownUnits;  ///< The last units committed here (data::wroteItself()).
+	static constexpr std::size_t maxOwn = 1024; ///< How many of them.
 
 	/// A write to a record, as Store::refresh() follows it; with no id, the models followed (everything).
 	struct Touch {
@@ -91,6 +101,19 @@ struct Store::Impl {
 
 	/// Reads the models kept in the database (after opening, or after a copy).
 	void loadModels();
+
+	/// Inside a unit, looks whether another process has followed other models since: what is written from then on fits
+	/// them too. It asks another database only: the program of a file is one.
+	/// @throws DataError "model" if they can't hold this store's own.
+	void catchUp();
+	/// Takes models that the records' own hold for this store's, and leaves the records (data::readThrough()).
+	/// @param next The models.
+	/// @throws DataError "model" if the records' own don't hold them.
+	void readThrough(const json& next);
+	/// A record as it is stored where the records have newer models: with what those add.
+	/// @param collection Its collection. @param body It, as this store's models have it. @return It.
+	/// @throws DataError "invalid" if it doesn't fit them.
+	[[nodiscard]] json fitNewer(const std::string& collection, const json& body) const;
 
 	/// The model of a collection the store holds.
 	/// @param collection The collection.
@@ -132,6 +155,11 @@ struct Store::Impl {
 	/// @param collection The collection.
 	/// @param row The row; its sequence is set.
 	void insertRow(const std::string& collection, Row& row);
+
+	/// Runs an INSERT that ends with `dialect().givingBack("seq")`.
+	/// @param write It, its values bound.
+	/// @return The number its row was given.
+	[[nodiscard]] std::int64_t numbered(sql::Statement& write) const;
 
 	/// Deletes a row.
 	/// @param collection The collection.

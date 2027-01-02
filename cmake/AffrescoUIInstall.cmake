@@ -46,6 +46,9 @@ set(AFFRESCOUI_PACKAGE_LIBRARIES regex:regex render:harfbuzz export:harfbuzz_sub
 
 set(AFFRESCOUI_PACKAGE_PARTS core regex ${AFFRESCOUI_BUILT_MODULES})
 list(REMOVE_DUPLICATES AFFRESCOUI_PACKAGE_PARTS) # what the package can hold, each part after those it needs
+if("postgres" IN_LIST AFFRESCOUI_PACKAGE_PARTS) # its client library isn't ours to install: only programs here link them
+	list(REMOVE_ITEM AFFRESCOUI_PACKAGE_PARTS postgres infrastructure)
+endif()
 if(NOT TARGET affrescoui_regex)
 	list(REMOVE_ITEM AFFRESCOUI_PACKAGE_PARTS regex)
 endif()
