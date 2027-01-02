@@ -23,6 +23,7 @@ affrescoui_module(infrastructure
 	src/adapters/AwsNetwork.cpp
 	src/adapters/AwsProcesses.cpp
 	src/adapters/AwsResources.cpp
+	src/adapters/Command.cpp
 	src/adapters/Compose.cpp)
 target_link_libraries(affrescoui_infrastructure PUBLIC affrescoui::core affrescoui::server_core affrescoui::data
 	nlohmann_json::nlohmann_json PRIVATE affrescoui::net affrescoui::notation affrescoui::lisp

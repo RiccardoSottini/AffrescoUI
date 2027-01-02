@@ -2,6 +2,7 @@
 /// The processes on AWS: containers of Fargate, each with the rights it was granted (AwsConfiguration.hpp).
 
 #include "AwsConfiguration.hpp"
+#include "Command.hpp"
 
 #include <algorithm>
 #include <string>
@@ -127,15 +128,14 @@ json AwsConfiguration::containersOf(const Process& process, const Grant& grant) 
 	};
 	std::int64_t drain = 30;
 	for(const Entry& entry : infrastructure_.entries()) drain = std::max(drain, entry.drainMs / 1000);
-	json server = {
-	    {"name", "server"},
-	    {"image", "${var.image}"},
-	    {"essential", true},
-	    {"command", {"serve", "/app", "--infrastructure", infrastructure_.name(), "--process", process.name}},
-	    {"readonlyRootFilesystem", true},
-	    {"stopTimeout", std::min<std::int64_t>(drain, longestStop)},
-	    {"environment", variables()},
-	    {"logConfiguration", lines(process.name)}};
+	json server = {{"name", "server"},
+	               {"image", "${var.image}"},
+	               {"essential", true},
+	               {"command", commandOf(infrastructure_, process)},
+	               {"readonlyRootFilesystem", true},
+	               {"stopTimeout", std::min<std::int64_t>(drain, longestStop)},
+	               {"environment", variables()},
+	               {"logConfiguration", lines(process.name)}};
 	json secrets = json::array();
 	for(const std::string& secret : grant.secrets)
 		secrets.push_back({{"name", "AFFRESCOUI_SECRET_" + secret},

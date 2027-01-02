@@ -93,7 +93,9 @@ using Incoming = std::variant<Unknown, Welcome, Offer, Result, Changed, Event, R
 /// @return What it says. It throws nothing.
 [[nodiscard]] Incoming readMessage(std::string_view text);
 
-/// Applies a change to an answer. `copy` and `move` are refused, since a few of them can make a value of any size.
+/// Applies a change to an answer: every one from a server comes through here. `copy` and `move` are refused, since a
+/// few of them can make a value of any size, and so is a patch after which the answer nests deeper than
+/// maxDocumentNesting, since many of them can make one that no stack can walk.
 /// @param value The answer, changed in place; left as it was if the patch doesn't fit it.
 /// @param patch The patch.
 /// @return Whether it fitted.

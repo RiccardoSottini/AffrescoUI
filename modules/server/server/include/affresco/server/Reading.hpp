@@ -24,6 +24,12 @@ struct NamespaceParts {
 /// Reads an `ns` form. @param form The form. @return What it says.
 [[nodiscard]] NamespaceParts namespaceParts(const Form& form);
 
+/// The path a required name means, from the folder of the files that require each other: `menu/service` for
+/// `shop.server.menu.service`. @param required The name. @param own The folder's own: `shop.server`.
+/// @return It, with no ending. @throws ProgramError If a part of the name isn't a plain one: a path stays in its
+/// folder.
+[[nodiscard]] std::string pathOf(const Form& required, const std::string& own);
+
 /// A file's definitions as the document keeps them: `ns` first, with what the file says of itself above it.
 /// @param text The file. @param file Its name. @return Names and texts, in the order written.
 [[nodiscard]] std::vector<std::pair<std::string, std::string>> sourcesOf(const std::string& text,

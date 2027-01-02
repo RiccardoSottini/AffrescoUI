@@ -3,6 +3,8 @@
 
 #include "Compose.hpp"
 
+#include "Command.hpp"
+
 #include "affresco/infrastructure/Infrastructure.hpp"
 
 #include <algorithm>
@@ -118,14 +120,15 @@ private:
 	}
 	/// Adds a process as a service. @param process It.
 	void addProcess(const Process& process) {
-		json service = {
-		    {"image", "affrescoui-serve"},
-		    {"command", {"serve", "/app", "--infrastructure", infrastructure_.name(), "--process", process.name}},
-		    {"restart", "unless-stopped"},
-		    {"read_only", true},
-		    {"tmpfs", json::array({"/tmp"})},
-		    {"cap_drop", json::array({"ALL"})},
-		    {"security_opt", json::array({"no-new-privileges:true"})}};
+		json service = {{"image", "affrescoui-serve"},
+		                {"command", commandOf(infrastructure_, process)},
+		                {"restart", "unless-stopped"},
+		                {"logging", {{"driver", "local"}}}, // its lines are in files of a bounded size
+
+		                {"read_only", true},
+		                {"tmpfs", json::array({"/tmp"})},
+		                {"cap_drop", json::array({"ALL"})},
+		                {"security_opt", json::array({"no-new-privileges:true"})}};
 		json volumes = json::array({"${APP_FOLDER:?the folder of the app}:/app:ro"});
 		for(const json& mount : mounts_) volumes.push_back(mount);
 		service["volumes"] = std::move(volumes);
@@ -180,6 +183,8 @@ private:
 			 {{"image", "litestream/litestream:0.3.13"},
 			  {"command", {"replicate", "-config", "/etc/litestream.yml"}},
 			  {"restart", "unless-stopped"},
+			  {"logging", {{"driver", "local"}}}, // its lines are in files of a bounded size
+
 			  {"configs", json::array({{{"source", name}, {"target", "/etc/litestream.yml"}}})},
 			  {"environment",
 			   {"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION"}}, // the shell's, never written here

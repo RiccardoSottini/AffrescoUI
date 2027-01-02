@@ -21,7 +21,7 @@ local network and accepts the device, and `openDeviceLink` is the device's end, 
 | `Client.hpp` | `Client` (the `Network`: `allow`, `check`, `start`, `connect`), `ClientOptions` (proxy, extra certificate authorities, the concurrency limits, `privateHosts`: with it, an address on a private network is refused as it is connected to, unless its host is listed) and `checkHeaders` |
 | `Random.hpp` | `fillRandom`: random bytes from the system's cryptographic generator |
 | `RemotePeers.hpp` | `TokenVerifier` (checks a token, names the author), `PeerServer` and `PeerServerOptions` (origins, caps, timeouts), `connectPeer` (a `Channel` to a server, with a token) |
-| `SignIn.hpp` | `SignIn`, the `identity::Identity` of a host: OAuth 2 / OpenID Connect for public clients (authorization code with PKCE and a loopback redirect, device flow, refresh); `SignInOptions` (the `SecretStore`, how the browser opens), `systemSecretStore` (Keychain, Credential Manager, Secret Service), `openInBrowser` |
+| `SignIn.hpp` | `SignIn`, the `identity::Identity` of a host: OAuth 2 / OpenID Connect for public clients (authorization code with PKCE and a loopback redirect, device flow, refresh); `SignInOptions` (the `SecretStore`, how the browser opens), `applicationAt` (the name an app's sign-ins are kept under), `systemSecretStore` (Keychain, Credential Manager, Secret Service), `openInBrowser` |
 | `PrivateAddress.hpp` | `isPrivateAddress`, `isPrivateHost`: the loopback, a local network, a cloud machine's own services |
 | `Url.hpp` | `Url` and `parseUrl` (http, https, ws and wss only; no user info), `isLoopback`, `OriginAllowlist` (exact origins and `*.` subdomains), `encodeSegment` |
 

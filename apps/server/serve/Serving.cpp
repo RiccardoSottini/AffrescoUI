@@ -7,6 +7,7 @@
 #include "Parts.hpp"
 #include "TelemetryFile.hpp"
 
+#include <affresco/core/Folders.hpp>
 #include <affresco/core/Sha256.hpp>
 #include <affresco/notation/Notation.hpp>
 #include <affresco/server/Cases.hpp>
@@ -18,6 +19,7 @@
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
+#include <system_error>
 #include <utility>
 
 namespace affresco::serving {
@@ -64,8 +66,12 @@ void checkLasting(const server::Program& was, const server::Program& next) {
 } // namespace
 
 std::string textOf(const std::filesystem::path& file) {
+	constexpr std::uintmax_t most = 1U << 20U;
+	std::error_code error;
+	const std::uintmax_t size = std::filesystem::file_size(file, error);
 	const std::ifstream in(file, std::ios::binary);
-	if(!in) throw std::runtime_error("can't read " + file.string());
+	if(!in || error) throw std::runtime_error("can't read " + file.string());
+	if(size > most) throw std::runtime_error(file.string() + ": a file of an app holds at most 1 MiB");
 	std::ostringstream text;
 	text << in.rdbuf();
 	return text.str();
@@ -99,7 +105,10 @@ ServerApp readApp(const std::filesystem::path& given) {
 	const json app = notation::readDocument(textOf(file), file);
 	const json entry = app.is_object() ? app.value("server", json()) : json();
 	if(!entry.is_string()) throw std::runtime_error(file.string() + ": the app has no :server");
-	const json source = server::readServer(file.parent_path() / entry.get<std::string>());
+	const std::filesystem::path server = file.parent_path() / entry.get<std::string>();
+	if(!isWithin(server, file.parent_path()))
+		throw std::runtime_error(file.string() + ": the app's :server is outside the app's folder");
+	const json source = server::readServer(server);
 	ServerApp read;
 	read.folder = file.parent_path();
 	read.id = app.value("id", "server");

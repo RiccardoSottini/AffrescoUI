@@ -35,6 +35,7 @@ public:
 		return records_;
 	}
 	void forget(std::string_view /*collection*/, std::int64_t /*before*/) override {}
+	void keepWithin(std::string_view /*collection*/, std::size_t /*records*/, std::size_t /*bytes*/) override {}
 
 private:
 	std::vector<json> records_; ///< The input's.
@@ -67,6 +68,7 @@ void readRecords(const Table& table) {
 		if(text.empty() || !again || traceText({&*again, 1}) != text) broken("a call isn't read back");
 	}
 	for(const json& line : readLines(table, {})) (void)oneLineText(line);
+	for(const json& record : table.read(tracesTable, {})) (void)importanceOf(record);
 	for(const char* const name : {"p99", "failed", "calls.placeOrder"})
 		if(const auto reading = readMeasure(table, parseMeasure(name), {}))
 			if(std::isnan(reading->value) || reading->value < 0) broken("a measurement isn't a number");

@@ -31,4 +31,5 @@ VOLUME /data
 EXPOSE 7420
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["affrescoui_serve"]
-CMD ["serve", "/app", "--infrastructure", "container"]
+# The folders are the container's own, and its network is where its proxy is: what the server asks a person to allow
+CMD ["serve", "/app", "--infrastructure", "container", "--outside", "/data", "--outside", "/run/secrets", "--allow-remote"]

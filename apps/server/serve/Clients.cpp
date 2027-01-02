@@ -3,6 +3,7 @@
 
 #include "Parts.hpp"
 
+#include <affresco/core/Folders.hpp>
 #include <affresco/lisp/Document.hpp>
 #include <affresco/lisp/Program.hpp>
 
@@ -61,14 +62,11 @@ json readClients(const json& app, const fs::path& folder) {
 	json clients = json::object();
 	const json declared = app.value("clients", json::object());
 	if(!declared.is_object()) throw std::runtime_error("the app's :clients is a map of names");
-	const fs::path inside = fs::weakly_canonical(folder);
 	for(const auto& [name, says] : declared.items()) {
 		const json entry = says.is_object() ? says.value("entry", json()) : json();
 		if(!entry.is_string()) continue; // it is made from the contract
-		const fs::path file = fs::weakly_canonical(folder / entry.get<std::string>());
-		const fs::path place = file.lexically_relative(inside);
-		if(place.empty() || *place.begin() == "..")
-			throw std::runtime_error("the client \"" + name + "\" is outside the app's folder");
+		const fs::path file = folder / entry.get<std::string>();
+		if(!isWithin(file, folder)) throw std::runtime_error("the client \"" + name + "\" is outside the app's folder");
 		if(!fs::is_regular_file(file)) throw std::runtime_error("the client \"" + name + "\" has no " + file.string());
 		clients[name] = clientIn(file.parent_path());
 	}

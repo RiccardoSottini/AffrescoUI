@@ -97,8 +97,9 @@ TEST_CASE("proxy: who it may be is said by where the server is") {
 	here.entry.from = {"192.0.2.1"}; // said
 	CHECK(entryOf(here).from == std::vector<std::string>{"192.0.2.1"});
 
-	Infrastructure container = infrastructureOf(app, "container");
+	Infrastructure container = infrastructureOf(app, "container", "", {"/data", "/run/secrets"});
 	container.entry.url = "https://osteria.test";
+	container.allowRemote = true; // as the command of its image says
 	const std::vector<std::string> from = entryOf(container).from;
 	CHECK(std::ranges::contains(from, "172.16.0.0/12")); // a container is reached from its bridge
 	CHECK(std::ranges::contains(from, "127.0.0.0/8"));

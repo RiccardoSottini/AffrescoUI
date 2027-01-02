@@ -5,8 +5,11 @@
 #include "oauth/OAuthSignIn.hpp"
 
 #include "affresco/core/Log.hpp"
+#include "affresco/core/Sha256.hpp"
 
 #include <algorithm>
+#include <filesystem>
+#include <system_error>
 #include <utility>
 
 namespace affresco::net {
@@ -137,6 +140,15 @@ void SignIn::signOut(const std::string& name) {
 	entry.state = "signedOut";
 	log(LogLevel::Info, "AffrescoUI sign-in: '" + name + "' signed out");
 	finish(entry, "signed out");
+}
+
+std::string applicationAt(const std::string& id, const std::filesystem::path& place) {
+	std::error_code error;
+	const std::filesystem::path absolute = std::filesystem::absolute(place, error);
+	std::filesystem::path real = std::filesystem::weakly_canonical(absolute, error);
+	if(error) real = absolute.lexically_normal();
+	if(!real.has_filename()) real = real.parent_path(); // a folder written with a slash after it
+	return id + "~" + sha256::hex(real.generic_string());
 }
 
 void SignIn::keep(const std::string& server, const std::string& session) {

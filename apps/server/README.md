@@ -95,7 +95,13 @@ or by several that share a PostgreSQL (below)
   store that has none of them.
 - **Secrets** (`defsecret`) are in `.secrets.lisp` beside the app, a map of names to texts that only its owner may read. A
   missing one is said by its name as it starts, and a server that other machines reach doesn't start without it.
-- **Telemetry** goes to the infrastructure's collector as well, when it is reached over https or is on this machine.
+- **What an app's folder can't decide:** its infrastructure leads to the app's own folder, links followed, and listens to this
+  computer. `--outside FOLDER` (repeatable) lets it lead to one more folder, `--allow-remote` lets it listen to other
+  machines, and a server that would need either says so and stops. `grant`, `key` and `trace` take `--outside` too. With an
+  app somebody gave you, type them only for a reason of your own.
+- **Telemetry** is kept for `:keep`, and within a size: of each table, 100,000 records and 32 MiB of what went well, as much
+  of what was refused, and as much of what failed. It goes to the infrastructure's collector as well, when it is reached
+  over https or is on this machine.
 - **Stopping** (SIGTERM, SIGINT): it is no longer ready, its clients are told to connect elsewhere, the runs under way end, and
   what is known of them is written.
 - **Calls are recorded,** so that a change can be tried on them: `affrescoui evidence <changed app> --before <app> --runs osteria.calls.sqlite`
@@ -156,6 +162,14 @@ docker build -f apps/server/serve/Dockerfile -t affrescoui-serve .
 affrescoui infrastructure plan examples/osteria container --write out      # out/compose.yaml
 mkdir out/secrets && printf %s "$KEY" > out/secrets/paymentsKey            # one file for each secret
 APP_FOLDER="$PWD/examples/osteria" APP_URL=https://osteria.example.com docker compose -f out/compose.yaml up -d
+```
+
+The command in the file holds `--outside /data --outside /run/secrets --allow-remote`: the folders and the network are the
+container's own. To let somebody in, say them again:
+
+```sh
+docker compose -f out/compose.yaml exec all affrescoui_serve grant /app --infrastructure container \
+  --outside /data --outside /run/secrets --code table-7 --name table=7
 ```
 
 The container's user is 10001: on Linux the secrets' files have to be readable by it. The port is published on the machine's

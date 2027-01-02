@@ -2015,7 +2015,8 @@ worker printTicket: Prints an order's ticket on the kitchen's printer.          
 - **A trace's id that arrives from outside is a label.** It joins the caller's trace to the server's. It never decides what is
   kept, so a caller can't make a server record more.
 - **How many traces are kept is the infrastructure's choice** (`:sample 0.1` keeps one in ten). A call that failed is always
-  kept.
+  kept. The table beside the records has a size as well: calls that failed, that were refused and that went well have each
+  a room of their own in it, and of more than a hundred of one of these in a second it keeps one in twenty.
 - **Another company's system is sent the trace's id only when its connection says so** (`:trace true`). Another server of the
   same owner is sent it always.
 
@@ -2151,7 +2152,8 @@ worker printTicket: Prints an order's ticket on the kitchen's printer.          
 
 ```sh
 affrescoui serve osteria                       # the laptop infrastructure: one process, one file, 127.0.0.1
-affrescoui serve osteria --infrastructure container
+affrescoui serve osteria --infrastructure container \
+  --outside /data --outside /run/secrets --allow-remote    # in a container
 affrescoui grant osteria --code table-7 --name table=7     # lets a table in
 affrescoui check osteria                       # builds the clients and checks them against their contracts
 affrescoui contract osteria --role guest       # a role's contract; --graphql and --openapi give the other forms
@@ -2167,6 +2169,10 @@ affrescoui conform https://osteria.example     # plays the standard's exchanges 
 `affrescoui-serve` (`apps/server/serve/Dockerfile`), read-only and with no privileges, each secret as a file, and the port on the
 machine's own loopback for the proxy that holds the certificate.
 
+- **An app's files don't open the computer that serves it.** Its infrastructure leads only to the app's own folder, links
+  followed, and listens only to the machine itself. A folder outside it and other machines are allowed by whoever starts
+  the server, with `--outside` and `--allow-remote`; without them it doesn't start, and says which it needs. The files written
+  for a container hold them, since its folders and its network are its own.
 - **One image serves every app:** the engine with no graphics. The app is a folder mounted into it, or a layer on top of it.
 - **`/healthz` says the process is alive. `/readyz` says the store answers, the program is built and the records are migrated.**
 - **Logs are one JSON object per line on standard output.** Traces, measurements and logs leave as OTLP when the
@@ -2187,8 +2193,8 @@ machine's own loopback for the proxy that holds the certificate.
 | A run | 200 ms, 10 million operations, 64 MiB | Longer work is refused. Waiting for the store isn't counted | `:limits`, or a workflow |
 | A message | 64 KiB | Files go to `files`, never through a command | `:limits :bodyKb`, a route's `:maxKb` |
 | Runs | 60 a minute for each viewer | More are refused, with the kind `limit` | `:limits :runsPerMinute` |
-| Telemetry | Kept in the store for a day, and sent nowhere | After a day nothing says what happened, the journal aside | The infrastructure's `telemetry` resource |
-| Traces | Every one is kept | Storage that grows with use | The resource's `:sample` |
+| Telemetry | Kept in the store for a day and within a size, what failed longest, and sent nowhere | After a day nothing says what happened, the journal aside | The infrastructure's `telemetry` resource |
+| Traces | Every one is kept, up to a hundred in a second of those that failed, that were refused and that went well, then one in twenty | Storage that grows with use | The resource's `:sample` |
 | Other websites | None may call from a browser | A site of your own at another address must be named | `:origins` |
 | Changes | `live` on the laptop infrastructure, `frozen` on any other | A change elsewhere goes through the rollout | The infrastructure's `:changes` |
 | Destroying | Set aside for seven days | Storage for a week | The infrastructure's `:limits :delete` |

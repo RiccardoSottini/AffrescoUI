@@ -36,6 +36,7 @@ match text (render, services) link privately.
 | `Sha256.hpp` | `sha256::digest`, `sha256::hex`: SHA-256, header-only (version control's object names, the server's token hashes) |
 | `Log.hpp` | `LogLevel`, `log`, `setLogSink`: every console message of the library goes through one sink |
 | `Portable.hpp` | `environmentVariable`, `utcTime`, `localTime`: the C library calls MSVC and POSIX spell differently, spelled once |
+| `Folders.hpp` | `isWithin`: whether a path stays in a folder once `..` and links are followed |
 | `TextPattern.hpp` | `TextPattern` (`compile`, `find`, `expand`), `PatternOptions` (regex, whole word, case), `PatternMatch`, `PatternFind`: plain, whole-word or PCRE2 matching under limits (pattern 4 KiB, 1,000,000 steps, depth 10,000, 8 MiB heap per match); const matching is thread-safe |
 | `TextDiff.hpp` | `diffSequences`, `diffLines`, `splitLines`, `DiffEdit`, `DiffLimits`: Myers' linear-space diff (header only), deletions before insertions in each change; past its limits (20,000,000 steps, distance 100,000) a part becomes one deletion and one insertion |
 
@@ -106,6 +107,7 @@ include/affresco/core/
   Executor.hpp        run work on the main thread
   CallProgress.hpp    a slow call's cancellation, progress and partial results
   Json.hpp            json, DocumentError, parseUntrusted, toText, expect::
+  Folders.hpp         whether a path stays in a folder
   Identity.hpp        Identity: sign-in for the format, and Provider
   Log.hpp             levels, the sink, log()
   Loop.hpp            Loop and TaskLoop: timers and deferred tasks

@@ -13,7 +13,7 @@ through `core`'s `Network`, so a test gives it a wire made of texts. `modules/sh
 | `Contract.hpp` | `Contract`: a server's queries, commands and topics by name, checked against what a client writes (`checkArguments`, `checkPull`), and what an answer looks like (`shapeOf`); `mismatch`, the first thing wrong with a value |
 | `Fit.hpp` | `Fit`: whether what a client asks of one contract still fits another, name by name, with a sentence for what doesn't |
 | `Uses.hpp` | `Uses`: the queries, fields, commands and topics a client names, and their hash |
-| `Messages.hpp` | `readMessage` (a server's message as plain values), `applyPatch`, `Refusal`, `helloText` |
+| `Messages.hpp` | `readMessage` (a server's message as plain values), `applyPatch` (an answer stays within the nesting of a document), `Refusal`, `helloText` |
 | `Connection.hpp` | `Connection`: watches, topics, commands with their keys, signing in, and coming back |
 
 ## How a connection behaves

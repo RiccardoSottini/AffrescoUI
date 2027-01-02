@@ -3,6 +3,7 @@
 
 #include "affresco/infrastructure/Infrastructure.hpp"
 
+#include <affresco/core/Folders.hpp>
 #include <affresco/server/Forms.hpp>
 #include <affresco/server/Reading.hpp>
 
@@ -53,6 +54,8 @@ public:
 		}
 		if(program_.contains(file)) return;
 		if(program_.size() == SourceLimits::files) server::failAt(from, "", "an infrastructure has at most 64 files");
+		if(!isWithin(folder_ / file, folder_))
+			server::failAt(from, "", file + " is a link that leads out of the infrastructure's folder");
 		const std::string text = contentOf(folder_ / file, file);
 		json& place = program_[file] = json::object();
 		for(const auto& [name, definition] : server::sourcesOf(text, file)) {
@@ -82,8 +85,7 @@ private:
 	[[nodiscard]] std::string fileOf(const server::Form& required) const {
 		if(!required.text.starts_with(own_ + "."))
 			server::failAt(required, "", "an infrastructure requires only files beside it: " + own_ + ".cloud");
-		std::string path = required.text.substr(own_.size() + 1);
-		std::ranges::replace(path, '.', '/');
+		const std::string path = server::pathOf(required, own_);
 		std::error_code error;
 		for(const char* ending : {".lisp", ".infrastructure.lisp"})
 			if(fs::is_regular_file(folder_ / (path + ending), error)) return path + ending;

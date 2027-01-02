@@ -71,7 +71,6 @@ Infrastructure served(infrastructure::Provided given, const server::Program& pro
 	made.store = given.stores.begin()->second;
 	made.signing = given.signing;
 	made.listen = entry.listen;
-	made.allowRemote = given.allowRemote;
 	if(!entry.host.empty()) made.entry.url = "https://" + entry.host;
 	made.entry.idle = std::chrono::milliseconds(entry.idleMs);
 	made.drain = std::chrono::milliseconds(entry.drainMs);
@@ -105,8 +104,9 @@ Infrastructure served(infrastructure::Provided given, const server::Program& pro
 
 } // namespace
 
-Infrastructure infrastructureOf(const ServerApp& app, const std::string& name, const std::string& process) {
-	return served(infrastructure::openInfrastructure(app.folder, name, *app.program, {}, process).provided,
+Infrastructure infrastructureOf(const ServerApp& app, const std::string& name, const std::string& process,
+                                const std::vector<std::filesystem::path>& outside) {
+	return served(infrastructure::openInfrastructure(app.folder, name, *app.program, {}, process, outside).provided,
 	              *app.program);
 }
 

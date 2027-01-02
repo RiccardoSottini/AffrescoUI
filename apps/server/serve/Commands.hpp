@@ -12,10 +12,12 @@ namespace affresco::serving {
 /// How each is used, a line each. @return The lines.
 [[nodiscard]] std::string_view usage() noexcept;
 
-/// `serve <app> [--infrastructure NAME [--process NAME]] [--data FILE] [--listen ADDRESS:PORT] [--allow-remote]
-/// [--url URL] [--given FILE] [--answers FILE]... [--connection NAME=URL]... [--private-host HOST]... [--no-record]`:
-/// serves an app until SIGINT or SIGTERM. With `--answers`, calls to other systems get the answers of these files, and
-/// none leaves the process;
+/// `serve <app> [--infrastructure NAME [--process NAME]] [--data FILE] [--outside FOLDER]... [--listen
+/// ADDRESS:PORT] [--allow-remote] [--url URL] [--given FILE] [--answers FILE]... [--connection NAME=URL]...
+/// [--private-host HOST]... [--no-record]`: serves an app until SIGINT or SIGTERM. With `--answers`, calls to other
+/// systems get the answers of these files, and none leaves the process;
+/// `--outside` lets the app's infrastructure lead to a folder outside the app's (every command here takes it), and
+/// `--allow-remote` lets it listen to other machines: without them an app that says so is refused, by the option;
 /// `--connection` leads one elsewhere, and `--private-host` lets a host on a private network be called. On POSIX both
 /// are blocked before anything starts a thread.
 /// @param args What follows the command's name. @return The exit code: 0, 1 if it can't start, 2 for a wrong line.

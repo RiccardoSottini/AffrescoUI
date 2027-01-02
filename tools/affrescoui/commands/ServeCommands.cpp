@@ -19,16 +19,18 @@ Exit serveServer(std::span<const std::string_view> args) { return ended(serving:
 } // namespace
 
 Command serveCommand() {
-	return {"serve",
-	        "<app> [--infrastructure NAME [--process NAME]] [--data FILE] [--listen ADDRESS:PORT] [--allow-remote] "
-	        "[--url URL] [--proxy ADDRESS]... [--given FILE] [--answers FILE]... [--connection NAME=URL]... "
-	        "[--private-host HOST]... [--no-record] [--lease SECONDS]",
-	        "Run an app's server on this machine until it is told to stop: its records in one file beside the app, at "
-	        "127.0.0.1:7420; --given: the records a new store begins with; --answers: what other systems answer, so "
-	        "that no call leaves the process; --no-record: calls aren't kept for affrescoui evidence --runs; --proxy: "
-	        "the address of the proxy in front, which says who calls; --lease: how long a process of several may be "
-	        "silent before its work is taken up",
-	        serveServer};
+	return {
+	    "serve",
+	    "<app> [--infrastructure NAME [--process NAME]] [--data FILE] [--outside FOLDER]... [--listen ADDRESS:PORT] "
+	    "[--allow-remote] "
+	    "[--url URL] [--proxy ADDRESS]... [--given FILE] [--answers FILE]... [--connection NAME=URL]... "
+	    "[--private-host HOST]... [--no-record] [--lease SECONDS]",
+	    "Run an app's server on this machine until it is told to stop: its records in one file beside the app, at "
+	    "127.0.0.1:7420; --given: the records a new store begins with; --answers: what other systems answer, so "
+	    "that no call leaves the process; --no-record: calls aren't kept for affrescoui evidence --runs; --proxy: "
+	    "the address of the proxy in front, which says who calls; --lease: how long a process of several may be "
+	    "silent before its work is taken up; --outside: a folder outside the app that its infrastructure may use",
+	    serveServer};
 }
 
 namespace {

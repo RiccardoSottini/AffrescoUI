@@ -327,6 +327,13 @@ The server names its resources; an infrastructure says what each one is there. N
   storePassword :signing grantsKey)`. `:signing` names the secret, the same for every process, that signs who may enter.
 - **On a laptop no outside system is called by accident.** A `defconnection` is refused until the document gives it an address, an
   answers file, or `:private true` for one on the local network.
+- **An app's files don't open your computer.** Its infrastructure's secrets, records, files and written answers are in the
+  app's folder, wherever links lead, and it listens to this machine. More is yours to allow as you start it: `--outside /data`
+  for a folder, `--allow-remote` for other machines. Without them the server doesn't start, and says which option it
+  needs. The files written for containers hold both, for the folders and the network of the container.
+- **Telemetry kept beside the records has a size too,** not only `:keep`: 100,000 calls and 32 MiB of those that went well, as
+  many that were refused and as many that failed, the oldest going first. Of more than 100 of these in
+  one second it keeps one in 20, and counts them all.
 - `affrescoui map` draws an infrastructure. `affrescoui infrastructure plan` says what a change to it would make or take
   away, and with `--write` writes the files that Docker Compose or Terraform applies.
 

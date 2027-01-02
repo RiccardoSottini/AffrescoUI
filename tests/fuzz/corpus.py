@@ -1071,9 +1071,11 @@ def server_seeds():
 
 
 def contract_seeds():
-    """The example's contracts (examples/osteria/contract), as the server derives them."""
+    """The example's contracts (examples/osteria/contract), as the server derives them, and one whose type holds what
+    its kind has no use for."""
     folder = ROOT / "examples" / "osteria" / "contract"
-    return [path.read_text(encoding="utf-8") for path in sorted(folder.glob("*.contract.lisp"))]
+    derived = [path.read_text(encoding="utf-8") for path in sorted(folder.glob("*.contract.lisp"))]
+    return [*derived, *(text.replace("(string", "(string :fields detrue", 1) for text in derived[:1])]
 
 
 def remote_message_seeds():
@@ -1671,11 +1673,13 @@ def expression_words():
 
 
 def step_words():
-    """The steps and the keys they read, from where each group registers its own (`*Steps.cpp`)."""
-    steps = "".join(path.read_text() for path in sorted((ROOT / "modules/shared/document/src").rglob("*Steps.cpp")))
-    keys = "".join(re.findall(r'\.keys = \{([^}]*)\}', steps))
-    names = re.findall(r'\.name = "(\w+)"', steps)
-    return sorted(set(names) | set(re.findall(r'"(\w+)"', keys)) | {"do", "with", "run", "state.", "to", "value"})
+    """The steps and the keys they read, from where each group registers its own (StepRegistry::add)."""
+    folders = (ROOT / "modules/shared/document/src", ROOT / "modules/ui/view/src")
+    sources = [path.read_text(encoding="utf-8") for folder in folders for path in sorted(folder.rglob("*.cpp"))]
+    groups = "".join(source for source in sources if "StepRegistry& registry" in source or "StepGroup" in source)
+    keys = "".join(re.findall(r'\.keys = \{([^}]*)\}', groups))
+    return sorted(set(re.findall(r'\.name = "(\w+)"', groups)) | set(re.findall(r'"(\w+)"', keys))
+                  | {"do", "with", "run", "state.", "to", "value"})
 
 
 def scenario_words():

@@ -30,6 +30,16 @@ bool isAddress(std::string_view text) {
 	return error == std::errc{} && end == port.data() + port.size() && number >= 0 && number <= 65535;
 }
 
+/// Whether a text is a path that is the same wherever it is written, in a command too: `/readyz`. @param text It.
+/// @return Whether it is.
+bool isPlainPath(std::string_view text) {
+	const auto fits = [](char c) {
+		return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+		       std::string_view("/-_.").contains(c);
+	};
+	return text.starts_with('/') && text.size() <= 200 && std::ranges::all_of(text, fits);
+}
+
 /// Whether a text is a host's name: `shop.example`. @param text It. @return Whether it is.
 bool isHost(std::string_view text) {
 	const auto fits = [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.'; };
@@ -204,7 +214,7 @@ void Builder::checkEntry(const Written& written, const Entry& entry) {
 	if(ways != 1) return find(written, "an entry has one of :listen, :balancer and :loopback");
 	if(written.options.contains("behind") && !entry.behindProxy) find(written, ":behind is proxy");
 	if(!entry.host.empty() && !isHost(entry.host)) find(written, R"(:host is a name: "shop.example")");
-	if(!entry.health.starts_with('/')) find(written, R"(:health is a path: "/readyz")");
+	if(!isPlainPath(entry.health)) find(written, R"(:health is a path of letters, digits, /, -, _ and .: "/readyz")");
 	if(!entry.balancer.is_null()) return checkBalancer(written, entry);
 	if(!entry.tls.empty()) find(written, ":tls is a balancer's: a server listens without one");
 	if(!entry.listen.empty()) checkListening(written, entry);

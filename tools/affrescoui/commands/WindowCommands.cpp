@@ -200,9 +200,10 @@ std::unique_ptr<EditorPort> listenForEditors(Screen& screen, Application& app, c
 /// Lets a client of a server (RFC 0009) reach it: a server on this machine, or the one --server names. Any other asks
 /// the person first, which the Launcher does. Its session is kept with the system's secrets.
 /// @param screen The screen, before its window is made.
+/// @param place The app's folder, or the screen's file.
 /// @param server --server, or "".
 /// @throws UsageError If --server isn't an address.
-void reachServers(Screen& screen, const std::string& server) {
+void reachServers(Screen& screen, const std::filesystem::path& place, const std::string& server) {
 	const json connections = json::parse(screen.documentJson()).value("connections", json::object());
 	const bool client = std::ranges::any_of(connections, [](const json& one) { return one.contains("server"); });
 	if(!client) {
@@ -212,7 +213,8 @@ void reachServers(Screen& screen, const std::string& server) {
 	if(!environmentVariable("AFFRESCOUI_HIDDEN")) { // a check leaves nothing in the person's keychain
 		net::SignInOptions kept;
 		kept.store = net::systemSecretStore("AffrescoUI");
-		if(const format::AppManifest* app = screen.app()) kept.application = app->id; // two clients are two sign-ins
+		const format::AppManifest* const app = screen.app(); // two clients are two sign-ins
+		kept.application = net::applicationAt(app ? app->id : "", place);
 		screen.setSignInOptions(std::move(kept));
 	}
 	if(!server.empty()) {
@@ -248,7 +250,7 @@ Exit runScreen(std::span<const std::string_view> args) {
 	Screen screen = location ? Screen::fromApp(*location, options.data) : Screen::fromFile(options.file, options.data);
 	registerApplicationTypes(screen);
 	if(options.mode) screen.setModeForThisRun(*options.mode);
-	reachServers(screen, options.server);
+	reachServers(screen, location.value_or(options.file), options.server);
 	screen.setSocketDirectory(options.socketDirectory); // its channels reach this program's sockets only
 	screen.confineChannels(true);
 	screen.createWindow(app);

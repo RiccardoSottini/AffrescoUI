@@ -31,7 +31,8 @@ struct Infrastructure {
 	data::Where store;                       ///< Where the server's records are; by itself, memory.
 	std::string signing;                     ///< What signs who may enter; "" for a key beside the store's file.
 	std::string listen = "127.0.0.1:7420";   ///< The address it listens on.
-	bool allowRemote = false;                ///< Whether that may be another than this computer's own.
+	/// Whether that may be another than this computer's own: what the person who starts it says, never the app.
+	bool allowRemote = false;
 	http::Entry entry{};                     ///< Where requests come in.
 	std::chrono::milliseconds drain{30'000}; ///< How long stopping may take (`:drain`).
 	double sample = 1;                       ///< The share of traces kept (`:sample`).
@@ -64,10 +65,12 @@ struct Infrastructure {
 /// An app's infrastructure, by its name. One that other machines reach has every secret's value, or the server
 /// doesn't start; one that only this computer reaches says which is missing.
 /// @param app The app. @param name The name. @param process Which of its processes this is; "" for the only one.
+/// @param outside The folders outside the app's that the infrastructure may lead to (infrastructure::ProvideOptions).
 /// @return What it gives.
 /// @throws std::runtime_error If there is none of that name, it is wrong, or it can't be served from here.
 [[nodiscard]] Infrastructure infrastructureOf(const ServerApp& app, const std::string& name,
-                                              const std::string& process = "");
+                                              const std::string& process = "",
+                                              const std::vector<std::filesystem::path>& outside = {});
 /// The usual laptop, for an app that says nothing: one process, one SQLite file, this computer only, and the secrets in
 /// `.secrets.lisp`, a map of their names that only its owner may read.
 /// @param folder Where its files are. @param program The server. @return What it gives.

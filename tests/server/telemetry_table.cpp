@@ -45,6 +45,8 @@ public:
 		for(const json& record : store_.run({{"from", collection}, {"where", {{"at", {{"<", before}}}}}}, "telemetry"))
 			store_.remove(std::string(collection), record.at("id").get<std::string>(), "server");
 	}
+	/// Nothing: what these tests keep is small, and the bounds have a test of their own.
+	void keepWithin(std::string_view /*collection*/, std::size_t /*records*/, std::size_t /*bytes*/) override {}
 
 	bool full = false; ///< Whether appending fails.
 
@@ -136,6 +138,7 @@ TEST_CASE("telemetry: records that somebody else wrote are left out") {
 				 {"buckets", {{"900", 3}, {"-1", 3}, {"4", "many"}, {"5", -2}}}}};
 		}
 		void forget(std::string_view /*collection*/, std::int64_t /*before*/) override {}
+		void keepWithin(std::string_view /*collection*/, std::size_t /*records*/, std::size_t /*bytes*/) override {}
 	};
 	const Hostile table;
 	CHECK(readCalls(table, {}).empty());

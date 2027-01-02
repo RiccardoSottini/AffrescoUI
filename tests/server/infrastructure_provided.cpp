@@ -136,7 +136,7 @@ TEST_CASE("infrastructure: on a laptop, a system outside this machine is called 
 		    R"((definfrastructure laptop "One process." :secrets (file ".secrets.lisp") :connections )" + connections +
 		    ")";
 		return provide(Infrastructure(changed({{"laptop", says}}), program), program,
-		               {.app = "app", .file = "laptop.infrastructure.lisp", .data = {}, .process = ""})
+		               {.app = "app", .file = "app/laptop.infrastructure.lisp", .data = {}, .process = ""})
 		    .refused;
 	};
 	const auto none = laptopWith("{}");
@@ -161,8 +161,8 @@ TEST_CASE("infrastructure: on a laptop, a system outside this machine is called 
 	              {.app = "app", .file = {}, .data = {}, .process = ""})
 	          .refused.size() == 2);
 	CHECK(openInfrastructure(osteriaFolder(), "memory", program).provided.refused.empty());
-	CHECK(
-	    openInfrastructure(osteriaFolder(), "container", program, {}, "all").provided.refused.empty()); // it is served
+	CHECK(openInfrastructure(osteriaFolder(), "container", program, {}, "all", {"/data", "/run/secrets"})
+	          .provided.refused.empty()); // it is served
 }
 
 TEST_CASE("infrastructure: the example's server runs on the memory one, and on the laptop's file after a restart") {
@@ -248,8 +248,8 @@ TEST_CASE("infrastructure: the container's secrets are files, and its telemetry 
 	std::string& top = source["program"]["container.infrastructure.lisp"]["container"].get_ref<std::string&>();
 	top.replace(top.find("/run/secrets"), 12, "run");
 	const Infrastructure container(source, *server::test::osteria());
-	const Provided given =
-	    provide(container, *server::test::osteria(), {.app = app.path(), .file = {}, .data = {}, .process = {}});
+	const Provided given = provide(container, *server::test::osteria(),
+	                               {.app = app.path(), .file = {}, .data = {}, .process = {}, .outside = {"/data"}});
 	CHECK(given.secret("paymentsKey") == "key-2");
 	CHECK(given.allowRemote);
 	CHECK(given.entry.behindProxy);

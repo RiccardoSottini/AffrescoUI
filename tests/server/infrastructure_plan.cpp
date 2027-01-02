@@ -158,9 +158,9 @@ TEST_CASE("infrastructure: the container's Compose file has the volume, the secr
 	};
 	CHECK(has("\nname: \"osteria\"\n"));
 	CHECK(has("\n  all:\n    image: \"affrescoui-serve\"\n"));
-	CHECK(has(
-	    "command: "
-	    "[\"serve\",\"/app\",\"--infrastructure\",\"container\",\"--process\",\"all\",\"--url\",\"${APP_URL:-}\"]"));
+	CHECK(has("command: "
+	          "[\"serve\",\"/app\",\"--infrastructure\",\"container\",\"--process\",\"all\",\"--outside\",\"/data\","
+	          "\"--outside\",\"/run/secrets\",\"--allow-remote\",\"--url\",\"${APP_URL:-}\"]"));
 	CHECK(has("ports: [\"127.0.0.1:7420:7420\"]"));
 	CHECK(has("secrets: [\"paymentsKey\"]"));
 	CHECK(has("\n  paymentsKey:\n    file: \"./secrets/paymentsKey\""));

@@ -106,6 +106,16 @@ int answered(const std::function<int()>& body) {
 	}
 }
 
+/// The folders outside the app that its infrastructure may lead to. @param line The command line. @return They.
+std::vector<std::filesystem::path> outsideOf(const Line& line) {
+	std::vector<std::filesystem::path> outside;
+	for(const std::string& folder : line.all("--outside")) {
+		if(folder.empty()) throw WrongLine("--outside takes a folder");
+		outside.emplace_back(folder);
+	}
+	return outside;
+}
+
 /// Takes what the command line says of how people reach the server. @param line The command line. @param made Where it
 /// runs.
 void readEntry(const Line& line, Infrastructure& made) {
@@ -140,7 +150,8 @@ void addConnections(const Line& line, const ServerApp& app, Infrastructure& made
 /// Where an app's server runs. @param line The command line. @param app The app. @return It.
 Infrastructure whereFor(const Line& line, const ServerApp& app) {
 	const std::string name = line.value("--infrastructure");
-	Infrastructure made = infrastructureOf(app, name.empty() ? "laptop" : name, line.value("--process"));
+	Infrastructure made =
+	    infrastructureOf(app, name.empty() ? "laptop" : name, line.value("--process"), outsideOf(line));
 	if(line.has("--data")) {
 		if(made.store.isShared())
 			throw WrongLine("--data names a file, and the records of " + made.name + " are in " + made.store.text());
@@ -165,6 +176,24 @@ Infrastructure whereFor(const Line& line, const ServerApp& app) {
 		made.privateHosts.insert(std::move(host));
 	}
 	return made;
+}
+
+/// Refuses an infrastructure that listens to other machines when nobody typed that it may: an app's own files don't
+/// open this one to them. @param made Where the server runs. @throws std::runtime_error If so, with the option.
+void refuseListening(const Infrastructure& made) {
+	std::string host = made.listen.substr(0, made.listen.rfind(':'));
+	if(host.starts_with('[') && host.ends_with(']')) host = host.substr(1, host.size() - 2);
+	if(made.allowRemote || net::isLoopback(host)) return;
+	throw std::runtime_error(
+	    "the infrastructure " + made.name + " listens to other machines (" + made.listen +
+	    "). Only the person who runs it allows that: --allow-remote, behind a proxy that holds the "
+	    "certificate. --listen names another address.");
+}
+
+/// Says where secrets are read from. @param app The app. @param infrastructure Where the server runs.
+void sayWhereSecretsAre(const ServerApp& app, const Infrastructure& infrastructure) {
+	if(app.program->all("defsecret").empty() || infrastructure.provided->secretsFrom.empty()) return;
+	std::cerr << "note: secrets are read from " << infrastructure.provided->secretsFrom << '\n';
 }
 
 /// Says which other systems a server will really call, and which it won't. @param app The app.
@@ -342,28 +371,32 @@ std::vector<std::string> textsOf(const telemetry::Table& table, const Wrote& wri
 } // namespace
 
 std::string_view usage() noexcept {
-	return "  serve <app> [--infrastructure NAME [--process NAME]] [--data FILE] [--listen ADDRESS:PORT]\n"
-	       "              [--allow-remote] [--url URL] [--proxy ADDRESS]... [--given FILE] [--answers FILE]...\n"
-	       "              [--connection NAME=URL]... [--private-host HOST]... [--no-record] [--lease SECONDS]\n"
+	return "  serve <app> [--infrastructure NAME [--process NAME]] [--data FILE] [--outside FOLDER]...\n"
+	       "              [--listen ADDRESS:PORT] [--allow-remote] [--url URL] [--proxy ADDRESS]... [--given FILE]\n"
+	       "              [--answers FILE]... [--connection NAME=URL]... [--private-host HOST]... [--no-record]\n"
+	       "              [--lease SECONDS]\n"
 	       "  grant <app> --code ID | --token ID [--name NAME=VALUE]... [--role ROLE]... [--hours N] [--note TEXT]\n"
 	       "              [--agent NAME]\n"
 	       "  grant <app> --list | --take-back PLACE\n"
 	       "  key <app> --person ID --add KEY | --take-back KEY\n"
 	       "  key <app> --list\n"
-	       "  trace <app> <record or trace>\n";
+	       "  trace <app> <record or trace>\n"
+	       "  grant, key and trace take --infrastructure, --process, --data and --outside too\n";
 }
 
 int serveCommand(std::span<const std::string_view> args) {
 	return answered([&] {
 		const Line line(args,
 		                {"--infrastructure", "--process", "--data", "--listen", "--url", "--proxy", "--given",
-		                 "--answers", "--connection", "--private-host", "--lease"},
+		                 "--answers", "--connection", "--private-host", "--lease", "--outside"},
 		                {"--allow-remote", "--no-record"});
 		ServerApp app = readApp(line.plain(0, "which app"));
 		line.atMost(1);
 		Options options;
 		options.infrastructure = whereFor(line, app);
+		refuseListening(options.infrastructure);
 		if(line.has("--answers")) readAnswers(line.all("--answers"), options.infrastructure);
+		sayWhereSecretsAre(app, options.infrastructure);
 		sayWhomItCalls(app, options.infrastructure);
 		sayWhatIsKept(options.infrastructure);
 		options.given = givenIn(line.value("--given"));
@@ -384,7 +417,7 @@ int grantCommand(std::span<const std::string_view> args) {
 	return answered([&] {
 		const Line line(args,
 		                {"--code", "--token", "--name", "--role", "--hours", "--note", "--agent", "--take-back",
-		                 "--data", "--infrastructure", "--process"},
+		                 "--data", "--infrastructure", "--process", "--outside"},
 		                {"--list"});
 		const ServerApp app = readApp(line.plain(0, "which app"));
 		line.atMost(1);
@@ -404,7 +437,8 @@ int grantCommand(std::span<const std::string_view> args) {
 
 int keyCommand(std::span<const std::string_view> args) {
 	return answered([&] {
-		const Line line(args, {"--person", "--add", "--take-back", "--data", "--infrastructure", "--process"},
+		const Line line(args,
+		                {"--person", "--add", "--take-back", "--data", "--infrastructure", "--process", "--outside"},
 		                {"--list"});
 		const ServerApp app = readApp(line.plain(0, "which app"));
 		line.atMost(1);
@@ -428,7 +462,7 @@ int keyCommand(std::span<const std::string_view> args) {
 
 int traceCommand(std::span<const std::string_view> args) {
 	return answered([&] {
-		const Line line(args, {"--data", "--infrastructure", "--process"}, {});
+		const Line line(args, {"--data", "--infrastructure", "--process", "--outside"}, {});
 		const ServerApp app = readApp(line.plain(0, "which app"));
 		const std::string& asked = line.plain(1, "which record or trace");
 		line.atMost(2);

@@ -9,15 +9,19 @@
 
 #include "affresco/infrastructure/Products.hpp"
 
+#include <affresco/core/Folders.hpp>
 #include <affresco/net/PrivateAddress.hpp>
 #include <affresco/net/Url.hpp>
 #include <affresco/notation/Notation.hpp>
 
 #include <algorithm>
 #include <fstream>
+#include <set>
 #include <sstream>
+#include <string>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 namespace affresco::infrastructure {
 
@@ -31,12 +35,13 @@ public:
 	/// Starts one. @param infrastructure The infrastructure. @param program The server. @param options Where things
 	/// are.
 	Provider(const Infrastructure& infrastructure, const server::Program& program, const ProvideOptions& options)
-	    : infrastructure_(infrastructure), program_(program), options_(options) {}
+	    : infrastructure_(infrastructure), program_(program), options_(options), allowed_(allowedBy(options)) {}
 
 	/// Works it out. @return It.
 	Provided provided() {
 		out_.name = infrastructure_.name();
-		for(const Resource& resource : infrastructure_.resources()) addResource(resource); // first: no process helps
+		stayInside(); // before anything is opened, a secret or a store
+		for(const Resource& resource : infrastructure_.resources()) addResource(resource); // no process would help
 		pickProcess();
 		addEntry();
 		addConnections();
@@ -66,6 +71,73 @@ private:
 			                    ": say which one this is, as in --process " + all.front().name);
 		throw DocumentError(infrastructure_.name() + " has no process called \"" + options_.process + "\": it has " +
 		                    names);
+	}
+	/// Refuses an infrastructure that leads outside the app's folder where nobody allowed it, before anything is
+	/// opened.
+	void stayInside() const {
+		const json secrets = infrastructure_.document().value("secrets", json());
+		const json connections = infrastructure_.document().value("connections", json::object());
+		const std::string kept = secrets.is_object() ? secrets.value("type", "") : "";
+		Outside found;
+		if(kept == "file" || kept == "files")
+			look("its secrets are read from", options_.app / secrets["value"].get<std::string>(), kept == "file",
+			     found);
+		for(const Resource& resource : infrastructure_.resources()) {
+			const std::string path = resource.is.value("value", "");
+			if(path.empty()) continue;
+			const bool isStore = resource.kind == "store";
+			if(isStore && resource.product != "sqlite") continue; // what it says isn't a path
+			if(resource.kind == "model") look(resource.name + " is answered by", beside(path), true, found);
+			else look(resource.name + " is", placed(path), isStore, found);
+			if(isStore) lookBeside(placed(path), found);
+		}
+		for(const auto& [name, said] : connections.items())
+			if(said.value("type", "") == "answers") look(name + " is answered by", beside(said["value"]), true, found);
+		if(found.what.empty()) return;
+		std::string options;
+		for(const std::string& folder : found.folders)
+			if(std::ranges::none_of(found.folders,
+			                        [&](const std::string& one) { return folder.starts_with(one + "/"); }))
+				options += " --outside " + folder;
+		throw DocumentError(infrastructure_.name() + " leads outside the app's folder: " + found.what +
+		                    ". Only the person who runs it allows that, a folder at a time:" + options);
+	}
+	/// What leads outside.
+	struct Outside {
+		std::string what;              ///< Each, in words.
+		std::set<std::string> folders; ///< The folders that would have to be allowed.
+	};
+	/// Notes a path that leads outside. @param what What it is for, in words. @param path It. @param isFile Whether it
+	/// is a file, and not a folder. @param found Gets it.
+	void look(const std::string& what, const fs::path& path, bool isFile, Outside& found) const {
+		if(mayLeadTo(path)) return;
+		const fs::path place = path.lexically_normal();
+		found.what += (found.what.empty() ? "" : ", ") + what + " " + place.generic_string();
+		found.folders.insert((isFile ? place.parent_path() : place).generic_string());
+	}
+	/// Notes the links that lead outside among the files named after a store's: what is kept beside the records (its
+	/// journal, the recorded calls, the versions, the spaces) is written there. @param store The store's file.
+	/// @param found Gets them.
+	void lookBeside(const fs::path& store, Outside& found) const {
+		const std::string named = store.stem().string() + ".";
+		std::error_code error;
+		for(const fs::directory_entry& entry : fs::directory_iterator(store.parent_path(), error)) {
+			std::error_code unread;
+			const std::string name = entry.path().filename().string();
+			if(name != store.filename().string() && name.starts_with(named) && entry.is_symlink(unread))
+				look("beside it is a link,", entry.path(), true, found);
+		}
+	}
+	/// Whether the infrastructure may lead to a path. @param path It. @return true if so.
+	[[nodiscard]] bool mayLeadTo(const fs::path& path) const {
+		return std::ranges::any_of(allowed_, [&](const fs::path& folder) { return isWithin(path, folder); });
+	}
+	/// The folders it may lead to. @param options Where things are. @return They.
+	static std::vector<fs::path> allowedBy(const ProvideOptions& options) {
+		std::vector<fs::path> folders = options.outside;
+		folders.push_back(options.app);
+		if(!options.data.empty()) folders.push_back(options.data);
+		return folders;
 	}
 	/// A path of the infrastructure. @param text It. @return Where it is.
 	[[nodiscard]] fs::path placed(const std::string& text) const {
@@ -102,7 +174,12 @@ private:
 	}
 	/// What gives the infrastructure's secrets, its own too. @return It.
 	const Secrets& secrets() {
-		if(!secrets_) secrets_ = openSecrets(infrastructure_.document().value("secrets", json()), options_.app);
+		if(!secrets_)
+			secrets_ = openSecrets(infrastructure_.document().value("secrets", json()), options_.app,
+			                       [allowed = allowed_](const fs::path& file) {
+				                       return std::ranges::any_of(
+				                           allowed, [&](const fs::path& folder) { return isWithin(file, folder); });
+			                       });
 		return secrets_;
 	}
 	/// Adds a model. @param resource It.
@@ -208,6 +285,10 @@ private:
 	void addSecrets() {
 		const json where = infrastructure_.document().value("secrets", json());
 		const Secrets& all = secrets();
+		if(!where.is_null())
+			out_.secretsFrom = where["type"] == "store"
+			                       ? "the variables AFFRESCOUI_SECRET_<name>"
+			                       : (options_.app / where["value"].get<std::string>()).lexically_normal().string();
 		std::set<std::string> known = infrastructure_.grants().at(out_.process.name).secrets;
 		for(const std::string& name : known) {
 			const server::Definition* secret = program_.find("defsecret", name);
@@ -230,6 +311,7 @@ private:
 	const Infrastructure& infrastructure_; ///< The infrastructure.
 	const server::Program& program_;       ///< The server.
 	const ProvideOptions& options_;        ///< Where things are.
+	const std::vector<fs::path> allowed_;  ///< The folders it may lead to.
 	Secrets secrets_;                      ///< See secrets(); empty until it is asked.
 	Provided out_;                         ///< What is given.
 };
@@ -268,7 +350,7 @@ Found findInfrastructure(const std::filesystem::path& app, std::string_view name
 	const json all = document.is_object() ? document.value("infrastructure", json::object()) : json::object();
 	if(all.is_object() && all.contains(name)) {
 		const fs::path said(all[std::string(name)].get<std::string>());
-		if(said.is_absolute() || std::ranges::contains(said, fs::path("..")))
+		if(said.is_absolute() || std::ranges::contains(said, fs::path("..")) || !isWithin(app / said, app))
 			throw DocumentError("the infrastructure " + std::string(name) + " isn't in the app's folder");
 		return {readInfrastructure(app / said), app / said};
 	}
@@ -280,10 +362,11 @@ Found findInfrastructure(const std::filesystem::path& app, std::string_view name
 }
 
 Opened openInfrastructure(const std::filesystem::path& app, std::string_view name, const server::Program& program,
-                          const std::filesystem::path& data, const std::string& process) {
+                          const std::filesystem::path& data, const std::string& process,
+                          const std::vector<std::filesystem::path>& outside) {
 	const Found found = findInfrastructure(app, name, program);
 	Infrastructure infrastructure(found.source, program);
-	Provided provided = provide(infrastructure, program, {app, found.file, data, process});
+	Provided provided = provide(infrastructure, program, {app, found.file, data, process, outside});
 	return {std::move(infrastructure), std::move(provided)};
 }
 

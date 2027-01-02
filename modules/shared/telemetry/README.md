@@ -43,7 +43,7 @@ function returns at once.
 | `Trace.hpp` | `CallText`: a call read back; `traceText`: a trace as sentences |
 | `MemorySink.hpp` | Everything in memory, where a case can look at it |
 | `LineSink.hpp` | Log lines as JSON, one on each line of standard output |
-| `TableSink.hpp` | `TableSink`: records in a store, which implements `Table`; `tableModels`, their models; `readCalls`, `readLines`, `readMeasure` |
+| `TableSink.hpp` | `TableSink`: records in a store, which implements `Table`, within `Bounds`; `tableModels`, their models; `readCalls`, `readLines`, `readMeasure` |
 | `OtlpSink.hpp` | `OtlpSink`: OTLP over HTTP with JSON, through a function that makes the requests; `otlpTraces`, `otlpMetrics`, `otlpLogs` |
 
 ## Invariants
@@ -53,6 +53,8 @@ function returns at once.
 - **A caller decides nothing.** A trace's id from outside joins the caller's trace to the server's. What is kept is
   chosen by the server's own number, never by that id or its flag. Only this server's own messages carry a choice.
 - **What one call holds is bounded:** its spans, its lines, and the size of a line. The rest is counted (`Losses`).
+- **What a table keeps is bounded:** by age, by records and by bytes, for each `Importance` apart, so that many refusals, which
+  anybody can cause, never push out a failure. Of a second with too many calls a share is kept, and every one is counted.
 - **The number of series is fixed when the program is built.** Every label is one of its names or a word of a list, and
   `Telemetry::serve()` refuses a program that would make more than `maxSeries`.
 - **Lines wait for their run to end,** and say how it did. A preview's calls and lines leave nothing.

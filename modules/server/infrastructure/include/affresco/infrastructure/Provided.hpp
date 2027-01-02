@@ -57,7 +57,9 @@ struct Provided {
 	std::map<std::string, data::Where> stores;           ///< Where each store's records are.
 	std::map<std::string, std::filesystem::path> files;  ///< Each folder of files; an empty path is memory.
 	Entry entry;                                         ///< Where requests come in; its `:listen` or its `:loopback`.
-	bool allowRemote = false;                            ///< Whether it may listen to other machines.
+	/// Whether the document has it listen to other machines. It is only what the document asks for: whoever serves it
+	/// decides.
+	bool allowRemote = false;
 	Telemetered telemetry;                               ///< Where telemetry goes.
 	std::map<std::string, Answering, std::less<>> connections; ///< The connections it says something of.
 	/// The connections nothing calls from here, each with why and the line that would allow it. Where only this machine
@@ -77,6 +79,7 @@ struct Provided {
 	/// A secret's value, by its name; std::nullopt if it has none, or the server has no such secret. Safe on any
 	/// thread.
 	std::function<std::optional<std::string>(const std::string& name)> secret;
+	std::string secretsFrom; ///< Where secrets are read from, for a person; "" for values made of their names.
 	/// The key it signs with who may enter, where its processes share their store (`:signing`); "" for one of its own.
 	std::string signing;
 	/// The server's secrets with no value, each in a sentence: a server that is served refuses to start with one.
@@ -93,15 +96,20 @@ struct ProvideOptions {
 	std::filesystem::path file; ///< The infrastructure's own file, which its answers are beside; empty for none.
 	std::filesystem::path data; ///< Where records and files go instead of the app's folder; empty for the app's.
 	std::string process;        ///< Which process this is; "" for the only one.
+	/// The folders outside the app's that the person who runs it, and never the app, lets its infrastructure lead to.
+	std::vector<std::filesystem::path> outside = {};
 };
 
-/// Works out what an infrastructure gives a process on this machine. It opens nothing but the secrets' file.
+/// Works out what an infrastructure gives a process on this machine. It opens nothing but the secrets' file. An app's
+/// own infrastructure isn't trusted with the computer: its secrets, records, files and written answers are in the app's
+/// folder, in ProvideOptions::data or in a folder of ProvideOptions::outside, wherever links lead.
 /// @param infrastructure The infrastructure.
 /// @param program The server.
 /// @param options Where things are.
 /// @return It.
-/// @throws DocumentError If a resource is something this build can't run on, named; if there is no such process; or if
-/// the secrets' file can be read by others, or git tracks it.
+/// @throws DocumentError If a resource is something this build can't run on, named; if there is no such process; if a
+/// path leads elsewhere, with the option that would allow it; or if the secrets' file can be read by others, or git
+/// tracks it.
 [[nodiscard]] Provided provide(const Infrastructure& infrastructure, const server::Program& program,
                                const ProvideOptions& options);
 
@@ -137,9 +145,11 @@ struct Opened {
 };
 /// What `serve`, `check` and the cases call. @param app The app's folder. @param name The infrastructure's name.
 /// @param program The server. @param data See ProvideOptions::data. @param process See ProvideOptions::process.
-/// @return It. @throws DocumentError As findInfrastructure(), Infrastructure and provide() do.
+/// @param outside See ProvideOptions::outside. @return It. @throws DocumentError As findInfrastructure(),
+/// Infrastructure and provide() do.
 [[nodiscard]] Opened openInfrastructure(const std::filesystem::path& app, std::string_view name,
                                         const server::Program& program, const std::filesystem::path& data = {},
-                                        const std::string& process = {});
+                                        const std::string& process = {},
+                                        const std::vector<std::filesystem::path>& outside = {});
 
 } // namespace affresco::infrastructure

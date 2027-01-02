@@ -4,6 +4,7 @@
 #include "affresco/server/Forms.hpp"
 #include "affresco/server/Reading.hpp"
 
+#include <affresco/core/Folders.hpp>
 #include <affresco/lisp/Program.hpp>
 #include <affresco/notation/Notation.hpp>
 
@@ -64,6 +65,8 @@ public:
 		}
 		if(texts_.contains(file)) return;
 		if(texts_.size() == ProgramLimits::files) failAt(from, "", "a server has at most 512 files");
+		if(!isWithin(folder_ / file, folder_))
+			failAt(from, "", file + " is a link that leads out of the server's folder");
 		const std::string text = contentOf(folder_ / file, file);
 		texts_.emplace(file, text);
 		order_.push_back(file);
@@ -97,12 +100,13 @@ private:
 		if(required.text.starts_with("clojure.")) return {};
 		if(!required.text.starts_with(own_ + "."))
 			failAt(required, "", "a server requires only its own files: " + own_ + ".menu.service");
-		std::string path = required.text.substr(own_.size() + 1);
-		std::ranges::replace(path, '.', '/');
+		const std::string path = pathOf(required, own_);
 		std::error_code error;
 		if(fs::is_regular_file(folder_ / (path + ".lisp"), error)) return {path + ".lisp"};
 		if(!fs::is_directory(folder_ / path, error))
 			failAt(required, "", "there is no " + path + ".lisp and no folder " + path);
+		if(!isWithin(folder_ / path, folder_))
+			failAt(required, "", path + " is a link that leads out of the server's folder");
 		std::vector<std::string> files;
 		for(const fs::directory_entry& entry : fs::directory_iterator(folder_ / path, error)) {
 			const std::string name = entry.path().filename().string();
@@ -126,6 +130,20 @@ std::pair<std::string, std::string> areaAndName(const std::string& file) {
 	const std::size_t slash = file.rfind('/');
 	if(slash == std::string::npos) return {"", file};
 	return {file.substr(0, slash), file.substr(slash + 1)};
+}
+
+std::string pathOf(const Form& required, const std::string& own) {
+	std::string path = required.text.substr(own.size() + 1);
+	const auto fits = [](char c) {
+		return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' ||
+		       c == '.';
+	};
+	if(path.empty() || path.starts_with('.') || path.ends_with('.') || path.contains("..") ||
+	   !std::ranges::all_of(path, fits))
+		failAt(required, "",
+		       "a file's name is letters, digits, - and _, with one dot between two, as in " + own + ".menu");
+	std::ranges::replace(path, '.', '/');
+	return path;
 }
 
 NamespaceParts namespaceParts(const Form& form) {
@@ -174,7 +192,9 @@ std::filesystem::path entryOf(const std::filesystem::path& given) {
 	const json app = notation::readDocument(contentOf(file, name), file);
 	const json server = app.is_object() ? app.value("server", json()) : json();
 	if(!server.is_string()) failFile(name, "the app has no :server");
-	return file.parent_path() / server.get<std::string>();
+	fs::path entry = file.parent_path() / server.get<std::string>();
+	if(!isWithin(entry, file.parent_path())) failFile(name, "the app's :server is outside the app's folder");
+	return entry;
 }
 
 json readTexts(const std::map<std::string, std::string>& texts) {

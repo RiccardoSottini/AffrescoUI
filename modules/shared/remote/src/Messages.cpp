@@ -118,13 +118,17 @@ bool applyPatch(json& value, const json& patch) {
 	const auto plain = [](const json& operation) {
 		if(!operation.is_object()) return false;
 		const std::string op = text(operation, "op");
-		const std::string path = text(operation, "path");
-		if(std::ranges::count(path, '/') > maxPlace) return false; // many patches can't build a value of any depth
+		const auto path = operation.find("path"); // read as it is: text() gives "" for one that is too long
+		if(path == operation.end() || !path->is_string()) return false;
+		const auto& place = path->get_ref<const std::string&>();
+		if(place.size() > maxTextBytes || std::ranges::count(place, '/') > maxPlace) return false;
 		return op == "add" || op == "remove" || op == "replace";
 	};
 	if(!std::ranges::all_of(patch, plain)) return false;
 	try {
-		value = value.patch(patch); // a copy: a patch that stops halfway leaves the answer as it was
+		json after = value.patch(patch); // a copy: a patch that stops halfway leaves the answer as it was
+		if(nestingDepth(after) > maxDocumentNesting) return false; // whatever its places: many patches add up
+		value = std::move(after);
 		return true;
 	} catch(const json::exception&) {
 		return false;

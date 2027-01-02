@@ -10,6 +10,7 @@
 #include "affresco/core/Network.hpp"
 #include "affresco/core/SecretStore.hpp"
 
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
@@ -28,9 +29,17 @@ struct SignInOptions {
 	std::shared_ptr<SecretStore> store{};
 	/// Opens a URL in the person's browser; empty opens the system's default one.
 	std::function<void(const std::string& url)> openBrowser{};
-	/// The application's name, part of each secret's key ("affrescoui/<application>/<provider>").
+	/// The application's name, part of each secret's key ("affrescoui/<application>/<provider>"). A host that opens
+	/// apps somebody else wrote gives each its applicationAt().
 	std::string application = "affrescoui";
 };
+
+/// The name that an app's sign-ins are kept under: its id and the place on this machine it was opened from. An id is
+/// the app's own word, so another app that says the same one, elsewhere, has a name of its own and nobody's sign-in.
+/// @param id The app's id.
+/// @param place Its folder, or the file of a screen of its own; the same place however it is written, and by a link.
+/// @return The id, `~` and the hash of the place.
+[[nodiscard]] std::string applicationAt(const std::string& id, const std::filesystem::path& place);
 
 /// Signs in to a document's identity providers (see Identity).
 ///

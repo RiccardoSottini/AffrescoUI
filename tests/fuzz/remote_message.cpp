@@ -49,6 +49,7 @@ void uses(std::string_view text) {
 void change(const json& patch) {
 	json value = order();
 	if(!applyPatch(value, patch) && value != order()) broken("a patch that doesn't fit leaves the answer as it was");
+	if(affresco::nestingDepth(value) > affresco::maxDocumentNesting) broken("an answer never nests without end");
 }
 
 /// The contract that the client was written for. @return It.

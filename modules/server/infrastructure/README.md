@@ -13,7 +13,7 @@ socket and holds no provider's key. Target: `affrescoui::infrastructure` (uses `
 |---|---|
 | `Infrastructure.hpp` | `readInfrastructure` (a file and what it requires, as a document); `Infrastructure` (the document checked and built: resources, processes, entries, outputs, rules, and what each process may reach); `usualInfrastructure` (the laptop and the memory one of an app that has neither); `reachOf` (what one definition of a server reaches) |
 | `Judging.hpp` | `holds`: whether a rule about measurements does, for whoever reads them |
-| `Provided.hpp` | `openInfrastructure`: an app's folder and a name, to what `serve`, `check` and the cases need: where the stores are, the address, the secrets, the clock, the faults, where telemetry goes. `OpenStores` opens the stores |
+| `Provided.hpp` | `openInfrastructure`: an app's folder and a name, to what `serve`, `check` and the cases need: where the stores are, the address, the secrets, the clock, the faults, where telemetry goes, and where secrets are read from. `OpenStores` opens the stores |
 | `Map.hpp` | `mapOf`: the infrastructure as a Mermaid diagram, derived, so never out of date (`affrescoui map`) |
 | `Plan.hpp` | `planOf`: what a change between two revisions would make, change, set aside and take away, the rights gained and lost, the promises and what keeps them; `filesOf`: the files a provider's own tools apply (`affrescoui infrastructure plan`) |
 | `Products.hpp` | `Product` (what a resource can be, and which promises it keeps); `Adapter` (what knows a provider's products) |
@@ -25,6 +25,10 @@ socket and holds no provider's key. Target: `affrescoui::infrastructure` (uses `
 - **Every resource of the server is provided, and keeps its promise.** What the server doesn't declare is a warning.
 - **Nobody writes a right.** `grants()` follows from what a process runs: a secret, a connection or a queue it doesn't
   reach isn't there for it, and `Provided::secret` gives only those.
+- **An infrastructure isn't trusted with the computer.** `provide()` refuses one whose secrets, records, files or answers
+  lead outside the app's folder, `ProvideOptions::data` and the folders in `ProvideOptions::outside`, before it opens
+  anything. `Provided::allowRemote` is what the document asks for, and whoever serves it decides. The files for a container
+  hold both options (`src/adapters/Command.hpp`).
 - **A store that is one file has one process.**
 - **A secret's value is never in an error, a log or a document.** A file of secrets that others can read, or that git
   tracks, is refused.

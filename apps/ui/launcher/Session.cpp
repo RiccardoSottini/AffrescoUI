@@ -167,7 +167,7 @@ affresco::Screen openScreen(const Opened& opened, const Options& options, affres
 	   std::ranges::any_of(connections, [](const affresco::json& one) { return one.contains("server"); })) {
 		affresco::net::SignInOptions kept; // a client of a server comes back signed in; two clients are two sign-ins
 		kept.store = affresco::net::systemSecretStore("AffrescoUI");
-		kept.application = opened.manifest.id;
+		kept.application = affresco::net::applicationAt(opened.manifest.id, opened.location);
 		screen.setSignInOptions(std::move(kept));
 	}
 	return screen;

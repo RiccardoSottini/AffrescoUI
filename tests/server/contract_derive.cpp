@@ -3,6 +3,7 @@
 
 #include "Osteria.hpp"
 
+#include <affresco/contract/Compare.hpp>
 #include <affresco/contract/Contract.hpp>
 #include <affresco/lisp/Program.hpp>
 
@@ -222,6 +223,16 @@ TEST_CASE("a file that isn't a contract is refused, naming the place") {
 	CHECK(with("/unknown", 1) == "it was read");
 	CHECK_THROWS_AS((void)contract::read(std::string(contract::Limits::bytes + 1, ' ')), DocumentError);
 	CHECK_THROWS_AS((void)contract::read("(defn x [] 1)"), DocumentError);
+	const auto typed = [](const std::string& type) {
+		return contract::read("{:format affrescoui-contract :version 1 :server s :role guest :commit a "
+		                      ":models {:dishes {:one dish :fields {:name " +
+		                      type + "}}}}");
+	};
+	// What a type holds is read as it is compared, also where its kind has no use for it
+	for(const char* odd : {"(string :fields word)", "(string :values 3)", "(integer :of 3)", "(string :fields {:a 1})"})
+		CHECK_THROWS_AS((void)typed(odd), DocumentError);
+	const contract::Contract held = typed("(string :fields {:a (integer)})");
+	CHECK(contract::compare(held, held).change == contract::Change::Same);
 }
 
 TEST_CASE("an argument reads the same whichever way its sentence is written") {

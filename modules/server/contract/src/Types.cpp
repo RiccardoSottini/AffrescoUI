@@ -35,6 +35,23 @@ void checkValues(const json& type, const std::string& where) {
 	if(!texts) wrong(where + ".values", "expected a list of texts");
 }
 
+/// Checks what a type holds: an enum's values, a list's or a map's own type, an object's fields. It is checked whatever
+/// the type is called, as two contracts are compared by what their types hold.
+/// @param type The type. @param where Its place. @param depth How deep it is. @param count The names so far.
+void checkHeld(const json& type, const std::string& where, int depth, std::size_t& count) {
+	const std::string kind = kindOf(type);
+	if(kind == "enum" || type.contains("values")) checkValues(type, where);
+	if(kind == "list" || kind == "map" || type.contains("of"))
+		checkType(type.value("of", json()), where + ".of", depth + 1, count);
+	if(kind != "object" && !type.contains("fields")) return;
+	const json fields = type.value("fields", json());
+	if(!fields.is_object()) wrong(where + ".fields", "expected names and their types");
+	for(const auto& [name, inner] : fields.items()) {
+		countName(count, where);
+		checkType(inner, std::string(where).append(".").append(name), depth + 1, count);
+	}
+}
+
 } // namespace
 
 void wrong(const std::string& where, const std::string& message) {
@@ -67,17 +84,8 @@ void checkType(const json& type, const std::string& where, int depth, std::size_
 	    type, where, {"minLength", "maxLength", "minItems", "maxItems"},
 	    [](const json& value) { return value.is_number_unsigned() || (value.is_number_integer() && value >= 0); },
 	    "a whole number");
-	const std::string kind = kindOf(type);
-	if(kind == "enum") checkValues(type, where);
-	if(kind == "reference" && !type.contains("to")) wrong(where, "a reference says its model, :to");
-	if(kind == "list" || kind == "map") checkType(type.value("of", json()), where + ".of", depth + 1, count);
-	if(kind != "object") return;
-	const json fields = type.value("fields", json());
-	if(!fields.is_object()) wrong(where + ".fields", "expected names and their types");
-	for(const auto& [name, inner] : fields.items()) {
-		countName(count, where);
-		checkType(inner, where + "." + name, depth + 1, count);
-	}
+	if(kindOf(type) == "reference" && !type.contains("to")) wrong(where, "a reference says its model, :to");
+	checkHeld(type, where, depth, count);
 }
 
 } // namespace affresco::contract

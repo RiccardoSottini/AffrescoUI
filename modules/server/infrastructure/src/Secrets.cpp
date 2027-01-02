@@ -74,10 +74,12 @@ std::map<std::string, std::string> fromFile(const fs::path& file) {
 	return secrets;
 }
 
-/// The secrets of a folder, a file for each. @param folder The folder. @return What gives them.
-Secrets fromFolder(fs::path folder) {
-	return [folder = std::move(folder)](const std::string& name) -> std::optional<std::string> {
-		if(!data::isName(name)) return std::nullopt;
+/// The secrets of a folder, a file for each. @param folder The folder. @param mayLeadTo See openSecrets().
+/// @return What gives them.
+Secrets fromFolder(fs::path folder, std::function<bool(const fs::path& file)> mayLeadTo) {
+	return [folder = std::move(folder),
+	        mayLeadTo = std::move(mayLeadTo)](const std::string& name) -> std::optional<std::string> {
+		if(!data::isName(name) || !mayLeadTo(folder / name)) return std::nullopt;
 		std::optional<std::string> text = smallFile(folder / name);
 		if(!text) return std::nullopt;
 		while(text->ends_with('\n') || text->ends_with('\r')) text->pop_back(); // as an editor or `echo` leaves it
@@ -87,10 +89,11 @@ Secrets fromFolder(fs::path folder) {
 
 } // namespace
 
-Secrets openSecrets(const json& where, const std::filesystem::path& app) {
+Secrets openSecrets(const json& where, const std::filesystem::path& app,
+                    std::function<bool(const std::filesystem::path& file)> mayLeadTo) {
 	if(where.is_null()) return [](const std::string& name) { return std::optional("secret-of-" + name); };
 	const std::string type = where.at("type");
-	if(type == "files") return fromFolder(app / where.at("value").get<std::string>());
+	if(type == "files") return fromFolder(app / where.at("value").get<std::string>(), std::move(mayLeadTo));
 	if(type == "store") // the provider's tools hand each process its own, as variables
 		return [](const std::string& name) { return environmentVariable(std::string(variablePrefix) + name); };
 	const auto kept = std::make_shared<const std::map<std::string, std::string>>(

@@ -42,10 +42,11 @@ TEST_CASE("serving: the app's laptop and its container are what their documents 
 	CHECK(laptop.openGraphql);
 	CHECK_FALSE(laptop.frozen);
 
-	const Infrastructure container = infrastructureOf(app, "container", "all");
+	const Infrastructure container = infrastructureOf(app, "container", "all", {"/data", "/run/secrets"});
 	CHECK(container.store.file == "/data/osteria.sqlite");
 	CHECK(container.listen == "0.0.0.0:7420");
-	CHECK(container.allowRemote);
+	CHECK_FALSE(container.allowRemote); // the document asks for it, and only the person who starts it allows it
+	CHECK(container.provided->allowRemote);
 	CHECK_FALSE(container.openGraphql); // others reach it: registered operations only
 	CHECK(container.everySecret);
 	CHECK(container.drain == std::chrono::seconds(10));
@@ -99,9 +100,10 @@ TEST_CASE("serving: a model is reached the way other systems are, so nothing lea
 
 TEST_CASE("serving: what can't be served from here is refused by name") {
 	const ServerApp app = osteria();
-	const auto why = [&](const std::string& name, const std::string& process = "") -> std::string {
+	const auto why = [&](const std::string& name, const std::string& process = "",
+	                     const std::vector<std::filesystem::path>& outside = {}) -> std::string {
 		try {
-			(void)infrastructureOf(app, name, process);
+			(void)infrastructureOf(app, name, process, outside);
 		} catch(const std::runtime_error& error) {
 			return error.what();
 		}
@@ -116,7 +118,8 @@ TEST_CASE("serving: what can't be served from here is refused by name") {
 #endif
 	CHECK(why("gcp").contains("no adapter for Google Cloud"));
 	CHECK(why("nowhere").contains("it has laptop, memory, container"));
-	CHECK(why("container", "kitchen").contains("no process called \"kitchen\""));
+	CHECK(why("container").contains("--outside /data --outside /run/secrets"));
+	CHECK(why("container", "kitchen", {"/data", "/run/secrets"}).contains("no process called \"kitchen\""));
 }
 
 TEST_CASE("serving: telemetry goes to a collector on this machine or over TLS, and to no other") {

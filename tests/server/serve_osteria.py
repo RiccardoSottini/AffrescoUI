@@ -250,6 +250,32 @@ def stays(program: str, app: Path) -> None:
     assert "payments is really called, at https://127.0.0.1:1" in said, said
 
 
+def keeps_out(program: str, app: Path, folder: Path) -> None:
+    """An infrastructure that leads outside the app's folder, or listens to others, runs only if a person says so."""
+    said = refused(program, app, "--infrastructure", "container")
+    assert "--outside /data --outside /run/secrets" in said, said
+    elsewhere = (folder / "elsewhere").resolve()
+    (elsewhere / "secrets").mkdir(parents=True)
+    (elsewhere / "secrets" / "paymentsKey").write_text("a key\n", encoding="utf-8")
+    container = app / "infrastructure" / "container.infrastructure.lisp"
+    text = container.read_text(encoding="utf-8")
+    container.write_text(text.replace("/run/secrets", f"{elsewhere}/secrets").replace('"/data/', f'"{elsewhere}/'),
+                         encoding="utf-8")
+    both = ("--infrastructure", "container", "--outside", str(elsewhere))
+    said = refused(program, app, *both)
+    assert "listens to other machines (0.0.0.0:7420)" in said and "--allow-remote" in said, said
+    said = whom(program, app, *both)  # at an address of this machine's own
+    assert f"secrets are read from {elsewhere}/secrets" in said, said
+    assert (elsewhere / "osteria.sqlite").exists(), said
+
+
+def refused(program: str, app: Path, *more: str) -> str:
+    """Why a server doesn't start. @return What it says."""
+    done = subprocess.run([program, "serve", str(app), *more], capture_output=True, text=True, timeout=30, check=False)
+    assert done.returncode == 1, done.stderr
+    return done.stderr
+
+
 def main() -> int:
     """Serves a copy of the example, in a folder of its own."""
     if len(sys.argv) != 2:
@@ -261,6 +287,7 @@ def main() -> int:
         app = open_kitchen(folder)
         order(program, app, folder)
         stays(program, app)
+        keeps_out(program, app, folder)
     print("an order was placed, paid, kept and traced; and nobody outside was called unasked")
     return 0
 

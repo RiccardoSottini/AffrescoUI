@@ -13,6 +13,17 @@ namespace {
 constexpr std::int64_t forgetEvery = 60'000'000'000; ///< Old records go once a minute at most, in nanoseconds.
 constexpr std::int64_t milli = 1'000'000;            ///< A millisecond, in nanoseconds.
 
+/// How much a call matters. @param outcome How it ended. @return It.
+constexpr Importance importanceOf(Outcome outcome) noexcept {
+	if(outcome == Outcome::failed || outcome == Outcome::setAside) return Importance::failed;
+	return outcome == Outcome::refused || outcome == Outcome::missing ? Importance::refused : Importance::ordinary;
+}
+/// How much a line matters. @param level Its level. @return It.
+constexpr Importance importanceOf(Level level) noexcept {
+	if(level == Level::error) return Importance::failed;
+	return level == Level::warn ? Importance::refused : Importance::ordinary;
+}
+
 /// A field of a model. @param type Its type. @return Its definition.
 json field(std::string_view type) { return {{"type", type}}; }
 
@@ -60,6 +71,17 @@ json movedBy(const Point& point, const Point* before) {
 
 } // namespace
 
+Importance importanceOf(const json& record) {
+	if(const auto outcome = record.find("outcome"); outcome != record.end() && outcome->is_string())
+		return importanceOf(outcomeOf(outcome->get_ref<const std::string&>()).value_or(Outcome::none));
+	const auto level = record.find("level");
+	if(level == record.end() || !level->is_string()) return Importance::ordinary;
+	const std::string& word = level->get_ref<const std::string&>();
+	for(const Level one : {Level::warn, Level::error})
+		if(word == telemetry::word(one)) return importanceOf(one);
+	return Importance::ordinary;
+}
+
 json tableModels() {
 	const json text = field("string");
 	const json whole = field("integer");
@@ -102,15 +124,27 @@ json tableModels() {
 TableSink::TableSink(std::shared_ptr<Table> table, Bounds bounds) : table_(std::move(table)), bounds_(bounds) {}
 
 void TableSink::record(const CallRecord& call) {
+	const Importance importance = importanceOf(call.spans.empty() ? Outcome::none : call.spans.front().outcome);
 	const std::scoped_lock lock(mutex_);
+	if(!keeps(callsNow_, call.unixNanos, importance)) return;
 	if(calls_.size() < bounds_.waiting) calls_.push_back(call);
 	else ++lost_;
 }
 
 void TableSink::line(const LogLine& line) {
 	const std::scoped_lock lock(mutex_);
+	if(!keeps(linesNow_, line.unixNanos, importanceOf(line.level))) return;
 	if(lines_.size() < bounds_.waiting) lines_.push_back(line);
 	else ++lost_;
+}
+
+bool TableSink::keeps(Second& second, std::int64_t unixNanos, Importance importance) {
+	constexpr std::int64_t nanos = 1'000'000'000;
+	if(unixNanos / nanos > second.at) second = {.at = unixNanos / nanos, .came = {}};
+	const std::size_t came = ++second.came.at(static_cast<std::size_t>(importance));
+	if(came <= bounds_.whole || (came - bounds_.whole) % std::max<std::size_t>(bounds_.beyond, 1) == 0) return true;
+	++thinned_;
+	return false;
 }
 
 void TableSink::measured(const Snapshot& snapshot) {
@@ -141,6 +175,7 @@ void TableSink::write(std::string_view collection, std::vector<json>& waiting) {
 	if(waiting.empty()) return;
 	table_->append(collection, waiting);
 	waiting.clear();
+	table_->keepWithin(collection, bounds_.records, bounds_.bytes);
 }
 
 void TableSink::flush(std::int64_t unixNanos) {
@@ -169,6 +204,11 @@ void TableSink::flush(std::int64_t unixNanos) {
 	for(const std::string_view table : {tracesTable, logsTable, measurementsTable})
 		table_->forget(table, (unixNanos - bounds_.keepNanos) / milli);
 	forgotNanos_ = unixNanos;
+}
+
+std::uint64_t TableSink::thinned() const {
+	const std::scoped_lock lock(mutex_);
+	return thinned_;
 }
 
 std::uint64_t TableSink::lost() const {

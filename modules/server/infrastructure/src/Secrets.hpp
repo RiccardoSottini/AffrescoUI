@@ -19,8 +19,11 @@ using Secrets = std::function<std::optional<std::string>(const std::string& name
 /// @param where Its `:secrets`: `{"type": "file", "value": ".secrets.lisp"}`, `files` or `store`; null for the memory
 /// infrastructure, where each secret has a value made of its name.
 /// @param app The app's folder.
+/// @param mayLeadTo Whether a file may be read, once its links are followed: where the infrastructure may lead. It is
+/// asked about each file of a folder of secrets as it is read, on whatever thread that is.
 /// @return What gives them.
 /// @throws DocumentError If the file can be read by others, git tracks it, or it isn't a map of names to texts.
-[[nodiscard]] Secrets openSecrets(const json& where, const std::filesystem::path& app);
+[[nodiscard]] Secrets openSecrets(const json& where, const std::filesystem::path& app,
+                                  std::function<bool(const std::filesystem::path& file)> mayLeadTo);
 
 } // namespace affresco::infrastructure
