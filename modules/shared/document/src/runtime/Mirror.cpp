@@ -8,7 +8,6 @@
 #include "affresco/data/Store.hpp"
 
 #include <algorithm>
-#include <array>
 #include <ranges>
 #include <string>
 #include <utility>
@@ -18,35 +17,18 @@ namespace affresco::format {
 
 namespace {
 
-/// The steps that reach what only the home has: its programs, folders, files, servers and channels, the terminals,
-/// the sign-in, and the decisions on the app's versions and runs.
-constexpr auto homeSteps = std::to_array<std::string_view>(
-    {"invoke",        "request",  "subscribe", "respond", "connect", "send",         "chooseFolder",  "attach",
-	 "saveFile",      "openFile", "export",    "portal",  "signIn",  "signOut",      "runInTerminal", "clearTerminal",
-	 "closeTerminal", "evaluate", "accept",    "reject",  "preview", "endPreview",   "restore",       "revert",
-	 "undo",          "propose",  "allowRun",  "denyRun", "undoRun", "exportChanges"});
-
-/// The steps that decide on the app's versions and runs, or that make something for whoever does: not a visitor's, when
-/// a host shows its app to one (Runtime::allowReview()).
-constexpr auto reviewSteps = std::to_array<std::string_view>(
-    {"accept", "reject", "preview", "endPreview", "restore", "revert", "undo", "propose", "exportChanges", "allowRun",
-	 "denyRun", "undoRun", "evaluate", "attach", "runInTerminal", "clearTerminal", "closeTerminal", "signIn"});
-
-/// The steps that write records.
-constexpr auto recordSteps =
-    std::to_array<std::string_view>({"insert", "update", "delete", "undoData", "redoData", "importCsv"});
-
 /// How many computed values reading each other sharedRead() follows.
 constexpr int maxComputedReads = 16;
 
-/// The step's name, if it is one of a list.
+/// The step an object holds that has a trait.
 /// @param step The step.
-/// @param names The list.
-/// @return Its name; empty if it isn't.
-template <std::size_t count>
-std::string_view oneOf(const json& step, const std::array<std::string_view, count>& names) {
-	const auto found = std::ranges::find_if(names, [&](std::string_view name) { return step.contains(name); });
-	return found == names.end() ? std::string_view() : *found;
+/// @param trait The trait, e.g. StepType::homeOnly.
+/// @return Its name; empty if it holds none.
+std::string_view oneWith(const json& step, bool StepType::* trait) {
+	if(!step.is_object()) return {};
+	for(auto entry = step.begin(); entry != step.end(); ++entry)
+		if(const StepType* type = stepNamed(entry.key()); type && type->*trait) return type->name;
+	return {};
 }
 
 /// The value under a key of an object, or an index of a list.
@@ -225,15 +207,15 @@ bool Mirror::homeWatches(const ReadSet& reads) const {
 
 std::optional<bool> Mirror::stop(const Running& step) const {
 	if(!on_) {
-		const std::string_view name = review_ ? std::string_view() : oneOf(step.step, reviewSteps);
+		const std::string_view name = review_ ? std::string_view() : oneWith(step.step, &StepType::hostOnly);
 		if(name.empty()) return std::nullopt;
 		return refuse(step, "\"" + std::string(name) + "\" isn't for the people this app is shown to");
 	}
 	// The home asks and writes these itself, when its own timer or watch gets there
 	const bool written =
-	    !oneOf(step.step, recordSteps).empty() || step.step.contains("ask") || step.step.contains("patch");
+	    !oneWith(step.step, &StepType::records).empty() || step.step.contains("ask") || step.step.contains("patch");
 	if(written && !person()) return true;
-	const std::string_view name = oneOf(step.step, homeSteps);
+	const std::string_view name = oneWith(step.step, &StepType::homeOnly);
 	if(name.empty()) return std::nullopt;
 	return refuse(step,
 	              "\"" + std::string(name) + "\" runs only on the computer this app is open on, not on this device");

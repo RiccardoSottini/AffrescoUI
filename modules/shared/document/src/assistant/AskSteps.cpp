@@ -96,10 +96,17 @@ std::optional<bool> runCancelAskStep(const Running& s) {
 } // namespace
 
 void registerAssistantSteps(StepRegistry& registry) {
-	registerSteps(registry, "assistant", [](const Running& s) {
-		const std::optional<bool> asked = runAskStep(s);
-		return asked ? asked : runCancelAskStep(s);
-	});
+	registry.add(
+	    {.name = "assistant",
+		 .steps = {{.name = "ask",
+		            .keys = {"into", "options", "attachments", "picks"},
+		            .about = "Asks the agents for something, in plain words.",
+		            .control = true},
+		           {.name = "cancelAsk", .about = "Stops requests to the agents still in progress.", .control = true}},
+		 .run = [](const Running& s) {
+		     const std::optional<bool> asked = runAskStep(s);
+		     return asked ? asked : runCancelAskStep(s);
+	     }});
 }
 
 } // namespace affresco::format

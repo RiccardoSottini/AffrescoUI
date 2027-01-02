@@ -78,7 +78,7 @@ the door for an editor that speaks nREPL.
 
 | File | What it holds |
 |---|---|
-| `main.cpp` | The command line: picks the command and prints `help` |
+| `main.cpp` | The command line: picks the command and prints `help`; `commands()` has the order help lists them in |
 | `Cli.*` | What the commands share: exit codes, arguments, reading and writing files |
 | `commands/` | One file per command, or per pair of commands that share their work: `check`, `contract`, `conform`, `fmt`, `evidence`, `map` and `infrastructure`, `export` and `import`, `import --from`, `mcp`, `policy test`, `pack`, `inspect`, `install` and `trust`, `reference`, `serve`, `grant`, `key` and `trace`, `shapes`, `sign`, `site`, `source`, `strings`, `test`, `run` and `render` |
 | `ComposeCommand.cpp` | `contributions` and `check --compose` |

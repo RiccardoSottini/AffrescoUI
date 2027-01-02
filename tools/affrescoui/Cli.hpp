@@ -114,15 +114,13 @@ struct Command {
 /// @return Them.
 [[nodiscard]] std::span<const Command> commands();
 
-/// `run`: shows a screen and lets peers change it, like affrescoui_launcher.
-/// @param args The arguments.
-/// @return How it ended.
-Exit runScreen(std::span<const std::string_view> args);
+/// The command `run` (commands/WindowCommands.cpp).
+/// @return It.
+[[nodiscard]] Command runCommand();
 
-/// `check`: the document's shape, the format's rules and the checker.
-/// @param args The arguments.
-/// @return How it ended.
-Exit checkScreen(std::span<const std::string_view> args);
+/// The command `check` (commands/CheckCommand.cpp).
+/// @return It.
+[[nodiscard]] Command checkCommand();
 
 /// `check --compose`: proves that a feature from another app fits a screen, through an adapter or directly
 /// (ComposeCommand.cpp), and prints the proof's reasons.
@@ -131,25 +129,21 @@ Exit checkScreen(std::span<const std::string_view> args);
 /// @return How it ended: Success if proven.
 Exit checkComposition(std::span<const std::string_view> args, const std::function<void(Screen&)>& prepare);
 
-/// `contributions`: a screen's contribution points, typed exports and installable parts, compactly.
-/// @param args The arguments.
-/// @return How it ended.
-Exit listContributions(std::span<const std::string_view> args);
+/// The command `contributions` (ComposeCommand.cpp).
+/// @return It.
+[[nodiscard]] Command contributionsCommand();
 
-/// `test`: plays a screen's scenarios and reports pass and fail compactly.
-/// @param args The arguments.
-/// @return How it ended.
-Exit testScreen(std::span<const std::string_view> args);
+/// The command `test` (commands/TestCommand.cpp).
+/// @return It.
+[[nodiscard]] Command testCommand();
 
-/// `policy test`: plays `*.policy.json` files' example revisions against their screens' permissions.
-/// @param args The arguments.
-/// @return How it ended.
-Exit policyCommand(std::span<const std::string_view> args);
+/// The command `policy` (commands/PolicyCommand.cpp).
+/// @return It.
+[[nodiscard]] Command policyCommand();
 
-/// `strings`: a screen's visible text: what is still written in place, and what the language files miss.
-/// @param args The arguments.
-/// @return How it ended.
-Exit stringsCommand(std::span<const std::string_view> args);
+/// The command `strings` (commands/StringsCommand.cpp).
+/// @return It.
+[[nodiscard]] Command stringsCommand();
 
 /// What `strings check` finds in a screen that asks for it ("strings.required"), for `check`.
 /// @param file The screen.
@@ -161,52 +155,41 @@ Exit stringsCommand(std::span<const std::string_view> args);
 /// @return Success once it is written.
 Exit renderPage(std::span<const std::string_view> args);
 
-/// `site`: an app's first view as the pages of a web site, one for each of its languages (commands/SiteCommand.cpp).
-/// @param args Its arguments.
-/// @return Success once they are written.
-Exit writeSite(std::span<const std::string_view> args);
+/// The command `site` (commands/SiteCommand.cpp).
+/// @return It.
+[[nodiscard]] Command siteCommand();
 
-/// `serve`: a server written in Lisp, served until it is told to stop (commands/ServeCommands.cpp).
-/// @param args Its arguments.
-/// @return Success once it has stopped politely.
-Exit serveServer(std::span<const std::string_view> args);
+/// The command `serve` (commands/ServeCommands.cpp).
+/// @return It.
+[[nodiscard]] Command serveCommand();
 
-/// `grant`: who may enter an app's server.
-/// @param args Its arguments.
-/// @return Success once it is kept, listed or taken back.
-Exit grantEntry(std::span<const std::string_view> args);
+/// The command `grant` (commands/ServeCommands.cpp).
+/// @return It.
+[[nodiscard]] Command grantCommand();
 
-/// `key`: the public keys people sign what they decide with.
-/// @param args Its arguments.
-/// @return Success once it is kept, listed or taken back.
-Exit keyEntry(std::span<const std::string_view> args);
+/// The command `key` (commands/ServeCommands.cpp).
+/// @return It.
+[[nodiscard]] Command keyCommand();
 
-/// `trace`: what a server did that wrote a record.
-/// @param args Its arguments.
-/// @return Success once it is printed.
-Exit printTrace(std::span<const std::string_view> args);
+/// The command `trace` (commands/ServeCommands.cpp).
+/// @return It.
+[[nodiscard]] Command traceCommand();
 
-/// `conform`: plays the standard's exchanges against a server at an address (commands/ConformCommand.cpp).
-/// @param args The arguments.
-/// @return How it ended: Success if every file played was kept, and one was.
-Exit conformCommand(std::span<const std::string_view> args);
+/// The command `conform` (commands/ConformCommand.cpp).
+/// @return It.
+[[nodiscard]] Command conformCommand();
 
-/// `contract`: what an app's server offers a role, printed, written beside the app or checked
-/// (commands/ContractCommand.cpp).
-/// @param args Its arguments.
-/// @return Success; Problems if the server is wrong, or `--check` found a file that isn't current.
-Exit contractCommand(std::span<const std::string_view> args);
+/// The command `contract` (commands/ContractCommand.cpp).
+/// @return It.
+[[nodiscard]] Command contractCommand();
 
-/// `map`: where an app's server runs, as a Mermaid picture (commands/InfrastructureCommands.cpp).
-/// @param args Its arguments.
-/// @return Success once it is printed.
-Exit mapCommand(std::span<const std::string_view> args);
+/// The command `map` (commands/InfrastructureCommands.cpp).
+/// @return It.
+[[nodiscard]] Command mapCommand();
 
-/// `infrastructure plan`: what an infrastructure, or a change of one, would make, change and take away; with `--write`,
-/// the files its provider's tools apply (commands/InfrastructureCommands.cpp). It asks no provider.
-/// @param args Its arguments.
-/// @return Success once it is printed.
-Exit infrastructureCommand(std::span<const std::string_view> args);
+/// The command `infrastructure` (commands/InfrastructureCommands.cpp).
+/// @return It.
+[[nodiscard]] Command infrastructureCommand();
 
 /// `check --html`: the parts of a screen, or of an app, that a web page shows simplified or only draws, a line each with
 /// its address. They are what a page costs, not problems of the app.
@@ -214,15 +197,13 @@ Exit infrastructureCommand(std::span<const std::string_view> args);
 /// @return Success.
 Exit checkPage(std::span<const std::string_view> args);
 
-/// `render`: a picture of a screen's first frame, drawn offscreen.
-/// @param args The arguments.
-/// @return How it ended.
-Exit renderScreen(std::span<const std::string_view> args);
+/// The command `render` (commands/WindowCommands.cpp).
+/// @return It.
+[[nodiscard]] Command renderCommand();
 
-/// `fmt`: lays out a file of Lisp data.
-/// @param args The arguments.
-/// @return How it ended.
-Exit formatScreen(std::span<const std::string_view> args);
+/// The command `fmt` (commands/FormatCommands.cpp).
+/// @return It.
+[[nodiscard]] Command fmtCommand();
 
 /// What `affrescoui run` does for a Lisp file it doesn't show: prints the tree it builds, for a program (which
 /// has no window before the language is connected to apps) or with `--print`.
@@ -232,51 +213,42 @@ Exit formatScreen(std::span<const std::string_view> args);
 /// @throws FileProblem If it can't be built, naming the place.
 std::optional<Exit> runLisp(const std::filesystem::path& file, bool print);
 
-/// `affrescoui repl`: reads forms and prints their values; nothing here reaches outside the program.
-/// @param args Nothing.
-/// @return Success.
-Exit lispRepl(std::span<const std::string_view> args);
+/// The command `repl` (commands/LispCommands.cpp).
+/// @return It.
+[[nodiscard]] Command replCommand();
 
-/// `export`: a change set from a screen's history on disk.
-/// @param args The arguments.
-/// @return How it ended.
-Exit exportChanges(std::span<const std::string_view> args);
+/// The command `export` (commands/HistoryCommands.cpp).
+/// @return It.
+[[nodiscard]] Command exportCommand();
 
 /// `import`: applies a change set to a screen's history on disk.
 /// @param args The arguments.
 /// @return How it ended.
 Exit importChanges(std::span<const std::string_view> args);
 
-/// `import`: with `--from`, writes a screen from another format's document (commands/ImportCommand.cpp);
-/// without it, importChanges().
-/// @param args The arguments.
-/// @return How it ended.
-Exit importFile(std::span<const std::string_view> args);
+/// The command `import` (commands/ImportCommand.cpp).
+/// @return It.
+[[nodiscard]] Command importCommand();
 
-/// `reference`: SCREEN_FORMAT.md's tables, generated from the registries.
-/// @param args The arguments.
-/// @return How it ended.
-Exit generateReference(std::span<const std::string_view> args);
+/// The command `reference` (commands/ReferenceCommand.cpp).
+/// @return It.
+[[nodiscard]] Command referenceCommand();
 
-/// `sign`: signs a feature's manifest, a catalogue's index or a package, or makes a signing key.
-/// @param args The arguments.
-/// @return How it ended.
-Exit signFile(std::span<const std::string_view> args);
+/// The command `sign` (commands/SignCommand.cpp).
+/// @return It.
+[[nodiscard]] Command signCommand();
 
-/// `pack`: writes a version of an app, from its history, as one package (commands/PackageCommands.cpp).
-/// @param args The arguments.
-/// @return How it ended.
-Exit packVersion(std::span<const std::string_view> args);
+/// The command `pack` (commands/PackageCommands.cpp).
+/// @return It.
+[[nodiscard]] Command packCommand();
 
-/// `inspect`: checks a package and says what it holds; with --app, whether it was made from that app exactly.
-/// @param args The arguments.
-/// @return How it ended: Problems if the package is refused.
-Exit inspectPackage(std::span<const std::string_view> args);
+/// The command `inspect` (commands/PackageCommands.cpp).
+/// @return It.
+[[nodiscard]] Command inspectCommand();
 
-/// `install`: proposes a package to the person, on an app or on a new folder written from it; never accepts it.
-/// @param args The arguments.
-/// @return How it ended: Problems if the package is refused.
-Exit installPackage(std::span<const std::string_view> args);
+/// The command `install` (commands/PackageCommands.cpp).
+/// @return It.
+[[nodiscard]] Command installCommand();
 
 /// Sets each release's digest and size of a catalogue's index (its features' manifests, its packages' files)
 /// from the file it names, so the index lists what is there; `sign` does it before signing (commands/SignCommand.cpp).
@@ -285,36 +257,28 @@ Exit installPackage(std::span<const std::string_view> args);
 /// @throws FileProblem If a file can't be read.
 void refreshReleases(json& index, const std::filesystem::path& folder);
 
-/// `catalogue`: `check` checks a catalogue's folder entry by entry, `refresh` writes its index's digests and
-/// sizes (commands/CatalogueCommand.cpp).
-/// @param args The arguments.
-/// @return How it ended: Problems if an entry has one.
-Exit catalogueCommand(std::span<const std::string_view> args);
+/// The command `catalogue` (commands/CatalogueCommand.cpp).
+/// @return It.
+[[nodiscard]] Command catalogueCommand();
 
-/// `trust`: adds, takes away or lists the publishers whose signatures the person trusts.
-/// @param args The arguments.
-/// @return How it ended.
-Exit trustPublisher(std::span<const std::string_view> args);
+/// The command `trust` (commands/PackageCommands.cpp).
+/// @return It.
+[[nodiscard]] Command trustCommand();
 
-/// `source`: where a node is written, as an agent reads it with getSource (commands/SourceCommand.cpp).
-/// @param args The arguments.
-/// @return How it ended: Problems when nothing is at the place asked.
-Exit printNodeSource(std::span<const std::string_view> args);
+/// The command `source` (commands/SourceCommand.cpp).
+/// @return It.
+[[nodiscard]] Command sourceCommand();
 
-/// `shapes`: what each collection of a screen or an app holds, as lenses read it (commands/Shapes.cpp).
-/// @param args The arguments.
-/// @return How it ended.
-Exit printShapes(std::span<const std::string_view> args);
+/// The command `shapes` (commands/Shapes.cpp).
+/// @return It.
+[[nodiscard]] Command shapesCommand();
 
-/// `mcp`: the Model Context Protocol over stdin and stdout, for an agent that works on a running app
-/// (commands/McpCommand.cpp).
-/// @param args The arguments.
-/// @return How it ended, once the client closed stdin.
-Exit serveMcp(std::span<const std::string_view> args);
+/// The command `mcp` (commands/McpCommand.cpp).
+/// @return It.
+[[nodiscard]] Command mcpCommand();
 
-/// `evidence`: how strong the case for an app's server is, or for a change to it (commands/EvidenceCommand.cpp).
-/// @param args The arguments.
-/// @return How it ended: Problems if a piece is broken.
-Exit evidenceCommand(std::span<const std::string_view> args);
+/// The command `evidence` (commands/EvidenceCommand.cpp).
+/// @return It.
+[[nodiscard]] Command evidenceCommand();
 
 } // namespace affresco::cli

@@ -49,8 +49,9 @@ std::string writeLisp(const std::filesystem::path& file, const std::string& text
 	}
 }
 
-} // namespace
-
+/// `fmt`: lays out a file of Lisp data.
+/// @param args The arguments.
+/// @return How it ended.
 Exit formatScreen(std::span<const std::string_view> args) {
 	const Arguments arguments(args, {}, checkFlag);
 	const std::filesystem::path file = arguments.file();
@@ -58,6 +59,12 @@ Exit formatScreen(std::span<const std::string_view> args) {
 	if(notation::notationOf(file) == notation::Notation::Json)
 		throw FileProblem(file.string() + ": fmt lays out Lisp, and this file is JSON");
 	return finish(file, text, writeLisp(file, text), arguments.flag("--check"));
+}
+
+} // namespace
+
+Command fmtCommand() {
+	return {"fmt", "<file> [--check]", "Lay out a file of Lisp data; --check only says if it is", formatScreen};
 }
 
 } // namespace affresco::cli

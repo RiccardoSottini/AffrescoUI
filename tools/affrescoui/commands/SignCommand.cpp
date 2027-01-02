@@ -87,6 +87,11 @@ void refreshReleases(json& index, const std::filesystem::path& folder) {
 	}
 }
 
+namespace {
+
+/// `sign`: signs a feature's manifest, a catalogue's index or a package, or makes a signing key.
+/// @param args The arguments.
+/// @return How it ended.
 Exit signFile(std::span<const std::string_view> args) {
 	const Arguments arguments(args, signOptions, {});
 	if(const auto file = arguments.value("--new-key")) {
@@ -120,6 +125,14 @@ Exit signFile(std::span<const std::string_view> args) {
 	writeDocument(arguments.value("-o").value_or(file.string()), signedDocument, readFile(file));
 	std::cerr << file.string() << ": signed by " << key.publisher() << '\n';
 	return Exit::Success;
+}
+
+} // namespace
+
+Command signCommand() {
+	return {"sign", "<file> --key KEYFILE [-o out.json] | --new-key KEYFILE",
+	        "Sign a feature's manifest, a catalogue's index (its digests first) or a package; --new-key makes a key",
+	        signFile};
 }
 
 } // namespace affresco::cli

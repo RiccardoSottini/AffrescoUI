@@ -5,11 +5,13 @@
 
 #include "Engine.hpp"
 
+#include "affresco/lisp/DefForms.hpp"
 
 #include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <sstream>
+#include <string_view>
 
 namespace affresco::format {
 
@@ -52,6 +54,15 @@ std::size_t lineOnDisk(const std::filesystem::path& path, const std::string& tex
 	if(at == std::string::npos) return 0;
 	return 1U + static_cast<std::size_t>(
 	                std::count(content.begin(), content.begin() + static_cast<std::ptrdiff_t>(at), '\n'));
+}
+
+/// What code does with a name of a kind: a definition's, by its def-form.
+/// @param kind The kind, as Programs::describeName() gives it: `defn`, `defstyle`... or `action`.
+/// @return It.
+ConsoleUse useOf(std::string_view kind) noexcept {
+	const lisp::DefForm* form = lisp::defForm(kind);
+	if(form && form->runs == lisp::DefRuns::Macro) return ConsoleUse::Expand;
+	return form && form->runs == lisp::DefRuns::Function ? ConsoleUse::Call : ConsoleUse::Read;
 }
 
 } // namespace
@@ -109,10 +120,18 @@ std::optional<ConsoleName> RuntimeConsole::nameOf(const std::string& name, bool 
 	const json described = engine_.programs.describeName(interpreter, name, {});
 	if(described.is_null()) {
 		if(!callable) return std::nullopt;
-		return ConsoleName{.name = name, .kind = "builtin", .doc = {}, .file = {}, .line = 0, .arguments = {}};
+		return ConsoleName{.name = name,
+		                   .kind = "builtin",
+		                   .use = ConsoleUse::Call,
+		                   .doc = {},
+		                   .file = {},
+		                   .line = 0,
+		                   .arguments = {}};
 	}
+	const std::string kind = described.value("kind", std::string());
 	ConsoleName out{.name = name,
-	                .kind = described.value("kind", std::string()),
+	                .kind = kind,
+	                .use = useOf(kind),
 	                .doc = described.value("doc", std::string()),
 	                .file = described.value("file", std::string()),
 	                .line = 0,

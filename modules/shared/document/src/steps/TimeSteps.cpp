@@ -65,6 +65,18 @@ std::optional<bool> runTimeStep(const Running& s) {
 
 } // namespace
 
-void registerTimeSteps(StepRegistry& registry) { registerSteps(registry, "time", runTimeStep); }
+void registerTimeSteps(StepRegistry& registry) {
+	registry.add({.name = "time",
+	              .steps = {{.name = "after", .keys = {"do"}, .about = "Runs steps later.", .kind = StepKind::Free},
+	                        {.name = "debounce",
+	                         .keys = {"do"},
+	                         .about = "Runs steps later, unless it is run again in the meantime.",
+	                         .kind = StepKind::Free},
+	                        {.name = "animate",
+	                         .keys = {"to", "ms", "easing"},
+	                         .about = "Moves a number of the state to another over time.",
+	                         .kind = StepKind::Free}},
+	              .run = runTimeStep});
+}
 
 } // namespace affresco::format

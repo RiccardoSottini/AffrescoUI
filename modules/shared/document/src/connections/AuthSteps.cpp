@@ -96,6 +96,20 @@ std::optional<bool> runAuthStep(const Running& s) {
 
 } // namespace
 
-void registerAuthSteps(StepRegistry& registry) { registerSteps(registry, "auth", runAuthStep); }
+void registerAuthSteps(StepRegistry& registry) {
+	registry.add({.name = "auth",
+	              .steps = {{.name = "signIn",
+	                         .keys = {"code", "token", "onDone", "onError"},
+	                         .about = "Signs the person in to a connection's provider or server.",
+	                         .control = true,
+	                         .homeOnly = true,
+	                         .hostOnly = true,
+	                         .codedErrors = true},
+	                        {.name = "signOut",
+	                         .about = "Forgets a connection's sign-in and its kept token.",
+	                         .control = true,
+	                         .homeOnly = true}},
+	              .run = runAuthStep});
+}
 
 } // namespace affresco::format

@@ -52,9 +52,10 @@ void warn(const infrastructure::Infrastructure& where) {
 	for(const auto& warning : where.warnings()) std::cerr << "warning: " << warning.text() << '\n';
 }
 
-} // namespace
-
-Exit mapCommand(std::span<const std::string_view> args) {
+/// `map`: where an app's server runs, as a Mermaid picture (commands/InfrastructureCommands.cpp).
+/// @param args Its arguments.
+/// @return Success once it is printed.
+Exit runMap(std::span<const std::string_view> args) {
 	const Arguments arguments(args, {}, {});
 	if(arguments.positional().size() != 2) throw UsageError("expected an app and the name of an infrastructure");
 	const AppRunning now(arguments.positional()[0], std::string_view(arguments.positional()[1]));
@@ -63,7 +64,21 @@ Exit mapCommand(std::span<const std::string_view> args) {
 	return Exit::Success;
 }
 
-Exit infrastructureCommand(std::span<const std::string_view> args) {
+} // namespace
+
+Command mapCommand() {
+	return {"map", "<app> <infrastructure>",
+	        "Draw where an app's server runs, as a Mermaid diagram: its processes, its resources and who reaches which",
+	        runMap};
+}
+
+namespace {
+
+/// `infrastructure plan`: what an infrastructure, or a change of one, would make, change and take away; with `--write`,
+/// the files its provider's tools apply (commands/InfrastructureCommands.cpp). It asks no provider.
+/// @param args Its arguments.
+/// @return Success once it is printed.
+Exit runInfrastructure(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 2> valued = {"--before", "--write"};
 	static constexpr std::array<std::string_view, 1> flags = {"--json"};
 	const Arguments arguments(args, valued, flags);
@@ -94,6 +109,15 @@ Exit infrastructureCommand(std::span<const std::string_view> args) {
 	}
 	std::cout << (arguments.flag("--json") ? plan.toJson().dump() + "\n" : plan.text());
 	return Exit::Success;
+}
+
+} // namespace
+
+Command infrastructureCommand() {
+	return {"infrastructure", "plan <app> <infrastructure> [--before APP|FILE] [--write FOLDER] [--json]",
+	        "Say what an infrastructure would make, or a change of it since --before, the rights it gives and the "
+	        "promises it keeps; --write writes the files its provider's own tools apply. It asks no provider",
+	        runInfrastructure};
 }
 
 } // namespace affresco::cli

@@ -111,8 +111,13 @@ TEST_CASE("nrepl_client_forms: answered before pairing, without the program, fro
 
 TEST_CASE("nrepl_client_forms: doc needs the app: asked, then answered as out and nil") {
 	FakeHost fake;
-	fake.console.known = {
-	    {.name = "add-item", .kind = "defn", .doc = "Adds an item.", .file = "", .line = 0, .arguments = {"[item]"}}};
+	fake.console.known = {{.name = "add-item",
+	                       .kind = "defn",
+	                       .use = affresco::ConsoleUse::Call,
+	                       .doc = "Adds an item.",
+	                       .file = "",
+	                       .line = 0,
+	                       .arguments = {"[item]"}}};
 	Connection connection(fake);
 	CHECK(connection.send(evalRequest("d", "(clojure.repl/doc add-item)")).empty());
 	CHECK(fake.console.lookups == 0U);

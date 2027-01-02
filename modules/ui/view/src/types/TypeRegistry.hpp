@@ -227,13 +227,15 @@ struct NodeType {
 /// The node types a runtime can build: the built-in ones, which register from their own files
 /// (registerBuiltInTypes()), and those the application registers (Runtime::registerType), through the same add().
 ///
-/// Invariants: every type has a factory and a property set. A type added under the name of one already there replaces
-/// it, built-in or not. Owned by one runtime; main thread only. Callers: the reconciler (create(), setsFor()), the
-/// properties subsystem (setsFor(), transitionable()) and the catalog (types()).
+/// Invariants: every type has a factory and a property set. An application's type added under the name of one already
+/// there replaces it, built-in or not; a built-in one has one owner. Owned by one runtime; main thread only. Callers:
+/// the reconciler (create(), setsFor()), the properties subsystem (setsFor(), transitionable()) and the catalog
+/// (types()).
 class TypeRegistry {
 public:
-	/// Adds a type, or replaces the one of the same name.
+	/// Adds a type; an application's replaces the one of the same name.
 	/// @param type The type; its property set may be null for none.
+	/// @throws std::logic_error If it is built in and its name is already registered.
 	void add(NodeType type);
 
 	/// Adds properties that panels of other types take, chosen by PropertySet::appliesTo (for example "icon" on

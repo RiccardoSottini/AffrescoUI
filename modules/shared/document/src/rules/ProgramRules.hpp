@@ -91,10 +91,8 @@ void collectProgramUses(const json& document, std::vector<std::string>& found);
 /// The definitions of a document's program that use a step that writes records, each with its text: as a new or
 /// changed write step in a handler is, a new or changed one here is always reviewed.
 /// @param document The document.
-/// @param writes The steps that write.
 /// @param found Gets each, as `{step: true, "definition": name, "text": text}`.
-void collectProgramWrites(const json& document, std::span<const std::string_view> writes,
-                          std::multiset<std::string>& found);
+void collectProgramWrites(const json& document, std::multiset<std::string>& found);
 
 /// Tells whether a change alters a definition of a program that can run when an action would: one that runs, or
 /// is what runs, from a command, a key, a handler, a hook, advice or another definition. That is every definition but a

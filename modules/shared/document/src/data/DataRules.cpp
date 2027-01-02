@@ -3,6 +3,7 @@
 
 #include "DataRules.hpp"
 #include "ServerSpec.hpp"
+#include "StepWords.hpp"
 
 #include "ProgramRules.hpp"
 
@@ -21,10 +22,6 @@
 namespace affresco::format {
 
 namespace {
-
-/// The write steps, by their first key.
-constexpr auto writeSteps =
-    std::to_array<std::string_view>({"insert", "update", "delete", "importCsv", "undoData", "redoData"});
 
 /// The sections of the view layer, besides the nodes.
 constexpr auto viewSections = std::to_array<const char*>(
@@ -82,7 +79,7 @@ data::Models modelsOf(const json& document) {
 void collectWrites(const json& value, std::multiset<std::string>& found, int depth = 0) {
 	if(depth > maxDocumentNesting || !value.is_structured()) return;
 	if(value.is_object())
-		for(const std::string_view kind : writeSteps)
+		for(const std::string_view kind : recordSteps())
 			if(const auto it = value.find(std::string(kind));
 			   it != value.end() && (it->is_string() || it->is_boolean()))
 				found.insert(value.dump());
@@ -94,7 +91,7 @@ void collectWrites(const json& value, std::multiset<std::string>& found, int dep
 /// @return E.g. "insert into 'songs'".
 std::string describeWrite(const std::string& step) {
 	const json parsed = json::parse(step);
-	for(const std::string_view kind : writeSteps)
+	for(const std::string_view kind : recordSteps())
 		if(const auto it = parsed.find(std::string(kind)); it != parsed.end())
 			return std::string(kind) + (it->is_string() ? " '" + it->get<std::string>() + "'" : "");
 	return "a write";
@@ -321,8 +318,8 @@ std::vector<std::string> dataReviewLines(const json& before, const json& after, 
 	std::multiset<std::string> was, now;
 	collectWrites(before, was);
 	collectWrites(after, now);
-	collectProgramWrites(before, writeSteps, was);
-	collectProgramWrites(after, writeSteps, now);
+	collectProgramWrites(before, was);
+	collectProgramWrites(after, now);
 	std::vector<std::string> added;
 	std::ranges::set_difference(now, was, std::back_inserter(added));
 	for(const std::string& step : added) {

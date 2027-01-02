@@ -27,21 +27,6 @@ constexpr std::string_view errorClass = "LispError";
 /// A byte string value. @param text Its bytes. @return It.
 Value text(std::string_view text) { return Value(std::string(text)); }
 
-/// How a client names what a name is, for completion and documentation.
-enum class NameType {
-	Macro,    ///< A macro.
-	Function, ///< Something code calls.
-	Variable  ///< Anything else: something code reads.
-};
-
-/// Classifies a name by ConsoleName::kind. @param kind Its kind. @return What a client calls it.
-NameType typeOf(std::string_view kind) noexcept {
-	if(kind == "macro" || kind == "defmacro") return NameType::Macro;
-	constexpr std::array<std::string_view, 7> called{"defn",    "defcommand", "function", "special form",
-	                                                 "builtin", "fn",         "command"};
-	return std::ranges::find(called, kind) != called.end() ? NameType::Function : NameType::Variable;
-}
-
 /// Splits an argument list as written (`[text & more]`) into its names. @param list It. @return The names.
 Value argumentNames(std::string_view list) {
 	Value::List names;
@@ -90,7 +75,7 @@ void sendEldoc(EditorLink& link, const Value& request, const ConsoleName& name, 
 	for(const std::string& list : name.arguments) lists.push_back(argumentNames(list));
 	reply.emplace("name", text(name.name));
 	reply.emplace("ns", text(space));
-	reply.emplace("type", text(typeOf(name.kind) == NameType::Variable ? "variable" : "function"));
+	reply.emplace("type", text(name.use == ConsoleUse::Read ? "variable" : "function"));
 	reply.emplace("eldoc", Value(std::move(lists)));
 	reply.emplace("docstring", text(name.doc));
 	reply.emplace("status", statusOf({"done"}));
@@ -156,10 +141,9 @@ void answerCompletions(EditorLink& link, const Value& request, ProgramConsole& c
 	const std::string_view prefix = textOf(request, "prefix", "symbol");
 	Value::List candidates;
 	for(const ConsoleName& name : console.names(prefix, maxCompletions)) {
-		const NameType type = typeOf(name.kind);
-		const std::string_view word = type == NameType::Macro      ? "macro"
-		                              : type == NameType::Function ? "function"
-		                                                           : "var";
+		const std::string_view word = name.use == ConsoleUse::Expand ? "macro"
+		                              : name.use == ConsoleUse::Call ? "function"
+		                                                             : "var";
 		candidates.emplace_back(Value::Dictionary{{"candidate", text(name.name)}, {"type", text(word)}});
 		if(candidates.size() == maxCompletions) break; // a console that gives more than it was asked for
 	}

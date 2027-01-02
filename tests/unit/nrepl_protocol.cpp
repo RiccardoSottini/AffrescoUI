@@ -293,10 +293,27 @@ void checkEldoc(Paired& paired) {
 
 TEST_CASE("nrepl_protocol: completions, complete, lookup, info and eldoc") {
 	Paired paired;
-	paired.fake.console.known = {
-	    {.name = "add-item", .kind = "defn", .doc = "Adds.", .file = "main.lisp", .line = 4, .arguments = {"[a b]"}},
-	    {.name = "add-ons", .kind = "def", .doc = "", .file = "", .line = 0, .arguments = {}},
-	    {.name = "and", .kind = "macro", .doc = "", .file = "", .line = 0, .arguments = {"[& forms]"}}};
+	paired.fake.console.known = {{.name = "add-item",
+	                              .kind = "defn",
+	                              .use = affresco::ConsoleUse::Call,
+	                              .doc = "Adds.",
+	                              .file = "main.lisp",
+	                              .line = 4,
+	                              .arguments = {"[a b]"}},
+	                             {.name = "add-ons",
+	                              .kind = "def",
+	                              .use = affresco::ConsoleUse::Read,
+	                              .doc = "",
+	                              .file = "",
+	                              .line = 0,
+	                              .arguments = {}},
+	                             {.name = "and",
+	                              .kind = "macro",
+	                              .use = affresco::ConsoleUse::Expand,
+	                              .doc = "",
+	                              .file = "",
+	                              .line = 0,
+	                              .arguments = {"[& forms]"}}};
 	checkCompletions(paired);
 	checkLookup(paired);
 	checkInfo(paired);
@@ -308,6 +325,7 @@ TEST_CASE("nrepl_protocol: completions stop at 200") {
 	for(int index = 0; index < 300; ++index)
 		paired.fake.console.known.push_back({.name = "n" + std::to_string(1000 + index),
 		                                     .kind = "def",
+		                                     .use = affresco::ConsoleUse::Read,
 		                                     .doc = {},
 		                                     .file = {},
 		                                     .line = 0,

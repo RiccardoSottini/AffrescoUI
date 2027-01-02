@@ -69,6 +69,33 @@ std::optional<bool> runRunStep(const Running& s) {
 
 } // namespace
 
-void registerRunSteps(StepRegistry& registry) { registerSteps(registry, "runs", runRunStep); }
+void registerRunSteps(StepRegistry& registry) {
+	// Listed under "controlSteps" only, like the review steps
+	registry.add({.name = "runs",
+	              .steps = {{.name = "allowRun",
+	                         .keys = {"always", "for"},
+	                         .about = "Allows a command a peer asked to run.",
+	                         .kind = StepKind::Review,
+	                         .control = true,
+	                         .listed = false,
+	                         .homeOnly = true,
+	                         .hostOnly = true},
+	                        {.name = "denyRun",
+	                         .keys = {"reason"},
+	                         .about = "Refuses a command a peer asked to run.",
+	                         .kind = StepKind::Review,
+	                         .control = true,
+	                         .listed = false,
+	                         .homeOnly = true,
+	                         .hostOnly = true},
+	                        {.name = "undoRun",
+	                         .about = "Puts back what a peer's command changed.",
+	                         .kind = StepKind::Review,
+	                         .control = true,
+	                         .listed = false,
+	                         .homeOnly = true,
+	                         .hostOnly = true}},
+	              .run = runRunStep});
+}
 
 } // namespace affresco::format

@@ -2,7 +2,6 @@
 /// What a step needs of whoever reaches it, by its name (StepKinds.hpp).
 
 #include "StepKinds.hpp"
-#include "StepWords.hpp"
 
 #include <algorithm>
 #include <array>
@@ -10,20 +9,6 @@
 namespace affresco::format {
 
 namespace {
-
-/// The steps any author's code may run: what a revision may add to a handler by itself. The record steps are
-/// among them as a revision that adds code using one is always reviewed by the person (DataRules.cpp). What isn't here
-/// is a control step, so a step added later is refused until someone says otherwise.
-constexpr auto freeSteps = std::to_array<std::string_view>(
-    {"set",    "push",   "remove", "toggle",   "increment",  "if",          "forEach", "while", "run",      "stop",
-	 "note",   "log",    "focus",  "scrollTo", "navigate",   "edit",        "press",   "after", "debounce", "animate",
-	 "copy",   "emit",   "cancel", "camera",   "openWindow", "closeWindow", "lisp",    "audio", "dismiss",  "transform",
-	 "insert", "update", "delete", "undoData", "redoData",   "runHooks",    "form"});
-
-/// The steps that decide on changes: only ever from the person's own input.
-constexpr auto reviewSteps =
-    std::to_array<std::string_view>({"accept", "reject", "preview", "endPreview", "restore", "revert", "undo",
-	                                 "evaluate", "allowRun", "denyRun", "undoRun"});
 
 /// The prefix of the author a feature's definitions run as.
 constexpr std::string_view featurePrefix = "feature:";
@@ -75,9 +60,8 @@ bool judgedByUse(std::string_view step, std::string_view name) {
 }
 
 StepKind stepKind(std::string_view name) {
-	if(std::ranges::find(reviewSteps, name) != reviewSteps.end()) return StepKind::Review;
-	if(std::ranges::find(freeSteps, name) != freeSteps.end()) return StepKind::Free;
-	return stepNamed(name) ? StepKind::Control : StepKind::None;
+	const StepType* step = stepNamed(name);
+	return step ? step->kind : StepKind::None;
 }
 
 std::string_view stepOfWord(std::string_view word) noexcept {
@@ -86,6 +70,12 @@ std::string_view stepOfWord(std::string_view word) noexcept {
 	if(word == "run-hooks") return "runHooks";
 	if(word == "portal-close") return "portal";
 	return word;
+}
+
+std::string_view wordOfStep(std::string_view step) noexcept {
+	if(step == "remove") return "remove-state";
+	if(step == "update") return "update-record";
+	return step;
 }
 
 bool isPersonsAuthor(std::string_view author) noexcept {

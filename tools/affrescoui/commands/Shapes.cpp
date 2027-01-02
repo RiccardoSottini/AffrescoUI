@@ -177,8 +177,9 @@ double medianFind(const Screen& screen) {
 	return took[runs / 2];
 }
 
-} // namespace
-
+/// `shapes`: what each collection of a screen or an app holds, as lenses read it (commands/Shapes.cpp).
+/// @param args The arguments.
+/// @return How it ended.
 Exit printShapes(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 2> flags = {"--json", "--time"};
 	const Arguments arguments(args, {}, flags);
@@ -208,6 +209,15 @@ Exit printShapes(std::span<const std::string_view> args) {
 	else
 		for(const json& collection : described) print(collection);
 	return Exit::Success;
+}
+
+} // namespace
+
+Command shapesCommand() {
+	return {"shapes", "<file | app> [--json] [--time]",
+	        "Print what each collection of a screen holds, as lenses read it: its address, count, kind, roles, group "
+	        "and the data collection its records are in; --time: how long finding them takes",
+	        printShapes};
 }
 
 } // namespace affresco::cli

@@ -266,6 +266,47 @@ std::optional<bool> runDataStep(const Running& s) {
 
 } // namespace
 
-void registerDataSteps(StepRegistry& registry) { registerSteps(registry, "data", runDataStep); }
+void registerDataSteps(StepRegistry& registry) {
+	registry.add({.name = "data",
+	              .steps = {{.name = "insert",
+	                         .keys = {"value", "values", "into", "then", "onError"},
+	                         .about = "Stores a new record of a model.",
+	                         .kind = StepKind::Free,
+	                         .stays = true,
+	                         .records = true,
+	                         .codedErrors = true},
+	                        {.name = "update",
+	                         .keys = {"id", "where", "fields", "into", "then", "onError"},
+	                         .about = "Changes fields of records.",
+	                         .kind = StepKind::Free,
+	                         .stays = true,
+	                         .records = true,
+	                         .codedErrors = true},
+	                        {.name = "delete",
+	                         .keys = {"id", "where", "into", "then", "onError"},
+	                         .about = "Deletes records.",
+	                         .kind = StepKind::Free,
+	                         .stays = true,
+	                         .records = true,
+	                         .codedErrors = true},
+	                        {.name = "undoData",
+	                         .keys = {"into", "then", "onError"},
+	                         .about = "Undoes the last write of records.",
+	                         .kind = StepKind::Free,
+	                         .records = true,
+	                         .codedErrors = true},
+	                        {.name = "redoData",
+	                         .keys = {"into", "then", "onError"},
+	                         .about = "Redoes the last write of records undone.",
+	                         .kind = StepKind::Free,
+	                         .records = true,
+	                         .codedErrors = true},
+	                        {.name = "importCsv",
+	                         .keys = {"file", "text", "columns", "separator", "atomic", "into", "then", "onError"},
+	                         .about = "Stores a CSV's rows as records.",
+	                         .records = true,
+	                         .codedErrors = true}},
+	              .run = runDataStep});
+}
 
 } // namespace affresco::format

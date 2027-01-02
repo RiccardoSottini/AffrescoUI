@@ -50,8 +50,9 @@ Exit updateTables(const Screen& screen, const std::filesystem::path& doc, bool c
 	return update(doc, tables, check);
 }
 
-} // namespace
-
+/// `reference`: SCREEN_FORMAT.md's tables, generated from the registries.
+/// @param args The arguments.
+/// @return How it ended.
 Exit generateReference(std::span<const std::string_view> args) {
 	const Arguments arguments(args, {}, referenceFlags);
 	const Screen screen = Screen::fromString(emptyScreen);
@@ -60,6 +61,15 @@ Exit generateReference(std::span<const std::string_view> args) {
 		return Exit::Success;
 	}
 	return updateTables(screen, arguments.file(), arguments.flag("--check"));
+}
+
+} // namespace
+
+Command referenceCommand() {
+	return {"reference", "<SCREEN_FORMAT.md> [--check] | --json",
+	        "Generate the tables of the format's reference in place; --check only says if they are out of date; --json "
+	        "prints what a built document may hold, as a JSON Schema",
+	        generateReference};
 }
 
 } // namespace affresco::cli

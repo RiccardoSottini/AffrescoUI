@@ -5,6 +5,7 @@
 #include "affresco/document/PackageInstall.hpp"
 #include "FeatureSignatures.hpp" // parsePublicKey(): a trusted publisher is a key
 #include "PackageParts.hpp"
+#include "StepKinds.hpp"
 #include "affresco/core/Assets.hpp"
 #include "affresco/document/App.hpp"
 #include "affresco/document/Migrate.hpp"
@@ -31,12 +32,6 @@ namespace {
 /// or what reaches beyond the app (its peers, its saved state, its services and servers).
 constexpr auto fixedSections =
     std::to_array<std::string_view>({"permissions", "channels", "persist", "devices", "services", "connections"});
-/// The steps that write records, as a JSON action writes them and as a program's code names them.
-constexpr auto jsonWrites =
-    std::to_array<std::string_view>({"insert", "update", "delete", "undoData", "redoData", "importCsv"});
-/// The program's words for them.
-constexpr auto programWrites =
-    std::to_array<std::string_view>({"insert", "update-record", "delete", "undoData", "redoData", "importCsv"});
 /// The steps that use a service or a connection.
 constexpr auto useSteps = std::to_array<std::string_view>({"invoke", "request", "subscribe"});
 /// The sections whose values hold no steps.
@@ -112,7 +107,7 @@ void collectSteps(const json& value, const std::string& where, std::set<std::str
 		return;
 	}
 	if(!value.is_object()) return;
-	for(const std::string_view step : jsonWrites)
+	for(const std::string_view step : recordSteps())
 		if(const auto found = value.find(step); found != value.end() && (found->is_string() || found->is_boolean()))
 			writes.insert(json{{"step", step}, {"collection", *found}, {"in", where}}.dump());
 	for(const std::string_view step : useSteps)
@@ -140,7 +135,8 @@ void collectProgram(const json& document, std::set<std::string>& writes, std::se
 				return texts == calls->second.texts.end() ? std::vector<std::string>{} : texts->second;
 			};
 			if(const auto used = built->namesUsed.find(name); used != built->namesUsed.end())
-				for(const std::string_view step : programWrites) {
+				for(const std::string_view written : recordSteps()) {
+					const std::string_view step = wordOfStep(written);
 					if(std::ranges::find(used->second, step) == used->second.end()) continue;
 					const std::vector<std::string> collections =
 					    textsOf(step); // as written out: `(insert "notes" ...)`

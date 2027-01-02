@@ -10,6 +10,7 @@
 
 #include "Expression.hpp"
 
+#include <cstddef>
 #include <functional>
 #include <initializer_list>
 #include <memory>
@@ -17,6 +18,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace affresco::format {
@@ -130,6 +132,10 @@ struct Followers {
 [[nodiscard]] std::string markedProblem(const MarkedParts& parts,
                                         const std::optional<std::vector<std::string>>& names = std::nullopt);
 
+/// Runs a group's steps: std::nullopt for a step that isn't one of its kinds, else whether to keep going
+/// (false after "stop").
+using StepGroupRunner = std::optional<bool> (*)(const Running& step);
+
 /// A group of steps run by one function, registered from its own file.
 struct StepGroup {
 	std::string name;              ///< The group, e.g. "state".
@@ -148,6 +154,13 @@ struct StepGroup {
 /// (run()) and the catalog (groups()).
 class StepRegistry {
 public:
+	StepRegistry() = default;
+	StepRegistry(const StepRegistry&) = delete;
+	StepRegistry& operator=(const StepRegistry&) = delete;
+	StepRegistry(StepRegistry&&) = default;            ///< The types known_ points to stay where they are.
+	StepRegistry& operator=(StepRegistry&&) = default; ///< As when it is made from another.
+	~StepRegistry() = default;
+
 	/// Adds a group after the others.
 	/// @param group The group.
 	/// @throws std::logic_error If it has no runner, or one of its steps is already registered.
@@ -161,11 +174,22 @@ public:
 	/// @param name Its name.
 	/// @return The step, or nullptr.
 	[[nodiscard]] const StepType* find(std::string_view name) const;
+	/// Finds which step a step object is: the first registered that a key of it names.
+	/// @param step The step.
+	/// @return Its kind, or nullptr if it has none, or isn't an object.
+	[[nodiscard]] const StepType* in(const json& step) const;
 	/// The groups, in registration order.
 	[[nodiscard]] const std::vector<StepGroup>& groups() const noexcept { return groups_; }
 
 private:
-	std::vector<StepGroup> groups_; ///< See groups().
+	/// A kind of step, and how many were registered before it.
+	struct Known {
+		const StepType* type; ///< In groups_, where it stays: a group's list never changes.
+		std::size_t position; ///< Before those registered later.
+	};
+
+	std::vector<StepGroup> groups_;                     ///< See groups().
+	std::unordered_map<std::string_view, Known> known_; ///< The steps by name, which their types hold.
 };
 
 /// Registers the built-in steps, group by group, in the order they are tried.
@@ -217,17 +241,10 @@ void registerProgramSteps(StepRegistry& registry);
 /// @param registry The registry.
 void registerLoopSteps(StepRegistry& registry);
 
-/// The steps that need a window, a person or what the interface draws with: their words are the format's, so the rules
-/// and the checker know them everywhere, and their runners are the interface's (InterfaceParts.hpp). Registered in the
-/// order given.
+/// Registers steps that need a window, a person or what the interface draws with (InterfaceSteps.cpp), in the order
+/// given: the rules and the checker know them everywhere, and their runners are the interface's (InterfaceParts.hpp).
 /// @param registry The registry.
 /// @param groups The groups' names, e.g. "pick".
 void registerInterfaceSteps(StepRegistry& registry, std::initializer_list<std::string_view> groups);
-
-/// Registers a built-in group: its words (stepWords()) and what runs them.
-/// @param registry The registry.
-/// @param group The group's name, e.g. "state".
-/// @param run Runs its steps.
-void registerSteps(StepRegistry& registry, std::string_view group, StepGroupRunner run);
 
 } // namespace affresco::format

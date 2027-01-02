@@ -364,7 +364,34 @@ std::optional<bool> runLoopStep(const Running& s) {
 
 } // namespace
 
-void registerLoopSteps(StepRegistry& registry) { registerSteps(registry, "loop", runLoopStep); }
+void registerLoopSteps(StepRegistry& registry) {
+	registry.add({.name = "loop",
+	              .steps = {{.name = "evaluate",
+	                         .keys = {"file", "confirm", "then"},
+	                         .about = "Evaluates Lisp text in the document's program.",
+	                         .kind = StepKind::Review,
+	                         .control = true,
+	                         .homeOnly = true,
+	                         .hostOnly = true},
+	                        {.name = "propose",
+	                         .keys = {"as", "file", "then", "onError"},
+	                         .about = "Proposes Lisp text or a change set as a change of the document.",
+	                         .control = true,
+	                         .homeOnly = true,
+	                         .hostOnly = true},
+	                        {.name = "exportChanges",
+	                         .keys = {"from", "only", "into"},
+	                         .about = "Writes the commits after one as a change set.",
+	                         .control = true,
+	                         .homeOnly = true,
+	                         .hostOnly = true},
+	                        {.name = "runHooks",
+	                         .keys = {"with"},
+	                         .about = "Runs the functions a program added to a hook point.",
+	                         .kind = StepKind::Free,
+	                         .stays = true}},
+	              .run = runLoopStep});
+}
 
 void Programs::noteTyped(const std::string& place, const json& before, const json& after) {
 	if(!live_ || !after.is_string()) return; // only a program evaluates anything

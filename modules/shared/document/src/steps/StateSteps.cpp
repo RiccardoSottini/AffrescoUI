@@ -333,6 +333,33 @@ std::optional<bool> runStateStep(const Running& s) {
 
 } // namespace
 
-void registerStateSteps(StepRegistry& registry) { registerSteps(registry, "state", runStateStep); }
+void registerStateSteps(StepRegistry& registry) {
+	registry.add({.name = "state",
+	              .steps = {{.name = "set",
+	                         .keys = {"to"},
+	                         .about = "Writes a value at a path of the state.",
+	                         .kind = StepKind::Free,
+	                         .stays = true},
+	                        {.name = "push",
+	                         .keys = {"value"},
+	                         .about = "Adds a value to the end of a list of the state.",
+	                         .kind = StepKind::Free,
+	                         .stays = true},
+	                        {.name = "remove",
+	                         .keys = {"at"},
+	                         .about = "Takes an item out of a list of the state, or a key out of an object.",
+	                         .kind = StepKind::Free,
+	                         .stays = true},
+	                        {.name = "toggle",
+	                         .about = "Turns a flag of the state to its opposite.",
+	                         .kind = StepKind::Free,
+	                         .stays = true},
+	                        {.name = "increment",
+	                         .keys = {"by"},
+	                         .about = "Adds to a number of the state.",
+	                         .kind = StepKind::Free,
+	                         .stays = true}},
+	              .run = runStateStep});
+}
 
 } // namespace affresco::format

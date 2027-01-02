@@ -94,9 +94,10 @@ std::string ownFiles() {
 	return std::filesystem::is_directory(folder) ? folder : "";
 }
 
-} // namespace
-
-Exit conformCommand(std::span<const std::string_view> args) {
+/// `conform`: plays the standard's exchanges against a server at an address (commands/ConformCommand.cpp).
+/// @param args The arguments.
+/// @return How it ended: Success if every file played was kept, and one was.
+Exit runConform(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 2> valued = {"--tokens", "--has"};
 	const Arguments arguments(args, valued, {});
 	std::vector<std::string> given = arguments.positional();
@@ -133,6 +134,17 @@ Exit conformCommand(std::span<const std::string_view> args) {
 	}
 	std::cout << counts[0] << " kept, " << counts[1] << " broken, " << counts[2] << " skipped\n";
 	return counts[0] > 0 && counts[1] == 0 ? Exit::Success : Exit::Problems;
+}
+
+} // namespace
+
+Command conformCommand() {
+	return {
+	    "conform", "<address> [file | folder]... [--tokens FILE] [--has \"NEED; NEED\"]",
+	    "Play the standard's recorded exchanges against a server: what is sent, and what must come back; --tokens is "
+	    "a "
+	    "JSON file with a token for each role, and --has says what is already so on that server",
+	    runConform};
 }
 
 } // namespace affresco::cli

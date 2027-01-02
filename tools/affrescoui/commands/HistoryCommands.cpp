@@ -64,8 +64,9 @@ struct OpenedScreen {
 	}
 };
 
-} // namespace
-
+/// `export`: a change set from a screen's history on disk.
+/// @param args The arguments.
+/// @return How it ended.
 Exit exportChanges(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 4> valued = {"--from", "--name", "-o", "--data"};
 	const Arguments arguments(args, valued, {});
@@ -86,6 +87,13 @@ Exit exportChanges(std::span<const std::string_view> args) {
 	std::cerr << "exported " << changes.value("revisions", json::array()).size() << " revisions after " << from
 	          << " (main is at " << opened.screen.revision() << ")\n";
 	return Exit::Success;
+}
+
+} // namespace
+
+Command exportCommand() {
+	return {"export", "<file> [--from REVISION] [--name NAME] [-o changes.json] [--data DIR]",
+	        "Write the revisions after one, from the screen's history on disk, as a change set", exportChanges};
 }
 
 Exit importChanges(std::span<const std::string_view> args) {

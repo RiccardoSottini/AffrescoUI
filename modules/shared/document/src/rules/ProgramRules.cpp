@@ -13,7 +13,6 @@
 #include <affresco/lisp/Document.hpp>
 
 #include <algorithm>
-#include <array>
 #include <map>
 #include <set>
 #include <string>
@@ -447,8 +446,19 @@ ProgramReach programReach(const json& document, const std::set<std::string>* con
 	return reach;
 }
 
+namespace {
+
+/// Tells whether a word of a program is that of a step that writes records.
+/// @param word The word, e.g. `update-record`.
+/// @return true if it is.
+bool writesRecords(std::string_view word) {
+	const std::string_view step = stepOfWord(word);
+	return isRecordStep(step) && wordOfStep(step) == word; // not the language's own `update`
+}
+
+} // namespace
+
 ProgramFollow followProgram(const json& document, const std::vector<std::string>& roots, bool hooks) {
-	static constexpr std::array writes = {"insert", "update-record", "delete", "undoData", "redoData", "importCsv"};
 	ProgramFollow follow;
 	if(!lisp::hasProgram(document)) return follow;
 	const auto built = lisp::builtProgram(document["program"]);
@@ -461,15 +471,14 @@ ProgramFollow followProgram(const json& document, const std::vector<std::string>
 		if(words == used.end() || !follow.definitions.insert(name).second) continue;
 		for(const std::string& word : words->second) {
 			if(used.contains(word)) waiting.push_back(word);
-			follow.writesRecords = follow.writesRecords || std::ranges::find(writes, word) != writes.end();
+			follow.writesRecords = follow.writesRecords || writesRecords(word);
 		}
 		followCalls(*built, name, used, follow);
 	}
 	return follow;
 }
 
-void collectProgramWrites(const json& document, std::span<const std::string_view> writes,
-                          std::multiset<std::string>& found) {
+void collectProgramWrites(const json& document, std::multiset<std::string>& found) {
 	if(!lisp::hasProgram(document)) return;
 	try {
 		const auto built = lisp::builtProgram(document["program"]);
@@ -477,9 +486,8 @@ void collectProgramWrites(const json& document, std::span<const std::string_view
 			for(const auto& [name, text] : entries.items()) {
 				const auto used = built->namesUsed.find(name);
 				if(used == built->namesUsed.end()) continue;
-				for(const std::string_view write : writes)
-					if(std::ranges::find(used->second, std::string(write == "update" ? "update-record" : write)) !=
-					   used->second.end())
+				for(const std::string_view write : recordSteps())
+					if(std::ranges::find(used->second, wordOfStep(write)) != used->second.end())
 						found.insert(json{{write, true}, {"definition", name}, {"text", text}}.dump());
 			}
 		// NOLINTNEXTLINE(bugprone-empty-catch): the build reports it

@@ -6,6 +6,7 @@
 #include "CompositionProof.hpp"
 #include "ContributionPoints.hpp"
 #include "Limits.hpp"
+#include "StepWords.hpp"
 #include "affresco/document/Migrate.hpp"
 #include "NodeKeys.hpp"
 
@@ -287,7 +288,7 @@ void collectControlSteps(const json& value, const std::string& place, std::vecto
 	if(depth > maxNesting) return;
 	if(value.is_object()) {
 		for(const auto& [key, item] : value.items())
-			if(among(controlSteps, key)) found.push_back(std::format("{}: '{}'", place, key));
+			if(isControlStep(key)) found.push_back(std::format("{}: '{}'", place, key));
 		for(const auto& [key, item] : value.items())
 			if(item.is_structured()) collectControlSteps(item, concatenate(place, ".", key), found, depth + 1);
 	} else if(value.is_array()) {

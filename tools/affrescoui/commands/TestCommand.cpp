@@ -103,8 +103,9 @@ automation::Report playScenarios(const std::filesystem::path& file, const automa
 	return automation::run(loaded, drawless);
 }
 
-} // namespace
-
+/// `test`: plays a screen's scenarios and reports pass and fail compactly.
+/// @param args The arguments.
+/// @return How it ended.
 Exit testScreen(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 5> valued = {"--only", "--goldens", "--out", "--document",
 	                                                           "--locale"};
@@ -142,6 +143,19 @@ Exit testScreen(std::span<const std::string_view> args) {
 		else std::cout << report.text();
 	}
 	return passed ? Exit::Success : Exit::Problems;
+}
+
+} // namespace
+
+Command testCommand() {
+	return {
+	    "test",
+	    "<name.scenario.lisp | folder>... [--json] [--only NAME] [--goldens DIR] [--update] [--out DIR] [--document "
+	    "FILE] "
+	    "[--locale TAG]",
+	    "Play a screen's scenarios and report what failed (--locale plays them in that language; --json gives each "
+	    "step's time)",
+	    testScreen};
 }
 
 } // namespace affresco::cli

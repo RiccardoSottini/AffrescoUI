@@ -21,6 +21,31 @@ std::optional<bool> runServiceStep(const Running& s) {
 
 } // namespace
 
-void registerServiceSteps(StepRegistry& registry) { registerSteps(registry, "services", runServiceStep); }
+void registerServiceSteps(StepRegistry& registry) {
+	registry.add({.name = "services",
+	              .steps = {{.name = "invoke",
+	                         .keys = {"with", "into", "append", "keep", "onEvent", "loading", "progress", "timeout",
+	                                  "id", "onDone", "onError"},
+	                         .about = "Calls a method of a declared service.",
+	                         .homeOnly = true,
+	                         .codedErrors = true},
+	                        {.name = "request",
+	                         .keys = {"with", "into", "append", "keep", "onEvent", "loading", "progress", "timeout",
+	                                  "id", "onDone", "onError"},
+	                         .about = "Asks an operation of a declared connection.",
+	                         .homeOnly = true,
+	                         .codedErrors = true},
+	                        {.name = "subscribe",
+	                         .keys = {"with", "do", "append", "keep", "into", "id", "onError"},
+	                         .about = "Listens to a stream of a service or a connection.",
+	                         .homeOnly = true,
+	                         .codedErrors = true},
+	                        {.name = "respond",
+	                         .keys = {"error"},
+	                         .about = "Answers a request a service made.",
+	                         .control = true,
+	                         .homeOnly = true}},
+	              .run = runServiceStep});
+}
 
 } // namespace affresco::format

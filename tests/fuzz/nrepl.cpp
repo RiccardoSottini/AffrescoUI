@@ -57,8 +57,13 @@ public:
 	/// Knows one name. @param name It. @return It, or nothing.
 	[[nodiscard]] std::optional<affresco::ConsoleName> describe(std::string_view name) override {
 		if(name != "a") return std::nullopt;
-		return affresco::ConsoleName{
-		    .name = "a", .kind = "defn", .doc = "d", .file = "f", .line = 1, .arguments = {"[x]"}};
+		return affresco::ConsoleName{.name = "a",
+		                             .kind = "defn",
+		                             .use = affresco::ConsoleUse::Call,
+		                             .doc = "d",
+		                             .file = "f",
+		                             .line = 1,
+		                             .arguments = {"[x]"}};
 	}
 	/// No files. @return None.
 	[[nodiscard]] std::vector<std::string> files() const override { return {}; }

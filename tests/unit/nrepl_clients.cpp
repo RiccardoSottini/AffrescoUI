@@ -78,6 +78,7 @@ void play(const std::string& file) {
 	FakeHost fake;
 	fake.console.known = {{.name = "add-item",
 	                       .kind = "defn",
+	                       .use = affresco::ConsoleUse::Call,
 	                       .doc = "Adds an item.",
 	                       .file = "main.lisp",
 	                       .line = 1,

@@ -325,8 +325,9 @@ void printProblems(const std::filesystem::path& file, const std::vector<Problem>
 	if(problems.empty()) std::cout << file.string() << ": no problems\n";
 }
 
-} // namespace
-
+/// `check`: the document's shape, the format's rules and the checker.
+/// @param args The arguments.
+/// @return How it ended.
 Exit checkScreen(std::span<const std::string_view> args) {
 	if(std::ranges::contains(args, std::string_view("--compose")))
 		return checkComposition(args, registerApplicationTypes);
@@ -342,6 +343,19 @@ Exit checkScreen(std::span<const std::string_view> args) {
 	const std::vector<Problem> problems = screenProblems(file, manifest);
 	printProblems(file, problems, arguments.flag("--json"));
 	return problems.empty() ? Exit::Success : Exit::Problems;
+}
+
+} // namespace
+
+Command checkCommand() {
+	return {
+	    "check",
+	    "<file> [--json] | --compose <screen> <feature> [--adapter FILE] [--base COMMIT] [--scenarios FILE|none] "
+	    "[--document FILE] [--revision out.json] [--json] | --html <file>",
+	    "Check a screen or an app (its folder or app.lisp): its shape, the format's rules and the checker; --compose "
+	    "proves a feature from another app fits it; --html lists the parts a web page shows with something lost, or "
+	    "only draws",
+	    checkScreen};
 }
 
 } // namespace affresco::cli

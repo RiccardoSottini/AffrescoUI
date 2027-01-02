@@ -308,8 +308,9 @@ std::string sourceOf(const std::filesystem::path& feature) {
 	return appNameOf(std::filesystem::absolute(feature).parent_path().parent_path().parent_path());
 }
 
-} // namespace
-
+/// `contributions`: a screen's contribution points, typed exports and installable parts, compactly.
+/// @param args The arguments.
+/// @return How it ended.
 Exit listContributions(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 1> valued = {"--document"};
 	static constexpr std::array<std::string_view, 1> flags = {"--json"};
@@ -320,6 +321,13 @@ Exit listContributions(std::span<const std::string_view> args) {
 	if(arguments.flag("--json")) std::cout << contributions.dump() << '\n';
 	else std::cout << format::contributionsText(contributions);
 	return Exit::Success;
+}
+
+} // namespace
+
+Command contributionsCommand() {
+	return {"contributions", "<file> [--json] [--document FILE]",
+	        "List a screen's contribution points, typed exports and installable parts, compactly", listContributions};
 }
 
 Exit checkComposition(std::span<const std::string_view> args, const std::function<void(Screen&)>& prepare) {

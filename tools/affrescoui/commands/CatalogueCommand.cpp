@@ -351,9 +351,11 @@ Exit checkCatalogue(const fs::path& folder, const fs::path& examples) {
 	return problems.lines.empty() ? Exit::Success : Exit::Problems;
 }
 
-} // namespace
-
-Exit catalogueCommand(std::span<const std::string_view> args) {
+/// `catalogue`: `check` checks a catalogue's folder entry by entry, `refresh` writes its index's digests and
+/// sizes (commands/CatalogueCommand.cpp).
+/// @param args The arguments.
+/// @return How it ended: Problems if an entry has one.
+Exit runCatalogue(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 1> valued = {"--examples"};
 	const Arguments arguments(args, valued, {});
 	const std::vector<std::string>& positional = arguments.positional();
@@ -381,6 +383,16 @@ Exit catalogueCommand(std::span<const std::string_view> args) {
 	const fs::path real = fs::weakly_canonical(fs::absolute(folder), error);
 	const fs::path examples = arguments.value("--examples").value_or((real.parent_path() / "examples").string());
 	return checkCatalogue(folder, examples);
+}
+
+} // namespace
+
+Command catalogueCommand() {
+	return {"catalogue", "check <folder> [--examples DIR] | refresh <folder>",
+	        "Check a catalogue's folder: each entry reads, fits its app in examples/, plays its proof, adds no "
+	        "capability, "
+	        "holds no path or key and has a licence, and the index's digests match; refresh writes them",
+	        runCatalogue};
 }
 
 } // namespace affresco::cli

@@ -17,6 +17,8 @@ const PropertySpec* PropertySet::find(std::string_view name) const noexcept {
 }
 
 void TypeRegistry::add(NodeType type) {
+	if(!type.application && types_.contains(type.name))
+		throw std::logic_error("AffrescoUI screen: the type '" + type.name + "' is registered twice");
 	if(!type.own) type.own = std::make_shared<const PropertySet>();
 	if(type.own->appliesTo && std::ranges::find(inherited_, type.own) == inherited_.end())
 		inherited_.push_back(type.own);

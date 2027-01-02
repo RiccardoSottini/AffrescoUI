@@ -89,11 +89,23 @@ Exit importForeign(std::span<const std::string_view> args) {
 	return Exit::Success;
 }
 
-} // namespace
-
+/// `import`: with `--from`, writes a screen from another format's document (commands/ImportCommand.cpp);
+/// without it, importChanges().
+/// @param args The arguments.
+/// @return How it ended.
 Exit importFile(std::span<const std::string_view> args) {
 	const bool foreign = std::ranges::any_of(args, [](std::string_view arg) { return arg == "--from"; });
 	return foreign ? importForeign(args) : importChanges(args);
+}
+
+} // namespace
+
+Command importCommand() {
+	return {
+	    "import",
+	    "<file> <changes.json> [--data DIR] | --from a2ui|adaptive-cards <source> [-o out.screen.lisp] [--font FILE] "
+	    "[--title TITLE] [--size WIDTHxHEIGHT] [--revisions FILE]",
+	    "Apply a change set to the screen's history on disk; --from writes a screen from another format", importFile};
 }
 
 } // namespace affresco::cli

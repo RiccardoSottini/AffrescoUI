@@ -230,8 +230,9 @@ void reachServers(Screen& screen, const std::string& server) {
 	}
 }
 
-} // namespace
-
+/// `run`: shows a screen and lets peers change it, like affrescoui_launcher.
+/// @param args The arguments.
+/// @return How it ended.
 Exit runScreen(std::span<const std::string_view> args) {
 	const RunOptions options = runOptions(args);
 	std::optional<std::filesystem::path> location = appLocation(options.file);
@@ -265,6 +266,25 @@ Exit runScreen(std::span<const std::string_view> args) {
 	return app.run() == 0 ? Exit::Success : Exit::Failure;
 }
 
+} // namespace
+
+Command runCommand() {
+	return {
+	    "run",
+	    "<file> [--print] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] [--plugin changes.json]... "
+	    "[--nrepl [PORT]] [--client NAME] [--server ADDRESS]",
+	    "Show a screen or an app (its folder, its manifest or its entry) and let peers change it, like "
+	    "affrescoui_launcher; a Lisp program of its own, or --print, prints the tree it builds; --nrepl lets an "
+	    "nREPL client evaluate into an app written as a program, on 127.0.0.1, once the person says yes in the app; "
+	    "--client chooses among the clients of an app with a server, and --server is where that server is",
+	    runScreen};
+}
+
+namespace {
+
+/// `render`: a picture of a screen's first frame, drawn offscreen.
+/// @param args The arguments.
+/// @return How it ended.
 // Drawn as the rendering check draws a first frame: a hidden window, offscreen at the scale asked for, the file as it
 // is (no history, no saved state), channels finding nobody
 Exit renderScreen(std::span<const std::string_view> args) {
@@ -306,6 +326,17 @@ Exit renderScreen(std::span<const std::string_view> args) {
 	writeFile(*out, detail::encodePng(image->width, image->height, image->rgb));
 	std::cout << *out << ": " << image->width << 'x' << image->height << " pixels\n";
 	return Exit::Success;
+}
+
+} // namespace
+
+Command renderCommand() {
+	return {"render",
+	        "<file> -o out.png [--scale 1|1.25|1.5|1.75|2] [--size WIDTHxHEIGHT] | --html <file> -o page.html [--size "
+	        "WIDTHxHEIGHT]",
+	        "Draw a screen's first frame offscreen, to a PNG; --html writes it as one web page, its text readable and "
+	        "searchable, with no script",
+	        renderScreen};
 }
 
 } // namespace affresco::cli

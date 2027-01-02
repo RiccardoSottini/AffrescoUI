@@ -180,8 +180,10 @@ void logLine(std::string_view line) {
 	std::cerr << "[affrescoui-mcp] " << line << '\n' << std::flush;
 }
 
-} // namespace
-
+/// `mcp`: the Model Context Protocol over stdin and stdout, for an agent that works on a running app
+/// (commands/McpCommand.cpp).
+/// @param args The arguments.
+/// @return How it ended, once the client closed stdin.
 Exit serveMcp(std::span<const std::string_view> args) {
 	const McpOptions options = optionsOf(args);
 	setLogSink([](LogLevel, std::string_view message) { logLine(message); }); // stdout is the client's
@@ -212,6 +214,16 @@ Exit serveMcp(std::span<const std::string_view> args) {
 	stdio.run([&bridge](std::string_view message) { bridge.receive(message); });
 	bridge.settle(std::chrono::seconds(1)); // the answers on their way, for a client that sent its requests and left
 	return Exit::Success;
+}
+
+} // namespace
+
+Command mcpCommand() {
+	return {"mcp",
+	        "[--socket DIR] [--root DIR]... [--launch PROGRAM [--launch-arg ARG]...] [--guide FILE] [--outline-map N] "
+	        "[--source-depth N]",
+	        "Connect an AI agent to a running app: the Model Context Protocol over standard input and output",
+	        serveMcp};
 }
 
 } // namespace affresco::cli

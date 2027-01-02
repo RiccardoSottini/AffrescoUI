@@ -188,11 +188,10 @@ private:
 	/// @param key The key.
 	/// @param item Its value.
 	void note(const std::string& key, const json& item) {
-		static constexpr std::array writes = {"insert", "update", "delete", "undoData", "redoData", "importCsv"};
 		// Keys whose text names an action to run, as the checker and the steps read them
 		static constexpr std::array handlers = {"run", "do", "then", "else", "onDone", "onError", "onEvent"};
 		hooks_ = hooks_ || key == "runHooks";
-		writesRecords_ = writesRecords_ || std::ranges::find(writes, key) != writes.end();
+		writesRecords_ = writesRecords_ || isRecordStep(key);
 		if(!item.is_string() || item.get_ref<const std::string&>().contains("{{")) return;
 		const std::string& text = item.get_ref<const std::string&>();
 		if((key == "invoke" || key == "request" || key == "subscribe") && judgedByUse(key, text))

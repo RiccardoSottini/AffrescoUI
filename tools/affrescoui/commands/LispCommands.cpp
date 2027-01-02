@@ -61,6 +61,11 @@ std::optional<Exit> runLisp(const std::filesystem::path& file, bool print) {
 	}
 }
 
+namespace {
+
+/// `affrescoui repl`: reads forms and prints their values; nothing here reaches outside the program.
+/// @param args Nothing.
+/// @return Success.
 Exit lispRepl(std::span<const std::string_view> args) {
 	const Arguments arguments(args, {}, {});
 	if(!arguments.positional().empty()) throw UsageError("repl takes nothing");
@@ -90,5 +95,9 @@ Exit lispRepl(std::span<const std::string_view> args) {
 	std::cout << '\n';
 	return Exit::Success;
 }
+
+} // namespace
+
+Command replCommand() { return {"repl", "", "Read Lisp forms and print their values", lispRepl}; }
 
 } // namespace affresco::cli

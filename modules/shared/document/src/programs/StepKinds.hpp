@@ -5,24 +5,16 @@
 /// person's, the app's own file's or a feature's. The rules judge a program with it before it runs;
 /// ProgramAuthority.hpp has who the steps now running come from.
 
+#include "StepWords.hpp"
+
 #include "affresco/core/Json.hpp"
 
-#include <cstdint>
 #include <string>
 #include <string_view>
 
 namespace affresco::format {
 
-/// What a step may need of whoever reaches it from a program.
-enum class StepKind : std::uint8_t {
-	None,    ///< Not a step.
-	Free,    ///< Any author's code may run it: what a revision could add to a handler.
-	Control, ///< Controls changes or reaches outside the screen: only the person's and the app's file's code.
-	Review,  ///< Decides on changes: that code, and only from the person's own input.
-};
-
-/// What a step needs. A step this file doesn't name as free or review is a control step, so a new one is refused
-/// until someone says otherwise.
+/// What a step needs of whoever reaches it from a program (StepType::kind).
 /// @param name The step's key.
 /// @return Its kind; StepKind::None if it isn't a step.
 [[nodiscard]] StepKind stepKind(std::string_view name);
@@ -40,6 +32,12 @@ enum class StepKind : std::uint8_t {
 /// @param word The word.
 /// @return The step's key.
 [[nodiscard]] std::string_view stepOfWord(std::string_view word) noexcept;
+
+/// The word of the language a step is: its own name, but for the two the language has for something else,
+/// `remove-state` and `update-record`.
+/// @param step The step's key.
+/// @return The word.
+[[nodiscard]] std::string_view wordOfStep(std::string_view step) noexcept;
 
 /// Tells whether an author's code has the authority of the person: the app's own file, or the person.
 /// @param author The author: a commit's, as VersionControl::programAuthors() gives it.

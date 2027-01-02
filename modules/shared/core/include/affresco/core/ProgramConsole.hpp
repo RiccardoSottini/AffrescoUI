@@ -5,6 +5,7 @@
 /// for an editor connected to the app (an nREPL client such as CIDER, Calva or Conjure).
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -33,10 +34,18 @@ struct ConsoleResult {
 	std::optional<int> proposal;      ///< The proposal the text became, when it wasn't applied as it is.
 };
 
+/// What code does with a name, as an editor groups them.
+enum class ConsoleUse : std::uint8_t {
+	Read,   ///< It reads it: a value, a view, a style.
+	Call,   ///< It calls it: a function, a command, a special form.
+	Expand, ///< It writes it where the text it stands for goes: a macro.
+};
+
 /// What is known of a name the program can call or read, for completion and documentation.
 struct ConsoleName {
 	std::string name;                   ///< The name.
 	std::string kind;                   ///< `defn`, `defcommand`, `macro`, `function`, `special form`...
+	ConsoleUse use = ConsoleUse::Read;  ///< What code does with it.
 	std::string doc;                    ///< Its docstring, or "".
 	std::string file;                   ///< The program's file it is defined in, or "" for the language's own.
 	std::size_t line = 0;               ///< The line it is defined on in @p file, from 1; 0 when it has no place.

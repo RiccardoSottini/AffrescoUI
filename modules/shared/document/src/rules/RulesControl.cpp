@@ -8,11 +8,11 @@
 #include "Library.hpp"
 #include "Limits.hpp"
 #include "ProgramRules.hpp"
+#include "StepWords.hpp"
 
 #include <affresco/lisp/DefForms.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cctype>
 #include <map>
 #include <string_view>
@@ -21,21 +21,6 @@
 namespace affresco::format {
 
 namespace {
-
-/// Steps that control changes: a revision may never add or alter them (it could otherwise approve itself).
-/// "ask" and "cancelAsk" reach the agents: the person's request, which an agent may act on, is never a revision's.
-/// "pick" and "unpick" are the person pointing at what an agent then reads: never a revision's to start or drop.
-/// "fullscreen", a step's or an openWindow's, fills the display, where a screen could look like the system.
-/// "paste" reads what the person copied, which a revision must never get to read for an agent.
-/// "listen" turns the person's microphone on.
-/// "portal" opens windows over the person's desktop.
-constexpr std::array<std::string_view, 36> controlSteps{
-    "accept",     "reject",   "preview", "endPreview",    "restore",       "revert",
-    "undo",       "patch",    "call",    "send",          "connect",       "respond",
-    "signIn",     "signOut",  "ask",     "cancelAsk",     "chooseFolder",  "attach",
-    "saveFile",   "openFile", "export",  "runInTerminal", "clearTerminal", "closeTerminal",
-    "fullscreen", "evaluate", "propose", "exportChanges", "pick",          "unpick",
-    "allowRun",   "denyRun",  "undoRun", "paste",         "portal",        "listen"};
 
 /// Whether an object is an "image" step that shows a file dialog: "open" (unless from an asset) or "save", or an
 /// operation computed at run time, which may be either.
@@ -184,7 +169,7 @@ public:
 			// Values never run: a state key named after a step ("undo": a stack) is data, not that step
 			if(part != Part::Values) {
 				for(const auto& entry : value.items()) {
-					control = control || std::ranges::find(controlSteps, entry.key()) != std::ranges::end(controlSteps);
+					control = control || isControlStep(entry.key());
 					uses = uses || entry.key() == "use";
 				}
 			}
@@ -484,8 +469,7 @@ std::optional<std::string> stepNamedDefinition(const json& before, const json& a
 		for(const auto& [file, entries] : program->items())
 			if(entries.is_object())
 				for(const auto& [name, text] : entries.items())
-					if(std::ranges::find(controlSteps, name) != controlSteps.end())
-						found.emplace(std::string(file).append("/").append(name), &text);
+					if(isControlStep(name)) found.emplace(std::string(file).append("/").append(name), &text);
 		return found;
 	};
 	const std::map<std::string, const json*> was = entriesOf(before);

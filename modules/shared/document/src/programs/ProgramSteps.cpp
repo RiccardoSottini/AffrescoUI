@@ -25,15 +25,6 @@ namespace {
 constexpr auto unspoken =
     std::to_array<std::string_view>({"if", "forEach", "while", "stop", "note", "lisp", "runHooks"});
 
-/// The word of the language a step is, for the two the language has for something else.
-/// @param step The step's key.
-/// @return The word.
-std::string wordOfStep(std::string_view step) {
-	if(step == "remove") return "remove-state";
-	if(step == "update") return "update-record";
-	return std::string(step);
-}
-
 /// The capability a step's primitive needs.
 /// @param step The step's key.
 /// @return "review", "control" or "step".
@@ -108,7 +99,13 @@ std::optional<bool> runProgramStep(const Running& s) {
 } // namespace
 
 void registerProgramSteps(StepRegistry& registry) {
-	registerSteps(registry, "program", runProgramStep);
+	registry.add({.name = "program",
+	              .steps = {{.name = "lisp",
+	                         .keys = {"with"},
+	                         .about = "Runs a function of the document's program.",
+	                         .kind = StepKind::Free,
+	                         .stays = true}},
+	              .run = runProgramStep});
 	registerLoopSteps(registry);
 }
 
@@ -136,7 +133,7 @@ void Programs::defineSteps(lisp::Interpreter& interpreter) {
 		for(const StepType& type : group.steps) {
 			if(std::ranges::find(unspoken, type.name) != unspoken.end()) continue;
 			interpreter.definePrimitive(
-			    wordOfStep(type.name),
+			    std::string(wordOfStep(type.name)),
 			    {.capability = std::string(capabilityOf(type.name)),
 				 .pure = false,
 				 .call = [this, &type](lisp::Interpreter& in, std::span<const lisp::Value> arguments) {

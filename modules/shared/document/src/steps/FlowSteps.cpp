@@ -80,6 +80,29 @@ std::optional<bool> runFlowStep(const Running& s) {
 
 } // namespace
 
-void registerFlowSteps(StepRegistry& registry) { registerSteps(registry, "flow", runFlowStep); }
+void registerFlowSteps(StepRegistry& registry) {
+	registry.add({.name = "flow",
+	              .steps = {{.name = "if",
+	                         .keys = {"then", "else"},
+	                         .about = "Runs one list of steps or another, by a condition.",
+	                         .kind = StepKind::Free,
+	                         .stays = true},
+	                        {.name = "forEach",
+	                         .keys = {"as", "index", "do"},
+	                         .about = "Runs steps once for each item of a list.",
+	                         .kind = StepKind::Free,
+	                         .stays = true},
+	                        {.name = "while",
+	                         .keys = {"do"},
+	                         .about = "Runs steps again and again while a condition holds.",
+	                         .kind = StepKind::Free,
+	                         .stays = true},
+	                        {.name = "run",
+	                         .keys = {"with"},
+	                         .about = "Runs an action by its name.",
+	                         .kind = StepKind::Free,
+	                         .stays = true}},
+	              .run = runFlowStep});
+}
 
 } // namespace affresco::format

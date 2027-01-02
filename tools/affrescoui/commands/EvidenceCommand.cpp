@@ -81,9 +81,10 @@ void limit(const Arguments& arguments, evidence::Question& question) {
 	}
 }
 
-} // namespace
-
-Exit evidenceCommand(std::span<const std::string_view> args) {
+/// `evidence`: how strong the case for an app's server is, or for a change to it (commands/EvidenceCommand.cpp).
+/// @param args The arguments.
+/// @return How it ended: Problems if a piece is broken.
+Exit runEvidence(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 8> valued = {"--before",  "--earlier", "--runs", "--only",
 	                                                           "--seconds", "--calls",   "--seed", "--again"};
 	static constexpr std::array<std::string_view, 1> flags = {"--json"};
@@ -121,6 +122,20 @@ Exit evidenceCommand(std::span<const std::string_view> args) {
 	const bool broken = std::ranges::any_of(
 	    pieces, [](const evidence::Piece& piece) { return piece.verdict == evidence::Verdict::Broken; });
 	return broken ? Exit::Problems : Exit::Success;
+}
+
+} // namespace
+
+Command evidenceCommand() {
+	return {
+	    "evidence",
+	    "<app> [--before APP] [--earlier FILE] [--runs FILE] [--only NAME,...] [--seconds N] [--calls N] [--seed N] "
+	    "[--again LINE] [--json]",
+	    "Print how strong the case for an app's server is, or for a change to it (--before): its cases, whether they "
+	    "watch its rules, the states its commands reach, recorded calls, and work done twice; --again runs one "
+	    "failure "
+	    "once more; --earlier takes what --json printed for the app before",
+	    runEvidence};
 }
 
 } // namespace affresco::cli

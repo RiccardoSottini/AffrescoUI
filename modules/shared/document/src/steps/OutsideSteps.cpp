@@ -102,6 +102,30 @@ std::optional<bool> runOutsideStep(const Running& s) {
 
 } // namespace
 
-void registerOutsideSteps(StepRegistry& registry) { registerSteps(registry, "outside", runOutsideStep); }
+void registerOutsideSteps(StepRegistry& registry) {
+	registry.add(
+	    {.name = "outside",
+		 .steps =
+		     {{.name = "call",
+		       .keys = {"with", "into", "onError", "then", "loading", "progress", "timeout"},
+		       .about = "Runs a function the application registered.",
+		       .control = true},
+		      {.name = "cancel",
+		       .about = "Stops the slow calls, service calls or streams of a name or an id.",
+		       .kind = StepKind::Free,
+		       .stays = true},
+		      {.name = "emit",
+		       .keys = {"data"},
+		       .about = "Tells every connected peer of an event.",
+		       .kind = StepKind::Free},
+		      {.name = "send",
+		       .keys = {"data"},
+		       .about = "Sends a message on a declared channel.",
+		       .control = true,
+		       .homeOnly = true},
+		      {.name = "connect", .about = "Connects a declared channel now.", .control = true, .homeOnly = true},
+		      {.name = "patch", .keys = {"message"}, .about = "Has the app revise its own document.", .control = true}},
+		 .run = runOutsideStep});
+}
 
 } // namespace affresco::format

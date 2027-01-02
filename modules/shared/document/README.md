@@ -79,7 +79,7 @@ here never asks for the derived one.
 | `src/servers/` | a client of a server (RFC 0009): one live connection for the queries with `from: "x/query"`, the commands requested and the topics heard, all checked against its contract ([README](src/servers/README.md)) |
 | `src/shapes/` | what a collection holds (Shapes.hpp): the roles registry, the check of the node key "shape", fields, groups, and the data record behind an item |
 | `src/speech/` | where the words the person says are written |
-| `src/steps/` | running steps: the registry, the words of every built-in step, and the steps that need no interface |
+| `src/steps/` | running steps: the registry, where each group of steps says what its steps are and runs them, and the words of the steps the interface runs (`InterfaceSteps.cpp`) |
 | `src/styling/` | the rules of "backdrop", "elevation" and "drag" (StylingRules.hpp) |
 | `src/updates/` | the places values read, who reads them, watches, and the records the models give |
 | `src/windows/` | the "windows" section |

@@ -34,6 +34,23 @@ std::optional<bool> runOtherStep(const Running& s) {
 
 } // namespace
 
-void registerOtherSteps(StepRegistry& registry) { registerSteps(registry, "other", runOtherStep); }
+void registerOtherSteps(StepRegistry& registry) {
+	registry.add(
+	    {.name = "other",
+		 .steps =
+		     {{.name = "copy", .about = "Puts a text on the clipboard.", .kind = StepKind::Free},
+		      {.name = "paste",
+		       .keys = {"into", "onDone", "as"},
+		       .about = "Reads the clipboard's text or picture, on the person's own press.",
+		       .control = true},
+		      {.name = "copyImage", .about = "Puts a picture of the screen on the clipboard."},
+		      {.name = "log", .about = "Writes a message in the debug log.", .kind = StepKind::Free, .stays = true},
+		      {.name = "stop", .about = "Ends the action.", .kind = StepKind::Free, .stays = true},
+		      {.name = "note",
+		       .about = "Says something about the steps; it does nothing.",
+		       .kind = StepKind::Free,
+		       .stays = true}},
+		 .run = runOtherStep});
+}
 
 } // namespace affresco::format

@@ -59,7 +59,7 @@ Each subsystem's header says its role, its invariants and its callers:
 |---|---|---|
 | `TypeRegistry` | a node type: its factory; its properties (name, kind of value, whether states and `transition` may set them); its apply function; a widget's value hooks, its own events (`WidgetEvents`: signals run as handlers, such as `onClose`) and its part in drag and drop (`DragHooks`) | `Types.cpp` (the core types), `LayoutProperties.cpp` (the sets of rows, columns, stacks and grids), `EditorType.cpp`, `ToggleType.cpp`, `SliderType.cpp`, `ImageType.cpp`, `SplitType.cpp`, `TabsType.cpp`, `ListType.cpp`, `PathType.cpp`, `ColorPickerType.cpp`, `GradientType.cpp`, `CurvesType.cpp`; properties other types take (`addProperties`): `IconProperty.cpp`, `RunsProperty.cpp`; the application's `registerType` |
 | `Programs` | a document's live Lisp program (`programs/`; the loop in `ProgramEvaluate.cpp`, hooks and advice in `ProgramExtensions.cpp`): one interpreter per version of its `program` section; its primitives, each a step or a read; the checks by author. An app with no program has only an empty pointer of it, a check on each step run and each timer | `programs/Programs.cpp`, `programs/ProgramSteps.cpp`, RFC 0005 |
-| `StepRegistry` | a group of steps: each step's name, keys, and whether it is a control step; the group's runner | `steps/`: `StateSteps.cpp`, `FlowSteps.cpp`, `OutsideSteps.cpp`, `ServiceSteps.cpp`, `ReviewSteps.cpp`, `RunSteps.cpp`, `NavigationSteps.cpp`, `TimeSteps.cpp`, `OtherSteps.cpp`; `AuthSteps.cpp` |
+| `StepRegistry` | a group of steps: each step's name, keys, sentence and what it may do (`StepWords.hpp`); the group's runner | `steps/`: `StateSteps.cpp`, `FlowSteps.cpp`, `OutsideSteps.cpp`, `ServiceSteps.cpp`, `ReviewSteps.cpp`, `RunSteps.cpp`, `NavigationSteps.cpp`, `TimeSteps.cpp`, `OtherSteps.cpp`; `AuthSteps.cpp` |
 | `SectionRegistry` | a top-level section: its validation, whether it is required, and whether it is a capability | `Sections.cpp`, `CapabilitySections.cpp` |
 
 The type registry belongs to each runtime, since applications add to it; the built-in steps and sections never
@@ -631,15 +631,20 @@ SCREEN_FORMAT.md`, and add a scenario that shows it.
 5. add a rendering-check scenario (`tests/render/scenarios/<area>.json`) that shows it.
 
 **Add a step.** Add it to a group (a `*Steps.cpp` file: its `StepType` and the code in the group's runner), or a
-new group in a new file registered from `registerBuiltInSteps` (the order there is the order groups are tried). The
-catalog lists it from the registry. Add the key to the checker's `stepNames` (`CheckerNodes.cpp`), give it and the
-keys it reads entries in `ReferenceSections.cpp`, and write `SCREEN_FORMAT.md`'s tables again with
-`affrescoui reference` (as above). If the step reaches outside the document (a program, a file, the network, history), it is a
-control step: mark it `control`, add it to `controlSteps` in `RulesControl.cpp` so a revision can't add it, and test that
-refusal in `tests/unit/rules.cpp`. Every step is also a function of a document's program, and one not named in `freeSteps`
-(`Programs.cpp`) needs the person's or the file's authority there: add it only if any author may run it. A step a
-capability already gates, whose revision rules judge it by what it uses (`invoke`, `request`, `subscribe`, `image` short
-of a dialog), is judged so in a program too when the code names it written out (`judgedByUse`, `collectProgramUses`).
+new group in a new file registered from `registerBuiltInSteps` (the order there is the order groups are tried). A step
+that needs a window, a person or what the interface draws with has its `StepType` in the document module's
+`InterfaceSteps.cpp`, so that a program without the interface still judges it, and its runner here
+(`InterfaceRunners.hpp`, `InterfaceWork.cpp`).
+
+Its `StepType` (`StepWords.hpp`) is the one place that says what it may do, and the rules, the checker, the catalog, a
+program's calls and other devices all read it: a sentence; `kind`, without which it needs the person's or the file's
+authority in a program (say `StepKind::Free` only if any author may run it); `control`, if it reaches outside the
+document (a program, a file, the network, history), so a revision can't add it; `stays`, `records`, `homeOnly`,
+`hostOnly` and `codedErrors`. `tests/unit/registries.cpp` writes those down a second time, so add it there, and test the
+refusal of a control step in `tests/unit/rules.cpp`. Give it and the keys it reads entries in `ReferenceSteps.cpp`, and
+write `SCREEN_FORMAT.md`'s tables again with `affrescoui reference` (as above). A step a capability already gates, whose
+revision rules judge it by what it uses (`invoke`, `request`, `subscribe`, `image` short of a dialog), is judged so in a
+program too when the code names it written out (`judgedByUse`, `collectProgramUses`).
 
 **Add a document section.** A `SectionType` with its validator, added in `registerBuiltInSections` (`Sections.cpp`);
 a section that grants a capability goes in `CapabilitySections.cpp` with `capability = true`, which `checkChange`

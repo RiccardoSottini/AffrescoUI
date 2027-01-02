@@ -8,7 +8,7 @@
 
 #include "ExpressionFunctions.hpp"
 #include "SectionRegistry.hpp"
-#include "StepWords.hpp"
+#include "StepRegistry.hpp"
 
 #include "affresco/core/Json.hpp"
 

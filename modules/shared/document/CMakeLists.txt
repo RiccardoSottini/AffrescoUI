@@ -280,6 +280,7 @@ target_include_directories(affrescoui_document PRIVATE src/speech)
 # src/steps/: running steps: the registry, the words of every built-in step, and the steps that need no interface
 target_sources(affrescoui_document PRIVATE
 	src/steps/FlowSteps.cpp
+	src/steps/InterfaceSteps.cpp
 	src/steps/OtherSteps.cpp
 	src/steps/OutsideSteps.cpp
 	src/steps/ReviewSteps.cpp
@@ -287,7 +288,6 @@ target_sources(affrescoui_document PRIVATE
 	src/steps/ServiceSteps.cpp
 	src/steps/StateSteps.cpp
 	src/steps/StepRegistry.cpp
-	src/steps/StepWords.cpp
 	src/steps/Steps.cpp
 	src/steps/TimeSteps.cpp)
 target_include_directories(affrescoui_document PRIVATE src/steps)

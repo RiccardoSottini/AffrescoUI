@@ -166,7 +166,12 @@ std::vector<std::string> requiredStringsProblems(const fs::path& file) {
 	return problems;
 }
 
-Exit stringsCommand(std::span<const std::string_view> args) {
+namespace {
+
+/// `strings`: a screen's visible text: what is still written in place, and what the language files miss.
+/// @param args The arguments.
+/// @return How it ended.
+Exit runStrings(std::span<const std::string_view> args) {
 	if(args.empty()) throw UsageError("strings takes report or check");
 	const std::string_view action = args[0];
 	const Arguments arguments(args.subspan(1), {}, stringsFlags);
@@ -174,6 +179,14 @@ Exit stringsCommand(std::span<const std::string_view> args) {
 	if(action == "report" || action == "check")
 		return report(readApp(file), arguments.flag("--json"), action == "check");
 	throw UsageError("strings takes report or check");
+}
+
+} // namespace
+
+Command stringsCommand() {
+	return {"strings", "report <file> [--json] | check <file> [--json]",
+	        "A screen's visible text: list what is written in place and what the language files miss, or fail on it",
+	        runStrings};
 }
 
 } // namespace affresco::cli

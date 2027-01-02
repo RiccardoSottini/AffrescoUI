@@ -155,9 +155,11 @@ Exit keep(Files& files, const server::Program& program, const Asked& asked) {
 	return Exit::Success;
 }
 
-} // namespace
-
-Exit contractCommand(std::span<const std::string_view> args) {
+/// `contract`: what an app's server offers a role, printed, written beside the app or checked
+/// (commands/ContractCommand.cpp).
+/// @param args Its arguments.
+/// @return Success; Problems if the server is wrong, or `--check` found a file that isn't current.
+Exit runContract(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 1> valued = {"--role"};
 	static constexpr std::array<std::string_view, 5> flags = {"--openapi", "--graphql", "--minified", "--write",
 	                                                          "--check"};
@@ -177,6 +179,19 @@ Exit contractCommand(std::span<const std::string_view> args) {
 	else if(asked.asGraphql) std::cout << graphql::write(graphql::schemaOf(made));
 	else std::cout << contract::write(made);
 	return Exit::Success;
+}
+
+} // namespace
+
+Command contractCommand() {
+	return {
+	    "contract",
+	    "<app> --role ROLE [--openapi [--minified] | --graphql] | <app> [--role ROLE] --write [--openapi] [--graphql] "
+	    "| --check",
+	    "Print what an app's server offers a role: its contract, or with --openapi or --graphql its bindings for "
+	    "other tools; --write keeps every role's in the app's contract folder, and --check says if those are out of "
+	    "date",
+	    runContract};
 }
 
 } // namespace affresco::cli

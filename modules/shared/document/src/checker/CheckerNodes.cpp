@@ -7,6 +7,7 @@
 #include "CommandWords.hpp"
 #include "Reads.hpp"
 #include "ProgramRules.hpp"
+#include "StepWords.hpp"
 #include "Chords.hpp"
 #include "affresco/document/Shapes.hpp"
 
@@ -23,45 +24,22 @@ constexpr auto visualStates = std::to_array<std::string_view>({"hover", "focused
 constexpr auto nodeKeys = std::to_array<std::string_view>(
     {"type", "id", "note", "slot", "repeat", "with", "let", "check", "use", "children", "point"});
 
-/// The steps the runtime knows, by the key that names each, in the order the runtime looks for them (Steps.cpp).
-constexpr auto stepNames = std::to_array<std::string_view>(
-    {"set",       "push",          "remove",        "toggle",        "increment", "if",
-	 "forEach",   "while",         "run",           "call",          "cancel",    "emit",
-	 "send",      "connect",       "patch",         "accept",        "reject",    "preview",
-	 "restore",   "revert",        "undo",          "endPreview",    "focus",     "scrollTo",
-	 "press",     "navigate",      "dismiss",       "after",         "debounce",  "animate",
-	 "copy",      "log",           "stop",          "note",          "invoke",    "request",
-	 "subscribe", "respond",       "ask",           "signIn",        "signOut",   "camera",
-	 "transform", "image",         "chooseFolder",  "edit",          "audio",     "insert",
-	 "update",    "delete",        "undoData",      "redoData",      "importCsv", "attach",
-	 "cancelAsk", "openWindow",    "closeWindow",   "fullscreen",    "saveFile",  "openFile",
-	 "export",    "runInTerminal", "clearTerminal", "closeTerminal", "lisp",      "pick",
-	 "unpick",    "allowRun",      "denyRun",       "undoRun",       "paste",     "openUrl",
-	 "copyImage", "form",          "portal",        "listen"});
-
-/// The data layer's write steps (DataSteps.cpp): `then` sees `result`, `onError` sees `error` ({code, message}).
-constexpr auto dataSteps =
-    std::to_array<std::string_view>({"insert", "update", "delete", "undoData", "redoData", "importCsv"});
+/// The steps an action runs and the checker doesn't follow: it reports them as unknown.
+constexpr auto unfollowedSteps =
+    std::to_array<std::string_view>({"evaluate", "propose", "exportChanges", "runHooks", "undoPlan"});
 
 /// Steps that write what they got to `into`, beside "call", which has more places.
 constexpr auto intoSteps = std::to_array<std::string_view>({"ask", "attach", "edit", "listen"});
 
-/// Steps whose `onError` sees an `error` of the services' kind, {code, message}.
-constexpr auto codedErrorSteps = std::to_array<std::string_view>(
-    {"invoke", "request", "subscribe", "signIn", "chooseFolder", "attach", "saveFile", "openFile", "export", "listen"});
-
-/// Whether a step writes records (DataSteps.cpp).
+/// Whether a step that an object holds has a trait.
 /// @param step The step.
-/// @return true if it does.
-bool writesData(const json& step) {
-	return std::ranges::any_of(dataSteps, [&](std::string_view name) { return step.contains(name); });
-}
-
-/// Whether a step's `onError` sees `{code, message}`: a service's, a connection's, a sign-in's, a folder's.
-/// @param step The step.
-/// @return true if it does.
-bool givesCodedErrors(const json& step) {
-	return std::ranges::any_of(codedErrorSteps, [&](std::string_view name) { return step.contains(name); });
+/// @param trait The trait, e.g. StepType::records.
+/// @return true if one has.
+bool holds(const json& step, bool StepType::* trait) {
+	return std::ranges::any_of(step.items(), [trait](const auto& entry) {
+		const StepType* type = stepNamed(entry.key());
+		return type && type->*trait;
+	});
 }
 
 /// Steps that change the state at the path their key names.
@@ -180,9 +158,9 @@ bool hasSlot(const json& node, int depth = 0) {
 /// @param step The step.
 /// @return The key that names it, the first the runtime looks for; std::nullopt if it has none.
 std::optional<std::string_view> stepKind(const json& step) {
-	for(const std::string_view name : stepNames)
-		if(step.contains(name)) return name;
-	return std::nullopt;
+	const StepType* found = stepIn(step);
+	if(!found || among(unfollowedSteps, found->name)) return std::nullopt;
+	return found->name;
 }
 
 } // namespace
@@ -596,8 +574,8 @@ void Checker::walkNestedSteps(const json& step, const Scope& scope, const std::s
 		const auto steps = step.find(key);
 		if(steps == step.end()) continue;
 		Scope layer{&scope, nullptr, json(), {}, {}};
-		const bool writes = writesData(step);
-		const bool service = givesCodedErrors(step) || writes;                  // {code, message}
+		const bool writes = holds(step, &StepType::records);
+		const bool service = holds(step, &StepType::codedErrors);               // {code, message}
 		if(key == "onError") layer.vars["error"] = service ? anything : single; // a call's error (a service's: code...)
 		if(key == "then" && (step.contains("call") || writes)) layer.vars["result"] = anything; // and its result
 		if(key == "onDone") layer.vars["result"] = anything;                             // a service call's result
