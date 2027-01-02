@@ -242,7 +242,7 @@ compares each frame with a golden image, pixel for pixel ([tests/render/README.m
 AffrescoUI draws what it's told to. An app is a folder of documents (plus any native code that a program embedding
 the library registers), and the engine knows nothing else about it. There are three layers, each built only on the
 one below. **Apps** are folders of screen documents, data and assets, with nothing compiled for them. **Themes**
-(`modules/themes`) hold the kits of components (toolbars, menus, docks, dialogs) and each theme's design tokens, as
+(`modules/ui/themes`) hold the kits of components (toolbars, menus, docks, dialogs) and each theme's design tokens, as
 JSON built into the library. The **engine**, every other module, holds only mechanisms. When a document uses a
 component or token it doesn't define, the engine looks it up in the installed kits and themes, without knowing any of
 them by name, and a document's own components win over the kits'.
@@ -256,12 +256,12 @@ flowchart TB
     agent(["<b>AI agent</b> · Claude Code"])
 
     mcp["<b>MCP server</b> · mcp/<br/>connects AI agents, both ways"]
-    channel["<b>Channel</b> · modules/channel, modules/net<br/>local sockets · processes · WebSocket · one session per peer"]
-    vcs["<b>Version control</b> · modules/vcs<br/>allow / ask / deny · proposals · commits · history"]
-    format["<b>Screen format</b> · modules/format<br/>checks the document · evaluates it · reconciles in place"]
-    lisp["<b>Lisp language</b> · modules/lisp<br/>builds a program's tree · runs its functions"]
-    render["<b>Renderer</b> · modules/render<br/>layout · shaped text · input · accessibility · OpenGL"]
-    themes["<b>Kits and themes</b> · modules/themes<br/>components · design tokens · JSON"]
+    channel["<b>Channel</b> · modules/shared/channel, modules/shared/net<br/>local sockets · processes · WebSocket · one session per peer"]
+    vcs["<b>Version control</b> · modules/shared/vcs<br/>allow / ask / deny · proposals · commits · history"]
+    format["<b>Screen format</b> · modules/ui/format<br/>checks the document · evaluates it · reconciles in place"]
+    lisp["<b>Lisp language</b> · modules/shared/lisp<br/>builds a program's tree · runs its functions"]
+    render["<b>Renderer</b> · modules/ui/render<br/>layout · shaped text · input · accessibility · OpenGL"]
+    themes["<b>Kits and themes</b> · modules/ui/themes<br/>components · design tokens · JSON"]
 
     agent --> mcp
     mcp --> channel
@@ -300,40 +300,39 @@ flowchart TB
   atomically, in place, and re-reads return only what changed. A typical edit is 28 tokens and a re-read after one
   commit 27 ([BENCHMARKS.md](BENCHMARKS.md)). When you point at a part, the agent reads only the definition that built
   it.
-- **Swappable modules.** Modules talk only through the interfaces in `modules/core`, and `affresco::Screen` plugs them
-  together. No public header exposes OpenGL or GLFW, and each module links on its own (`affrescoui::render`,
+- **Swappable modules.** Modules talk only through the interfaces in `modules/shared/core`, and `affresco::Screen`
+  plugs them together. No public header exposes OpenGL or GLFW, and each module links on its own (`affrescoui::render`,
   `affrescoui::vcs`, ...) or all together (`affrescoui::affrescoui`).
 - **Features that travel.** A part declares the contribution points and contracts it needs, so one app can install
   another's feature, checked before it lands. A feature can carry Lisp code, which runs with its author's authority
   ([VERSION_CONTROL.md](VERSION_CONTROL.md#sharing-a-version-packages)).
 
 ```
-modules/core/         the interfaces between modules: Executor, Channel, VersionControl, Services, Network
-modules/render/       windows, panels, layout, shaped text, input, accessibility; OpenGL 4.1 core or ES 3.0
-modules/format/       the screen format: rules, checker, {{expressions}}, the runtime that reconciles in place
-modules/themes/       the kits' components and the themes' design tokens, as JSON built into the library
-modules/notation/     documents read and written in JSON or in the Lisp notation
-modules/lisp/         the Lisp language, a Clojure dialect: reader, interpreter, programs built purely into a document
-modules/data/         an app's records in SQLite, kept apart from its document: models and migrations
-modules/audio/        sound: voices of files, streams and generators, mixed to the system's output
-modules/vcs/          version control: commits, proposals, permissions, history
-modules/channel/      peers and the live protocol over local sockets and processes
-modules/net/          HTTP(S), server-sent events, WebSocket, remote peers
-modules/services/     language servers, local programs and folders the host grants
-modules/intelligence/ the providers an app's assistant asks (APIs or a command line), behind the assistant capability
-modules/screen/       affresco::Screen, the composition root, and the umbrella header affresco/affresco.hpp
-modules/automation/   scenarios: scripted input, expectations, golden images
-modules/imaging/      layered images on copy-on-write tiles
-modules/scene3d/      3D scenes, glTF 2.0 in and out
-modules/export/       panel trees as vector PDF
-modules/capi/         the C API, affresco/affresco.h
-mcp/                  the MCP server for AI agents
-apps/server/          the document server: shared, persistent documents over WebSocket
-apps/host/            the stock host, affrescoui_launcher: it opens an app's folder and asks for what the app uses
-examples/             the apps in lisp/ and json/ folders (Calamaio only in Lisp), the Launcher, the assistant add-on
-catalogue/            the apps' versions and features the Launcher's Catalogue lists and installs
-editors/              a VS Code extension, and a clj-kondo configuration for the Lisp programs
-web/                  the WebAssembly build
+modules/shared/core/     the interfaces between modules: Executor, Channel, VersionControl, Services, Network
+modules/ui/render/       windows, panels, layout, shaped text, input, accessibility; OpenGL 4.1 core or ES 3.0
+modules/ui/format/       the screen format: rules, checker, {{expressions}}, the runtime that reconciles in place
+modules/ui/themes/       the kits' components and the themes' design tokens, as JSON built into the library
+modules/shared/notation/ documents read and written in JSON or in the Lisp notation
+modules/shared/lisp/     the Lisp language, a Clojure dialect: reader, interpreter, programs built purely into a document
+modules/shared/data/     an app's records in SQLite, kept apart from its document: models and migrations
+modules/ui/audio/        sound: voices of files, streams and generators, mixed to the system's output
+modules/shared/vcs/      version control: commits, proposals, permissions, history
+modules/shared/channel/  peers and the live protocol over local sockets and processes
+modules/shared/net/      HTTP(S), server-sent events, WebSocket, remote peers
+modules/ui/services/     language servers, local programs and folders the host grants
+modules/ui/intelligence/ the providers an app's assistant asks (APIs or a command line), behind the assistant capability
+modules/ui/screen/       affresco::Screen, the composition root, and the umbrella header affresco/affresco.hpp
+modules/ui/automation/   scenarios: scripted input, expectations, golden images
+modules/ui/imaging/      layered images on copy-on-write tiles
+modules/ui/scene3d/      3D scenes, glTF 2.0 in and out
+modules/ui/export/       panel trees as vector PDF
+modules/ui/capi/         the C API, affresco/affresco.h
+mcp/                     the MCP server for AI agents
+apps/server/             the document server: shared, persistent documents over WebSocket
+apps/ui/launcher/        the stock host, affrescoui_launcher: it opens an app's folder and asks for what the app uses
+examples/                the apps in lisp/ and json/ folders (Calamaio only in Lisp), the Launcher, the assistant add-on
+catalogue/               the apps' versions and features the Launcher's Catalogue lists and installs
+web/                     the WebAssembly build
 ```
 
 [ARCHITECTURE.md](ARCHITECTURE.md) covers the layers, the path of a revision and of an event, and the security
@@ -344,12 +343,11 @@ boundary.
 AffrescoUI Lisp is a sandboxed dialect of Clojure with its own runtime, built into the library. Its forms, functions
 and reader forms are Clojure's: of 186 everyday Clojure forms, 163 return the same value as in Clojure, and the other
 23 are left out or differ on purpose ([everyday.lisp](tests/conformance/everyday.lisp), checked on every test run).
-It's also measured against Clojure's cross-dialect test suite ([CONFORMANCE.md](modules/lisp/CONFORMANCE.md)), every
-difference is written down with what to write instead ([differences.md](modules/lisp/reference/differences.md)), and
-clj-kondo lints the programs with [its configuration](editors/clj-kondo/README.md).
+It's also measured against Clojure's cross-dialect test suite ([CONFORMANCE.md](modules/shared/lisp/CONFORMANCE.md)), and every
+difference is written down with what to write instead ([differences.md](modules/shared/lisp/reference/differences.md)).
 
 A program is a folder of small, named definitions, and every example follows the idiomatic style in
-[style.md](modules/lisp/reference/style.md). Building the program produces the document the engine draws, and the
+[style.md](modules/shared/lisp/reference/style.md). Building the program produces the document the engine draws, and the
 program's functions run when a button is pressed, a key is typed or a bound value changes. From Flow's own code
 (`examples/flow/lisp/flow.lisp`):
 
@@ -381,7 +379,7 @@ program's functions run when a button is pressed, a key is typed or a bound valu
 | Its text, in every language | `(t "key")` and `locales/<language>.lisp` |
 | Its files | `(ns board.index (:require "toolbar.lisp" ...))` |
 
-Every definition and rule is in [LISP.md](LISP.md), and the language itself in [`modules/lisp`](modules/lisp/README.md),
+Every definition and rule is in [LISP.md](LISP.md), and the language itself in [`modules/shared/lisp`](modules/shared/lisp/README.md),
 [RFC 0005](rfcs/0005-lisp-language.md) and [RFC 0006](rfcs/0006-clojure-dialect.md).
 
 ### Lisp or JSON: the same app
@@ -507,8 +505,8 @@ From C or another language, the C API (`affresco/affresco.h`) loads, drives and 
   from 100% to 400% with text hinted sharp below 2×, damage redraws, the platform's accessibility API (VoiceOver,
   Narrator, Orca), headless windows for tests, vector PDF export.
 - **Tooling:** the `affrescoui` CLI (run, check, test, render, fmt, convert between JSON and Lisp, migrate, import from
-  A2UI and Adaptive Cards, export, pack and install, a REPL), scenarios with golden images, a VS Code extension, a
-  clj-kondo configuration, a C API with a Python binding, a WebAssembly build.
+  A2UI and Adaptive Cards, export, pack and install, a REPL), scenarios with golden images, a C API with a
+  Python binding, a WebAssembly build.
 
 </details>
 
@@ -519,7 +517,7 @@ From C or another language, the C API (`affresco/affresco.h`) loads, drives and 
 | [LISP.md](LISP.md) | AffrescoUI Lisp in tables: every definition, views and bindings, running, layout of an app, limits, tools |
 | [SCREEN_FORMAT.md](SCREEN_FORMAT.md) | The screen format, node by node |
 | [VERSION_CONTROL.md](VERSION_CONTROL.md) | Commits, proposals, permissions and review |
-| [modules/lisp/README.md](modules/lisp/README.md) | The Lisp language: its values, special forms, functions and limits |
+| [modules/shared/lisp/README.md](modules/shared/lisp/README.md) | The Lisp language: its values, special forms, functions and limits |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The modules, the path of a revision and of an event, the security boundary |
 | [mcp/README.md](mcp/README.md) | The MCP server and its tools |
 | [BENCHMARKS.md](BENCHMARKS.md) | Speed, memory and token budgets, with every measurement |

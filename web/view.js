@@ -1,6 +1,6 @@
 /**
  * @file
- * Shows an app as elements of the page (modules/html/README.md): applies the changes the engine sends, and gives back
+ * Shows an app as elements of the page (modules/ui/html/README.md): applies the changes the engine sends, and gives back
  * what the person does. The engine may be a program of this page (WebAssembly) or on the other end of a connection:
  * this file knows only the changes (affresco/html/Page.hpp, encode()) and the input (affresco/html/View.hpp,
  * decodeInput()).

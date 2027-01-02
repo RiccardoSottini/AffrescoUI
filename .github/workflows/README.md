@@ -9,10 +9,9 @@ on a pull request, or "Run workflow" on any branch (master before a release, for
 |---|---|---|
 | [`ci.yml`](ci.yml) | Every pull request (opened, pushed to, labelled), every push to `master`, and "Run workflow" | `Changes`, `Linux`, `Quality gate`, `macOS (build only)`, `Windows`; with `full-ci` or "Run workflow" also `Linux (address + undefined sanitizers)`, `Fuzz` and `Benchmarks (callgrind)` (`perf-change` runs the benchmarks too) |
 | [`web.yml`](web.yml) | Pull requests and pushes to `master` that change more than prose (`docs/`, `rfcs/`, Markdown) | `Web (Emscripten, WebGL2)`: the browser build with emsdk at a pinned release ([`web/README.md`](../../web/README.md)), the Kanban's scenarios under Node on its WebAssembly, and the site kept as the `web-site` run artifact (nothing is deployed) |
-| [`vscode.yml`](vscode.yml) | Pull requests that change `editors/vscode/` or the schemas, every push to `master`, and on demand | `VS Code extension`: the extension's unit tests and its `.vsix` package ([`editors/vscode/README.md`](../../editors/vscode/README.md), artifact `vscode-extension`); no publish |
 | [`gles.yml`](gles.yml) | Pull requests with the `full-ci` label, and "Run workflow" | `Linux (OpenGL ES 3.0, Mesa EGL)`: the gles3 backend's build, unit and window tests, and the rendering check against its own golden images (recorded from the base commit's gles3 build); the summary lists the frames that differ from gl41 |
 | [`long-checks.yml`](long-checks.yml) | "Run workflow"; a `v*` tag runs its fuzzing only | `Fuzz (15 minutes a target)`, `Scaling (large sizes)`, `Benchmarks (last commit)` (the last commit against the one before), `Quality report` |
-| [`release.yml`](release.yml) | A `v*` tag | The release builds, checked on a clean machine of each system. The draft GitHub Release holds five files: the three archives, the MCP wheel and `SHA256SUMS`, with build-provenance attestations. The MCP sdist, `.vsix`, web build, docs site, AppImage, filled package recipes and SBOM are built and checked too, and kept as the run's artifacts; the only job that uploads anywhere |
+| [`release.yml`](release.yml) | A `v*` tag | The release builds, checked on a clean machine of each system. The draft GitHub Release holds five files: the three archives, the MCP wheel and `SHA256SUMS`, with build-provenance attestations. The MCP sdist, web build, docs site, AppImage, filled package recipes and SBOM are built and checked too, and kept as the run's artifacts; the only job that uploads anywhere |
 
 CodeQL's analyses (`Analyze (actions)`, `Analyze (c-cpp)`, `Analyze (python)`) come from the repository's CodeQL
 default setup, a setting, not a workflow here.
@@ -68,10 +67,9 @@ on the same runner. A fuzz input that fails is uploaded under its target's name 
 | Rendering check | `python3 tests/render/check.py` (never `--update` unless the pictures should change) |
 | Package check | `python3 tests/package/check.py` |
 | API reference | `doxygen Doxyfile` |
-| The Python binding | Configure with `-DAFFRESCOUI_BUILD_CAPI_SHARED=ON`, build, then `AFFRESCOUI_LIBRARY=build/modules/capi/libaffresco.so PYTHONPATH=bindings/python python3 -m pytest bindings/python/tests` (`.dylib` on macOS) |
+| The Python binding | Configure with `-DAFFRESCOUI_BUILD_CAPI_SHARED=ON`, build, then `AFFRESCOUI_LIBRARY=build/modules/ui/capi/libaffresco.so PYTHONPATH=bindings/python python3 -m pytest bindings/python/tests` (`.dylib` on macOS) |
 | The agent benchmark's oracle | `python3 benchmarks/agents/run.py --client oracle --out out/oracle.json` |
 | Documentation site | `website/build.sh` ([`website/README.md`](../../website/README.md)) |
-| VS Code extension | `cd editors/vscode && npm ci && npm test && npm run package` |
 | Quality gate | `tools/quality/run.sh gate origin/master` ([`tools/quality/README.md`](../../tools/quality/README.md)) |
 | Sanitizers and fuzzing | `CC=clang CXX=clang++ cmake -S . -B build-fuzz -G Ninja -DCMAKE_BUILD_TYPE=Debug -DAFFRESCOUI_BUILD_FUZZERS=ON`, build, `ctest --test-dir build-fuzz`, then `.github/workflows/fuzz.sh build-fuzz 60` ([`tests/fuzz/README.md`](../../tests/fuzz/README.md) for macOS) |
 | Benchmarks | [`tests/perf/README.md`](../../tests/perf/README.md) |

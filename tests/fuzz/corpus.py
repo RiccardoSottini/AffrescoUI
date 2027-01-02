@@ -95,7 +95,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "examples"
 DOCS = [ROOT / "SCREEN_FORMAT.md", ROOT / "VERSION_CONTROL.md"]
 TEMPLATE = EXAMPLES / "sign-in" / "json" / "index.screen.json"
-MAX_NESTING = 256  # maxNesting in modules/core/include/affresco/core/Json.hpp
+MAX_NESTING = 256  # maxNesting in modules/shared/core/include/affresco/core/Json.hpp
 
 # Values for the fields the protocol table names, and the fields of the messages it lists without them
 FIELD_VALUES = {"revision": "HEAD~1", "proposal": 1, "head": "", "dontAskAgain": True, "from": 0, "to": "HEAD",
@@ -1178,7 +1178,7 @@ def adapters_seeds():
 
 
 def dap_seeds():
-    """Message bodies a debug adapter writes (modules/services/src/dap/DapProtocol.hpp): responses, events and the reverse
+    """Message bodies a debug adapter writes (modules/ui/services/src/dap/DapProtocol.hpp): responses, events and the reverse
     requests, with sources inside and outside the fuzz target's folder (/work)."""
     frame = {"id": 1, "name": "main", "line": 3, "column": 1, "source": {"name": "a.c", "path": "/work/a.c"}}
     return [compact({"seq": 1, "type": "response", "request_seq": 1, "success": True, "command": "stackTrace",
@@ -1194,7 +1194,7 @@ def dap_seeds():
 
 
 def lsp_seeds():
-    """What a language server sends (modules/services/src/lsp/LspProtocol.hpp), each after the byte that picks what it
+    """What a language server sends (modules/ui/services/src/lsp/LspProtocol.hpp), each after the byte that picks what it
     answers in tests/fuzz/lsp.cpp: results with locations inside and outside the fuzz target's folder (/folder)."""
     def place(path, line, character):
         """An LSP location: a file and a four-character range on one line."""
@@ -1252,7 +1252,7 @@ def gltf_model():
 
 
 def gltf_seeds():
-    """glTF files (modules/scene3d/src/gltf/): the small model, broken copies of it, and a .glb holding it."""
+    """glTF files (modules/ui/scene3d/src/gltf/): the small model, broken copies of it, and a .glb holding it."""
     model = gltf_model()
     text = compact(model)
     chunk = text.encode() + b" " * (-len(text) % 4)
@@ -1430,19 +1430,19 @@ def lisp_seeds():
               '(defmacro w [] (quote state.x))\n(defmacro v [] [state.y])\n'
               '(defscreen main (n :x ~[(tr 1 2) [(w)]] :y ~{:z (v)} :s ~(str "  " state.n " ")))',
               "`~" * (MAX_NESTING // 2) + "x", "'" * MAX_NESTING + "x",
-              # Text under Clojure's names (modules/lisp/reference/strings.md)
+              # Text under Clojure's names (modules/shared/lisp/reference/strings.md)
               '(str/join "," (str/split (str/replace "a-b--c" "-" "+") "+" -1))\n'
               '(format "%-5s|%05d|%.2f|%x|%%|%.1s" "ab" -4 1.5 255 "\u00e9t\u00e9")\n'
               '(try (throw (ex-info "m" {:a 1})) (catch e [(ex-message e) (ex-data e)]))\n'
               '[(parse-long "-12") (parse-double " .5e2d ") (parse-boolean "true") (str/index-of "abab" "b" 2)\n'
               ' (str/trim-newline "a\\r\\n") (str/capitalize "aBC") (str/blank? nil) (str/split-lines "a\\nb")]',
-              # Clojure's forms (modules/lisp/reference/reader.md)
+              # Clojure's forms (modules/shared/lisp/reference/reader.md)
               '(map #(+ % %2 (count %&)) [1] [2]) (#(%1.a) {:a 1}) [#?(:clj 1 :affresco 2) #?@(:default [3 4])]',
               '^:private (defn f "d" ([a] (f a 1)) ([a b & m] (+ a b))) ^{:k 1} [\\a \\newline \\u0041 12N 1.5M 1/2 0x1F]',
               '(try (throw "x") (catch Exception e (str e)) (finally (repeat 3 "y"))) (let [{:strs [a]} {"a" 1}] a)',
               '{:a 1 #?(:clj :b) 2} (list #_ ^:m #(%) #?(:clj 1) ##Inf #\'v ::k :a/b)',
               "#(" * 40 + "%" + ")" * 40, "^" * MAX_NESTING + "x", "#?(:clj 1) " * 100 + "1",
-              # A file's ns form (modules/lisp/reference/namespaces.md)
+              # A file's ns form (modules/shared/lisp/reference/namespaces.md)
               '; c\n(ns app.parts.board "d" (:require [clojure.string :as s :refer [join]] [app.parts.cell :as c]\n'
               ' ["../x.lisp" :as x] app.y))\n(defn f [a] (s/upper-case (c/g a)))\n(defscreen main (n :t ~(f 1)))',
               '(ns a (:require [clojure.set :refer [union]] (:require clojure.core))) (ns b) (str/join "," [1])',
@@ -1500,9 +1500,9 @@ JSON_TOKENS = ["{", "}", "[", "]", ",", ":", "true", "false", "null", "\\u0000",
 def expression_words():
     """The function registry's rows (ExpressionFunctions*.cpp), their aliases, and the operators the lowering knows,
     as calls and as $operators, with the expressions' punctuation and roots."""
-    registry = "".join(path.read_text() for path in sorted((ROOT / "modules/format/src/functions").glob("ExpressionFunctions*.cpp")))
+    registry = "".join(path.read_text() for path in sorted((ROOT / "modules/ui/format/src/functions").glob("ExpressionFunctions*.cpp")))
     operators = set(re.findall(r'\.(?:name|alias) = "(\w+)"', registry))
-    operators |= set(re.findall(r'"\$(\w+)"', (ROOT / "modules/format/src/expression/ExpressionLower.cpp").read_text()))
+    operators |= set(re.findall(r'"\$(\w+)"', (ROOT / "modules/ui/format/src/expression/ExpressionLower.cpp").read_text()))
     operators = sorted(operators)
     expression = [f"{name}(" for name in operators] + [f"${name}" for name in operators]
     return expression + ["{{", "}}", "state.", "event.", "window.", "computed.", "nodes.", "&&", "||", "??", "==", "!=",
@@ -1510,8 +1510,8 @@ def expression_words():
 
 
 def step_words():
-    """The steps and the keys they read, from the step groups' registrations (modules/format/src/**/*Steps.cpp)."""
-    groups = "".join(path.read_text() for path in sorted((ROOT / "modules/format/src").rglob("*Steps.cpp")))
+    """The steps and the keys they read, from the step groups' registrations (modules/ui/format/src/**/*Steps.cpp)."""
+    groups = "".join(path.read_text() for path in sorted((ROOT / "modules/ui/format/src").rglob("*Steps.cpp")))
     return sorted(set(re.findall(r'\{"(\w+)", \{', groups)) | set(re.findall(r'"(\w+)"', "".join(
         re.findall(r'\{"\w+", \{([^}]*)\}', groups)))) | {"do", "with", "run", "state.", "to", "value"})
 

@@ -4,7 +4,7 @@
 /// naming their fields (the roles its rows draw) or writes out one by one (written collections). Every lens filters
 /// and sorts in its header, and a table changes a cell where the lens may write, by the app's own rules.
 
-#include "../../../apps/host/Lenses.hpp"
+#include "../../../apps/ui/launcher/Lenses.hpp"
 #include "Headless.hpp"
 #include "Helpers.hpp"
 

@@ -5,8 +5,8 @@
 /// kept in forms.json beside the lenses (written for them alone, read back untrusted), and host::Forms restoring,
 /// pinning and unpinning through the Toolbox.
 
-#include "../../../apps/host/Forms.hpp"
-#include "../../../apps/host/Toolbox.hpp"
+#include "../../../apps/ui/launcher/Forms.hpp"
+#include "../../../apps/ui/launcher/Toolbox.hpp"
 #include "Headless.hpp"
 #include "window/Toolboxing.hpp"
 

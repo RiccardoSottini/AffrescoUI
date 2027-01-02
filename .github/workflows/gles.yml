@@ -1,4 +1,4 @@
-# The OpenGL ES 3.0 backend (AFFRESCOUI_GL_BACKEND=gles3, modules/render/README.md, "Backends"), on Linux through
+# The OpenGL ES 3.0 backend (AFFRESCOUI_GL_BACKEND=gles3, modules/ui/render/README.md, "Backends"), on Linux through
 # Mesa's EGL and llvmpipe under Xvfb: the build with warnings as errors, the unit and window tests, and every
 # template's scenarios through the rendering check, against golden images of its own (tests/render/golden-gles3/).
 #

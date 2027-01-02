@@ -2,7 +2,7 @@
 """Lists what the C and C++ code is missing against the documentation comments of CONTRIBUTING.md.
 
     python3 tools/quality/doc_gaps.py                         # the whole repository
-    python3 tools/quality/doc_gaps.py modules/render tests    # some folders or files
+    python3 tools/quality/doc_gaps.py modules/ui/render tests    # some folders or files
     python3 tools/quality/doc_gaps.py --summary modules       # counts per folder only
     python3 tools/quality/doc_gaps.py --comments-only origin/master   # the change touches comments only
 

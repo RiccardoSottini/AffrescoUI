@@ -1,6 +1,6 @@
 /// @file
 /// The unit tests' entry point: doctest's main, which runs every TEST_CASE in tests/unit, with the shipped kits
-/// and themes installed (modules/themes), as a program's entry point installs them.
+/// and themes installed (modules/ui/themes), as a program's entry point installs them.
 ///
 /// Usage: affrescoui_unit_tests [doctest options], e.g. `--test-case="vcs*"` or `--list-test-cases`.
 

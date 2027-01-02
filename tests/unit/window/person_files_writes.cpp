@@ -1,10 +1,10 @@
 /// @file
-/// The person's small files beside an app's data (apps/host/PersonFiles.cpp) and the strip's place kept in one
-/// (apps/host/Toolbox.cpp): a write that can't land says so, a file that can't be read gives no text, and a strip's
-/// file that is corrupt, huge, of the wrong shape, out of the window or not a file puts the strip nowhere.
+/// The person's small files beside an app's data (apps/ui/launcher/PersonFiles.cpp) and the strip's place kept in one
+/// (apps/ui/launcher/Toolbox.cpp): a write that can't land says so, a file that can't be read gives no text, and a
+/// strip's file that is corrupt, huge, of the wrong shape, out of the window or not a file puts the strip nowhere.
 
-#include "../../../apps/host/PersonFiles.hpp"
-#include "../../../apps/host/Toolbox.hpp"
+#include "../../../apps/ui/launcher/PersonFiles.hpp"
+#include "../../../apps/ui/launcher/Toolbox.hpp"
 
 #include <affresco/affresco.hpp>
 #include <doctest/doctest.h>

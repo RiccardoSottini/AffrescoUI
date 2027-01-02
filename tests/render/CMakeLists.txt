@@ -5,16 +5,16 @@
 # and trusts the example catalogue's publisher.
 cmake_language(DEFER CALL affrescoui_hide_test_windows) # AFFRESCOUI_HIDDEN=1 for its tests
 set(forge_dir ${PROJECT_SOURCE_DIR}/examples/forge/json)
-# The host's lens chooser (apps/host/Lenses.cpp) and Sculpt (apps/host/Sculpt.cpp, with no portals) are attached to
+# The host's lens chooser (apps/ui/launcher/Lenses.cpp) and Sculpt (apps/ui/launcher/Sculpt.cpp, with no portals) are attached to
 # each window, as the host does, and its Toolbox with Style (Toolbox.cpp and what it calls) where a scenario asks for
 # them
 add_executable(affrescoui_render_runner runner.cpp ${CMAKE_CURRENT_SOURCE_DIR}/surfaces/Surfaces.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp ${PROJECT_SOURCE_DIR}/apps/host/PersonFiles.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Forms.cpp ${PROJECT_SOURCE_DIR}/apps/host/Portals.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Sculpt.cpp ${PROJECT_SOURCE_DIR}/apps/host/Style.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Toolbox.cpp)
-# surfaces/Surfaces.hpp here, Lenses.hpp in apps/host
-target_include_directories(affrescoui_render_runner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/apps/host)
+	${PROJECT_SOURCE_DIR}/apps/ui/launcher/Lenses.cpp ${PROJECT_SOURCE_DIR}/apps/ui/launcher/PersonFiles.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/launcher/Forms.cpp ${PROJECT_SOURCE_DIR}/apps/ui/launcher/Portals.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/launcher/Sculpt.cpp ${PROJECT_SOURCE_DIR}/apps/ui/launcher/Style.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/launcher/Toolbox.cpp)
+# surfaces/Surfaces.hpp here, Lenses.hpp in apps/ui/launcher
+target_include_directories(affrescoui_render_runner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/apps/ui/launcher)
 # The example surfaces, and a failing one, draw with OpenGL (surfaces.json)
 target_include_directories(affrescoui_render_runner SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/external/glad/include)
 target_compile_definitions(affrescoui_render_runner PRIVATE

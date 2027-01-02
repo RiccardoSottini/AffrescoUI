@@ -1,5 +1,5 @@
 /// @file
-/// Fuzzes the Lisp notation (modules/notation): its reader on any text, and its writer on any JSON value.
+/// Fuzzes the Lisp notation (modules/shared/notation): its reader on any text, and its writer on any JSON value.
 ///
 /// Any text either reads or throws a NotationError whose message stays short, and what reads nests at most maxNesting
 /// levels. What reads is written as text that reads back as the same value, key order included, and is canonical:

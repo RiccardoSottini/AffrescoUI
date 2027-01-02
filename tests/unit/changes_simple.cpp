@@ -3,7 +3,7 @@
 /// without code: no path, commit id or operation shows, and every warning still does, as a sentence or a count. The
 /// window's screen alone, in a headless window, with the host's answers written out; its two notations say the same.
 
-#include "../../apps/host/HostScreens.hpp"
+#include "../../apps/ui/launcher/HostScreens.hpp"
 
 #include "Headless.hpp"
 #include "HistoryFiles.hpp" // TemporaryFolder

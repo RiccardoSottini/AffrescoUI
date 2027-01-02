@@ -1,10 +1,10 @@
 /// @file
-/// The player for phones (apps/mobile), without a phone: what each app keeps and its deletion, joining with a link or
-/// with what an earlier time left, on a network that is a fake, and the first screen's natives.
+/// The player for phones (apps/ui/player), without a phone: what each app keeps and its deletion, joining with a link
+/// or with what an earlier time left, on a network that is a fake, and the first screen's natives.
 
-#include "../../apps/mobile/src/AppData.hpp"
-#include "../../apps/mobile/src/Joining.hpp"
-#include "../../apps/mobile/src/ShelfCalls.hpp"
+#include "../../apps/ui/player/src/AppData.hpp"
+#include "../../apps/ui/player/src/Joining.hpp"
+#include "../../apps/ui/player/src/ShelfCalls.hpp"
 #include "Headless.hpp"
 #include "Helpers.hpp"
 

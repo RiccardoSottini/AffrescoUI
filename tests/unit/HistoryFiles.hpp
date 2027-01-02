@@ -7,7 +7,7 @@
 #include <affresco/core/Json.hpp>
 
 #include "Helpers.hpp"
-#include "Sha256.hpp" // modules/vcs/src: to forge a history with valid hashes
+#include "Sha256.hpp" // modules/shared/vcs/src: to forge a history with valid hashes
 
 #include <filesystem>
 #include <fstream>

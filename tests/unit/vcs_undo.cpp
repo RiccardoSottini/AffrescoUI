@@ -14,7 +14,7 @@
 #include <affresco/vcs/Repository.hpp>
 
 #include "HistoryFiles.hpp"
-#include "history/UndoCheck.hpp" // modules/vcs/src: the test-only hook
+#include "history/UndoCheck.hpp" // modules/shared/vcs/src: the test-only hook
 
 #include <doctest/doctest.h>
 

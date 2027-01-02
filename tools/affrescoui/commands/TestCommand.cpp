@@ -1,8 +1,8 @@
 /// @file
-/// `affrescoui test`: plays a screen's scenarios (modules/automation) and reports pass and fail compactly.
+/// `affrescoui test`: plays a screen's scenarios (modules/ui/automation) and reports pass and fail compactly.
 
 #include "Cli.hpp"
-#include "Lenses.hpp" // the host's lens chooser (apps/host)
+#include "Lenses.hpp" // the host's lens chooser (apps/ui/launcher)
 
 #include <affresco/automation/Scenarios.hpp>
 #include <affresco/core/Log.hpp>

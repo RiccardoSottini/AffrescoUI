@@ -1,12 +1,12 @@
 /// @file
-/// Fuzzes what a language server sends (modules/services/src/lsp/LspProtocol.hpp): a result or a notification's
+/// Fuzzes what a language server sends (modules/ui/services/src/lsp/LspProtocol.hpp): a result or a notification's
 /// params, normalised as the `lsp` service gives it to a screen, the first byte picking what it answers and whether
 /// its columns are UTF-16 units; and the same bytes as a line whose columns are mapped both ways.
 ///
 /// A result is refused (a `std::runtime_error`) or within its limits: lists cut, texts UTF-8 and cut, every path a
 /// file of the folder; a line's columns map back to where they started.
 
-#include "../../modules/services/src/lsp/LspProtocol.hpp" // by its path: clang-tidy reads this file without its include folders
+#include "../../modules/ui/services/src/lsp/LspProtocol.hpp" // by its path: clang-tidy reads this file without its include folders
 #include "Fuzz.hpp"
 
 #include <array>

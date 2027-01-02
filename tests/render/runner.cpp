@@ -16,8 +16,8 @@
 /// starts again in the same process, with the same arguments and environment plus AFFRESCOUI_RUNNER_RESTARTED=1. A
 /// second hang, or a hang on Windows, ends it with exit status 75, which check.py answers by running it once more.
 
-#include "Lenses.hpp"  // the host's lens chooser (apps/host)
-#include "Sculpt.hpp"  // the host's Sculpt (apps/host)
+#include "Lenses.hpp" // the host's lens chooser (apps/ui/launcher)
+#include "Sculpt.hpp" // the host's Sculpt (apps/ui/launcher)
 #include "Style.hpp"   // the host's Style tool, for the scenarios that ask for the host's Toolbox
 #include "Toolbox.hpp" // the host's Toolbox
 #include "surfaces/Surfaces.hpp"

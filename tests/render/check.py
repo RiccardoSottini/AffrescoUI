@@ -5,7 +5,7 @@ Usage:
     python3 tests/render/check.py [--build DIR] [--backend gl41|gles3] [--only NAME] [--update]
 
 The runner (affrescoui_render_runner, built with the library) plays the scenarios with the automation module
-(modules/automation): each on a hidden window, on a clock that moves only when a step waits. Every
+(modules/ui/automation): each on a hidden window, on a clock that moves only when a step waits. Every
 {"expect": {"image": NAME}} is compared with golden/<scenario>-<NAME>.png, and one that differs is written to
 DIR/render-check/ with a diff image (changed pixels in red). A missing golden image is recorded from this run.
 --update rewrites them all: run it only when a change in the pictures is intended. Only the Python standard library
@@ -14,7 +14,7 @@ is needed.
 --backend names the OpenGL backend DIR was built with (AFFRESCOUI_GL_BACKEND, default gl41; the check reads DIR's
 CMakeCache.txt and refuses a mismatch). Each backend has its own golden images, golden/ for gl41 and golden-gles3/ for
 gles3, both pixel-exact: the two drivers' rasterizers round differently, so a picture is compared only with the
-pictures of its own backend. modules/render/README.md ("Backends") lists what differs between them.
+pictures of its own backend. modules/ui/render/README.md ("Backends") lists what differs between them.
 
 The scenarios are in one file per area (scenarios/kanban.json, ...), read in the order of their file names, so changes
 that add scenarios to different areas don't edit the same file.

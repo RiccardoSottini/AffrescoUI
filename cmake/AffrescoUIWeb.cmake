@@ -4,7 +4,7 @@
 #
 # - Windows, input and the WebGL2 context: GLFW's Emscripten port (contrib.glfw3, the GLFW 3.4 API on a canvas, with
 #   the page's devicePixelRatio and clipboard), which emcc fetches and builds itself. The backend is always gles3.
-# - The network: the browser's fetch and WebSocket (modules/net/src/*/*Web.cpp), not libcurl. What needs a socket of its
+# - The network: the browser's fetch and WebSocket (modules/shared/net/src/*/*Web.cpp), not libcurl. What needs a socket of its
 #   own (a peer server, a loopback redirect) fails as it would on a machine that can't listen.
 # - One thread: the browser build has no -pthread (no SharedArrayBuffer, so no cross-origin isolation for the page to
 #   ask for). What a desktop build does on worker threads runs on the main one, or reports itself missing.
@@ -48,7 +48,7 @@ function(affrescoui_web_net target)
 	set_property(TARGET ${target} PROPERTY SOURCES ${sources} src/http/WorkerWeb.cpp
 		src/websocket/WebSocketWeb.cpp src/oauth/OAuthBrowserWeb.cpp
 		src/oauth/OAuthTimerWeb.cpp)
-	target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/modules/net/src/Web)
+	target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/modules/shared/net/src/Web)
 endfunction()
 
 # Links a program for the browser (or Node, which plays the scenarios): its memory grows, exceptions work (the

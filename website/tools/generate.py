@@ -269,8 +269,7 @@ def schemas():
     parts = [
         "# JSON Schemas",
         "",
-        "Editors validate and complete screen files with these. A screen names its schema with `\"$schema\"`; the "
-        "[VS Code extension](" + BLOB + "editors/vscode/README.md) associates them by file name.",
+        "Editors validate and complete screen files with these. A screen names its schema with `\"$schema\"`.",
         "",
         "| File | For | Download |",
         "|---|---|---|",

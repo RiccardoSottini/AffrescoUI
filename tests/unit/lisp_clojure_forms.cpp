@@ -1,10 +1,10 @@
 /// @file
-/// Unit tests for the language's everyday forms (modules/lisp/reference/forms.md, src/PreludeForms.cpp): each
+/// Unit tests for the language's everyday forms (modules/shared/lisp/reference/forms.md, src/PreludeForms.cpp): each
 /// macro's usual case, its edges, its error, its expansion, the guard on the words it writes, the bindings they lower
 /// to, and the limits a long form meets.
 
-#include "../../modules/lisp/src/machine/Machine.hpp"
-#include "../../modules/lisp/src/reader/Reader.hpp"
+#include "../../modules/shared/lisp/src/machine/Machine.hpp"
+#include "../../modules/shared/lisp/src/reader/Reader.hpp"
 
 #include <affresco/core/Json.hpp>
 #include <affresco/lisp/Interpreter.hpp>

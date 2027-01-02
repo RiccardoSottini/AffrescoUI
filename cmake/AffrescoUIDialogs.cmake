@@ -1,4 +1,4 @@
-# The file dialogs of the render module (open, save, choose a folder), included by modules/render/CMakeLists.txt:
+# The file dialogs of the render module (open, save, choose a folder), included by modules/ui/render/CMakeLists.txt:
 # nativefiledialog-extended, downloaded as a release archive pinned by its hash and compiled into the render library
 # (its own build isn't run). The OS shows the dialogs: Cocoa on macOS, the shell's dialogs on Windows, and on other
 # systems the desktop portal over D-Bus, when the D-Bus development files are there (else there are no file dialogs).

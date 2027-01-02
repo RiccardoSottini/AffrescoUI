@@ -5,7 +5,7 @@
 
 #include "Bench.hpp"
 
-#include "websocket/WebSocketFrames.hpp" // modules/net/src
+#include "websocket/WebSocketFrames.hpp" // modules/shared/net/src
 
 #include <array>
 #include <cstddef>

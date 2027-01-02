@@ -1,6 +1,6 @@
 ;;; changes.screen.lisp --- the host's own view of a change, in a window of its own
 ;;;
-;;; What a proposal or a commit changes, file by file (apps/host/ChangesWindow.cpp), and where an element of the app is
+;;; What a proposal or a commit changes, file by file (apps/ui/launcher/ChangesWindow.cpp), and where an element of the app is
 ;;; written (its Source page). It is read from the host's assets and fed only by the host, from the version control,
 ;;; through its native calls changes.list, changes.load, changes.source, changes.preview, changes.accept,
 ;;; changes.reject, changes.undoPlan, changes.undo and changes.askUndo, and the history film's changes.history,

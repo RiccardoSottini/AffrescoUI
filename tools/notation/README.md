@@ -9,7 +9,7 @@ its options.
 |---|---|
 | `lisp_examples.py` | Writes `examples/shared/languages/*.lisp` from the JSON beside them. `--check` fails if one is out of date (the test `cli_lisp_examples`) |
 | `lisp_program.py` | Drafts a data file as a program, for a person to finish |
-| `lisp_idioms.py` | `--check`: no example writes an old spelling ([style.md](../../modules/lisp/reference/style.md)). A place kept is marked with its reason and counted in `idioms/<app>.json` |
+| `lisp_idioms.py` | `--check`: no example writes an old spelling ([style.md](../../modules/shared/lisp/reference/style.md)). A place kept is marked with its reason and counted in `idioms/<app>.json` |
 | `lisp_rename.py` | Renames an app's camelCase functions, values and views to kebab-case, every use with them |
 | `lisp_tree.py` | Saves the tree each example builds (`--save DIR`) and compares it after a change (`--compare DIR`) |
 | `lisp_metrics.py` | Measures an app's Lisp: longest definition, deepest line, timing |

@@ -10,7 +10,7 @@ examples/
 ├── shared/             addons/, components/, fonts/, host/ (the host's own screens), languages/
 │
 ├── launcher/           template "launcher": the apps, your own, creating one (what the host opens without a file)
-├── player/             the first screen on a phone or a tablet: the apps, joining a running one (apps/mobile)
+├── player/             the first screen on a phone or a tablet: the apps, joining a running one (apps/ui/player)
 ├── flow/               template "kanban": a Kanban board
 ├── haven/              template "smart-home": a smart-home dashboard
 ├── tempo/              template "music-player": a music player
@@ -21,18 +21,18 @@ examples/
 │
 ├── arcadia/            a game launcher built only from the public docs and tools, its end-to-end test
 ├── forge/              a demo IDE run by the host: its features, a signed catalogue, its scenarios
-├── tempera/            an image editor on modules/imaging, run by the host
+├── tempera/            an image editor on modules/ui/imaging, run by the host
 ├── sinopia/            slides and vector documents, run by the host
-├── modello/            a 3D modeller and scene editor on modules/scene3d, run by the host
+├── modello/            a 3D modeller and scene editor on modules/ui/scene3d, run by the host
 └── orrery/             a planetarium, run by the host
 ```
 
-The stock host is in `apps/host` and the document server in `apps/server`; a screen inside a program's own OpenGL
-scene is `modules/capi/example`.
+The stock host is in `apps/ui/launcher` and the document server in `apps/server`; a screen inside a program's own OpenGL
+scene is `modules/ui/capi/example`.
 
 **JSON or Lisp.** Every example ships in both notations, but Calamaio, which is Lisp only. Both folders are written by
 hand for every app: `json/` as the JSON app, and `lisp/` as a program (RFC 0005) that does the same with its logic in
-functions, written in the dialect's style ([modules/lisp/reference/style.md](../modules/lisp/reference/style.md)); the
+functions, written in the dialect's style ([modules/shared/lisp/reference/style.md](../modules/shared/lisp/reference/style.md)); the
 same scenarios check each, and the Launcher opens Calamaio whichever notation is chosen. A change to an app is made in
 both. The generator, `python3 tools/notation/lisp_examples.py`, writes only the language tables the apps share,
 `shared/languages/`, from their JSON (the test `cli_lisp_examples` fails if you forget it). To check a change to an
@@ -64,7 +64,7 @@ A screen's relative paths (its `include`s, fonts, images) are read from its own 
 fonts `../shared/fonts/...`. A new template gets a folder and a line in `templates.json`, which the scenarios test,
 the tools, the web build and the release archive read (CI's scenarios step names the folders too).
 
-The programs find this folder through `apps/shared/Assets.hpp`: in a build, `examples/` in the source tree; in a release
+The programs find this folder through `apps/ui/shared/Assets.hpp`: in a build, `examples/` in the source tree; in a release
 (`tools/release`), `assets/` next to the program, which has the template folders and `shared/` laid out the same way,
 without the scripts.
 
@@ -95,8 +95,8 @@ chat with the connected agents.
 
 The technical demos:
 
-- [host](../apps/host/README.md): `affrescoui_launcher`, the stock host that runs any screen, with its sockets for the person's client and agents.
+- [host](../apps/ui/launcher/README.md): `affrescoui_launcher`, the stock host that runs any screen, with its sockets for the person's client and agents.
 - [server](../apps/server/README.md): `affrescoui_server`, the document server: history on disk, tokens, live sharing.
-- [embed](../modules/capi/example/README.md): `affrescoui_embed`, a screen inside a host's own OpenGL scene, through the C API.
+- [embed](../modules/ui/capi/example/README.md): `affrescoui_embed`, a screen inside a host's own OpenGL scene, through the C API.
 - [surfaces](../tests/render/surfaces/README.md): `affrescoui_surfaces`, the host's own OpenGL in `surface` nodes.
 - [shared](shared/README.md): what more than one example uses (add-ons, components, fonts, languages, the host's own windows).

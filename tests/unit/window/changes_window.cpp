@@ -1,12 +1,12 @@
 /// @file
-/// The host's window on a change (apps/host/ChangesWindow.cpp): opened on a live proposal, it tells the truth
+/// The host's window on a change (apps/ui/launcher/ChangesWindow.cpp): opened on a live proposal, it tells the truth
 /// whatever that proposal does to the app, and a review it saw is the only one it can accept. Its Source page shows
 /// where an element is written, in either notation, with the line asked for marked and the commit that last changed it.
 /// Before it undoes an applied change, it shows what the undo would do (the host's plan), and undoes as the person.
 /// What a merge left out of a proposal it lists, each part's two sides, for the person to keep or take. It shows a
 /// change in words or with its files, as the person chose for every app.
 
-#include "../../../apps/host/ChangesWindow.hpp"
+#include "../../../apps/ui/launcher/ChangesWindow.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/format/PackageFiles.hpp>

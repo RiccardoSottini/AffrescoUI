@@ -1,7 +1,7 @@
 /// @file
-/// Speech recognised by a server on the person's own computer (modules/speech): what is sent (a WAV file in memory, to
-/// the loopback only), what is read back, and a session against a stub server on the loopback, with a microphone that
-/// gives what a test has it give. No device is opened and nothing is recorded.
+/// Speech recognised by a server on the person's own computer (modules/ui/speech): what is sent (a WAV file in memory,
+/// to the loopback only), what is read back, and a session against a stub server on the loopback, with a microphone
+/// that gives what a test has it give. No device is opened and nothing is recorded.
 
 #include "Frames.hpp"
 #include "NetServer.hpp"

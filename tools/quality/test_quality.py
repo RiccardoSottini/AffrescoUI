@@ -100,9 +100,9 @@ class TidyTest(unittest.TestCase):
 
     def test_a_finding_is_parsed_relative_to_the_root(self):
         root = os.path.realpath(tempfile.gettempdir())
-        line = f"{root}/modules/vcs/src/A.cpp:12:3: warning: do not do this [bugprone-x,cert-y]"
+        line = f"{root}/modules/shared/vcs/src/A.cpp:12:3: warning: do not do this [bugprone-x,cert-y]"
         finding = tidy.parse(line, root, ["modules"])
-        self.assertEqual(finding, {"file": "modules/vcs/src/A.cpp", "line": 12, "column": 3, "check": "bugprone-x",
+        self.assertEqual(finding, {"file": "modules/shared/vcs/src/A.cpp", "line": 12, "column": 3, "check": "bugprone-x",
                                    "message": "do not do this", "module": "vcs"})
 
     def test_lines_outside_the_sources_are_ignored(self):
@@ -310,7 +310,7 @@ class CoverageTest(unittest.TestCase):
     def test_modules_add_up_and_unmeasured_files_are_listed(self):
         with tempfile.TemporaryDirectory() as root:
             root = os.path.realpath(root)
-            for path in ("modules/vcs/src/A.cpp", "modules/vcs/src/B.cpp", "modules/render/src/C.cpp"):
+            for path in ("modules/shared/vcs/src/A.cpp", "modules/shared/vcs/src/B.cpp", "modules/ui/render/src/C.cpp"):
                 os.makedirs(os.path.dirname(os.path.join(root, path)), exist_ok=True)
                 open(os.path.join(root, path), "w").close()
             open(os.path.join(root, "modules/.DS_Store"), "w").close()  # a file, not a module
@@ -320,22 +320,22 @@ class CoverageTest(unittest.TestCase):
                         for kind in ("lines", "functions")}
 
             export = {"data": [{"totals": summary(3, 8), "files": [
-                {"filename": f"{root}/modules/vcs/src/A.cpp", "summary": summary(1, 4)},
-                {"filename": f"{root}/modules/vcs/include/A.hpp", "summary": summary(2, 4)}]}]}
+                {"filename": f"{root}/modules/shared/vcs/src/A.cpp", "summary": summary(1, 4)},
+                {"filename": f"{root}/modules/shared/vcs/include/A.hpp", "summary": summary(2, 4)}]}]}
             result = coverage.summarize(export, root)
         self.assertEqual(list(result["modules"]), ["render", "vcs"])
         vcs = result["modules"]["vcs"]
         self.assertEqual(vcs["figures"]["lines"], {"covered": 3, "count": 8, "percent": 37.5})
-        self.assertEqual((vcs["measured"], vcs["unmeasured"]), (["modules/vcs/src/A.cpp"], ["modules/vcs/src/B.cpp"]))
+        self.assertEqual((vcs["measured"], vcs["unmeasured"]), (["modules/shared/vcs/src/A.cpp"], ["modules/shared/vcs/src/B.cpp"]))
         self.assertEqual(result["modules"]["render"]["figures"], {})
         self.assertIn("| render | – | – | – | 0 of 1 |", coverage.markdown(result))
 
     def test_the_floor_fails_a_module_or_file_below_it(self):
         result = {"modules": {"vcs": {"figures": {"lines": {"percent": 90.0}}},
                               "core": {"figures": {"lines": {"percent": 84.99}}}},
-                  "files": {"modules/format/src/Rules.cpp": {"lines": {"percent": 80.0}}}}
+                  "files": {"modules/ui/format/src/Rules.cpp": {"lines": {"percent": 80.0}}}}
         baseline = {"modules": {"vcs": {"lines": 85}, "core": {"lines": 85}, "channel": {"lines": 85}},
-                    "files": {"modules/format/src/Rules.cpp": {"lines": 80}}}
+                    "files": {"modules/ui/format/src/Rules.cpp": {"lines": 80}}}
         # core is below; channel isn't measured at all, so it has lost its coverage; the rest are at or above
         self.assertEqual(coverage.below_floor(result, baseline),
                          [("core", "lines", 84.99, 85), ("channel", "lines", 0.0, 85)])
@@ -493,22 +493,22 @@ class GeneralismTest(ScratchRepository):
         self.write("examples/notes/app.json", '{"id": "notes", "name": "Notes"}')
 
     def test_a_general_tree_has_no_finding(self):
-        self.write("modules/format/c.cpp", "// \"#ffffff\" in a comment; atlases and atlas-like are other words\n")
-        self.write("modules/themes/components/k.json", '{"components": {"card": {"node": {}}}}')
-        self.write("modules/screen/CMakeLists.txt", "target_link_libraries(s PUBLIC affrescoui::themes)\n")
-        self.write("modules/format/notes.cpp", "int notes = 0; // an ordinary word\n")
-        self.write("modules/format/README.md", "Atlas uses this module.\n")
-        self.write("modules/format/src/reference/Reference.cpp", "R\"({\"color\": \"#336699\"})\" // an example\n")
+        self.write("modules/ui/format/c.cpp", "// \"#ffffff\" in a comment; atlases and atlas-like are other words\n")
+        self.write("modules/ui/themes/components/k.json", '{"components": {"card": {"node": {}}}}')
+        self.write("modules/ui/screen/CMakeLists.txt", "target_link_libraries(s PUBLIC affrescoui::themes)\n")
+        self.write("modules/ui/format/notes.cpp", "int notes = 0; // an ordinary word\n")
+        self.write("modules/ui/format/README.md", "Atlas uses this module.\n")
+        self.write("modules/ui/format/src/reference/Reference.cpp", "R\"({\"color\": \"#336699\"})\" // an example\n")
         self.assertEqual(self.findings(), ([], []))
 
     def test_each_rule_finds_its_place(self):
         self.write("examples/atlas/Atlas.cpp", "")
         self.write("CMakeLists.txt", "target_sources(affrescoui_launcher PRIVATE examples/atlas/Atlas.cpp)\n")
-        self.write("apps/host/host.cpp", "types.registerType(\"map\", make);\n")
-        self.write("modules/format/d.cpp", "if(app == \"atlas\") {}\nconst char* c = \"#ff0000\";\n"
+        self.write("apps/ui/launcher/host.cpp", "types.registerType(\"map\", make);\n")
+        self.write("modules/ui/format/d.cpp", "if(app == \"atlas\") {}\nconst char* c = \"#ff0000\";\n"
                                            "/* a block\n * \"#00ff00\" in it\n */\n*p = \"#0000ff\";\n")
-        self.write("modules/format/e.json", '{"components": {"card": {"node": {}}}}')
-        self.write("modules/net/CMakeLists.txt", "target_link_libraries(n PRIVATE affrescoui_themes)\n")
+        self.write("modules/ui/format/e.json", '{"components": {"card": {"node": {}}}}')
+        self.write("modules/shared/net/CMakeLists.txt", "target_link_libraries(n PRIVATE affrescoui_themes)\n")
         self.assertEqual(self.findings()[0], ["app-name", "host-registers-types", "host-sources", "links-themes",
                                               "sources-in-examples", "theme-outside-themes", "theme-outside-themes",
                                               "theme-outside-themes"])

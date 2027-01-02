@@ -3,8 +3,8 @@
 /// (the Translucent and Elevation chips, Momentum for a part that can be dragged, each at the part's value now, the
 /// caption naming what a choice reaches), one revision by the person per choice, and Mod+Z undoing the latest one.
 
-#include "../../../apps/host/Style.hpp"
-#include "../../../apps/host/Toolbox.hpp"
+#include "../../../apps/ui/launcher/Style.hpp"
+#include "../../../apps/ui/launcher/Toolbox.hpp"
 #include "window/Toolboxing.hpp"
 
 #include <affresco/affresco.hpp>

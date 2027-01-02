@@ -1,5 +1,5 @@
 /// @file
-/// Fuzzes the Lisp language (modules/lisp): its reader, compiler, macro expansion and machine on any text, under
+/// Fuzzes the Lisp language (modules/shared/lisp): its reader, compiler, macro expansion and machine on any text, under
 /// low limits, and its templates against the notation's reader.
 ///
 /// Any text builds, or gives a LispError naming a place, whose message stays short, within the budget. What the

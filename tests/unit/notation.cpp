@@ -101,7 +101,7 @@ TEST_CASE("notation: a node is written with its type and id as its head, its chi
 	CHECK(fromLisp("(label #a)") == fromLisp("(label#a)"));
 	CHECK(fromLisp("(label #\"a b\")") == fromLisp("(label :id \"a b\")"));
 	CHECK(fromLisp("(node#a :type row)") == json::parse(R"({"id": "a", "type": "row"})"));
-	// A type the language runs is never a head, so that the file means the same to the language (modules/lisp)
+	// A type the language runs is never a head, so that the file means the same to the language (modules/shared/lisp)
 	CHECK(lisp(json::parse(R"({"type": "not", "id": "a", "x": 1})")) == "(node :type not :id a :x 1)\n");
 	CHECK(lisp(json::parse(R"({"id": "a", "type": "range"})")) == "(node#a :type range)\n");
 	roundTrips(json::parse(R"({"type": "map", "children": [{"type": "defn"}]})"));

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Counts the old spellings in the examples' Lisp code, the ones `modules/lisp/reference/style.md` writes another way,
+"""Counts the old spellings in the examples' Lisp code, the ones `modules/shared/lisp/reference/style.md` writes another way,
 and holds each group of files to its count; measures their size.
 
     python3 tools/notation/lisp_idioms.py --check [--self-test]  # fails unless every app is at its lock (below)

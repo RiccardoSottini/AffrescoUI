@@ -1,5 +1,5 @@
 /// @file
-/// Fuzzes the WebSocket frame reader (modules/net/src/websocket/WebSocketFrames.hpp): the bytes a server sends a
+/// Fuzzes the WebSocket frame reader (modules/shared/net/src/websocket/WebSocketFrames.hpp): the bytes a server sends a
 /// client, and the bytes a remote peer sends the host, cut into pieces at any place.
 ///
 /// The first byte picks the side (bit 0: the server side, which expects masked frames) and where the bytes are cut;
@@ -7,7 +7,7 @@
 /// carries a close code, and after an error nothing more is read. A second reader fed the same bytes whole gives the
 /// same events in the same order: where the bytes are cut never changes what is read.
 
-#include "../../modules/net/src/websocket/WebSocketFrames.hpp" // by its path: clang-tidy reads this file without its include folders
+#include "../../modules/shared/net/src/websocket/WebSocketFrames.hpp" // by its path: clang-tidy reads this file without its include folders
 #include "Fuzz.hpp"
 
 #include <algorithm>

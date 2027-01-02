@@ -1,5 +1,5 @@
 /// @file
-/// A provider's answer is untrusted input (modules/intelligence, Providers.cpp): any server, a local one
+/// A provider's answer is untrusted input (modules/ui/intelligence, Providers.cpp): any server, a local one
 /// included, may send fields of any type. A valid answer of an odd shape is read (arguments as an object, a numeric
 /// id, a null stop reason), a field of the wrong type reads as "" or {}, the token counts are bounded so the limit on
 /// what a request spends always holds, and the agent sends the host only a revision's edits, whatever the model

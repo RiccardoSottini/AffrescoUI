@@ -1,6 +1,6 @@
 # Tempera
 
-An image editor over `modules/imaging`: layers and groups, masks and selections, brushes, filters with a live preview,
+An image editor over `modules/ui/imaging`: layers and groups, masks and selections, brushes, filters with a live preview,
 adjustment layers and colour management, on sparse copy-on-write tiles. It is a folder of Lisp that the stock
 `affrescoui_launcher` runs, with nothing compiled for it.
 

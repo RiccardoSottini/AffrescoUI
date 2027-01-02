@@ -1,6 +1,6 @@
 /// @file
-/// Unit tests of the device link (modules/net): pairing by a code's secret, the encrypted channel, tickets, the few
-/// files given out, and what keeps strangers out. Everything runs on the loopback.
+/// Unit tests of the device link (modules/shared/net): pairing by a code's secret, the encrypted channel, tickets, the
+/// few files given out, and what keeps strangers out. Everything runs on the loopback.
 
 #include "AddressRate.hpp"
 #include "devices/DeviceAddress.hpp"

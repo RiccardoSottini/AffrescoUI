@@ -172,7 +172,7 @@
       "kind": "downloaded",
       "url": "https://raw.githubusercontent.com/nothings/stb/013ac3beddff3dbffafd5177e7972067cd2b5083/stb_image_write.h",
       "sha256": "cbd5f0ad7a9cf4468affb36354a1d2338034f2c12473cf1a8e32053cb6914a05",
-      "pinnedIn": "modules/imaging/CMakeLists.txt",
+      "pinnedIn": "modules/ui/imaging/CMakeLists.txt",
       "license": "MIT OR Unlicense",
       "licenseNote": "Public domain (Unlicense) or MIT, at your choice (end of `stb_image_write.h`)",
       "usedBy": [
@@ -654,14 +654,14 @@
       "url": "https://github.com/gradle/gradle",
       "files": [
         {
-          "path": "apps/mobile/android/gradle/wrapper/gradle-wrapper.jar",
+          "path": "apps/ui/player/android/gradle/wrapper/gradle-wrapper.jar",
           "sha256": "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
         }
       ],
       "license": "Apache-2.0",
       "licenseNote": "Apache License 2.0",
       "usedBy": [
-        "apps/mobile (build)"
+        "apps/ui/player (build)"
       ],
       "scope": "build"
     },
@@ -671,11 +671,11 @@
       "purpose": "packs the Android player",
       "kind": "toolchain",
       "url": "https://developer.android.com/build",
-      "fetchedBy": "apps/mobile/android/build.gradle.kts (fetched by Gradle, not pinned by a hash here); used to build, not shipped",
+      "fetchedBy": "apps/ui/player/android/build.gradle.kts (fetched by Gradle, not pinned by a hash here); used to build, not shipped",
       "license": "Apache-2.0",
       "licenseNote": "Apache License 2.0",
       "usedBy": [
-        "apps/mobile (build)"
+        "apps/ui/player (build)"
       ],
       "scope": "build"
     },
@@ -702,7 +702,7 @@
       "url": "https://github.com/unicode-org/cldr-json",
       "files": [
         {
-          "path": "modules/format/src/locale/LocaleData.cpp",
+          "path": "modules/ui/format/src/locale/LocaleData.cpp",
           "sha256": "07d5e1d888f318eb6efbdd3958e6e9551294fc44515ecb015518fa54bea79a31"
         }
       ],

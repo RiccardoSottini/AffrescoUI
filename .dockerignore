@@ -25,7 +25,6 @@ dist/
 out/
 **/node_modules/
 **/__pycache__/
-**/*.vsix
 
 # The repository's history and its CI
 .git

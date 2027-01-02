@@ -438,7 +438,7 @@ a shell runs only if the host allows a shell as the program. The terminal's outp
 it is bounded: 8 terminals per service, 64 KiB a write and 1 MiB waiting, 16 KiB an event and 4 MiB a second. Escape
 sequences in that text are the terminal widget's to interpret; the provider acts on none of them.
 
-The `terminal` node (`modules/format/src/terminal`, on libvterm) keeps every escape sequence inside itself: a program
+The `terminal` node (`modules/ui/format/src/terminal`, on libvterm) keeps every escape sequence inside itself: a program
 can't set the window title unless the node's `allowTitle` is true (and then only the session's, at most 256 bytes),
 clipboard writes (OSC 52) and the bell are dropped, and its replies to queries go back to the program only. Its
 scrollback is bounded (10,000 lines at most), a screen keeps at most 16 terminals, and `runInTerminal` types at most
@@ -488,7 +488,7 @@ store's files (with its `-wal` and `-shm`) are made readable and writable by the
 ### Apps the Launcher opens share its process
 The Launcher (`affrescoui_launcher` with no app) opens each app in the Launcher's own process, as a window beside its
 own, so that the apps are windows of one program with one icon in the Dock. Until version 2.1 each app was a process of its
-own. The boundaries that matter are kept per app, inside the process: each app is a `host::Session` (apps/host) with
+own. The boundaries that matter are kept per app, inside the process: each app is a `host::Session` (apps/ui/launcher) with
 its own screen and version control, the capabilities the person allowed that app and none another app was given, its
 own data folder (`<data folder>/apps/<id>/`), its own socket folder for its peers and its confined channels (below),
 and its own assistant. The Launcher alone holds the grants to the person's folders, the programs that open apps, the
@@ -566,7 +566,7 @@ reaches the screen.
 
 ### The Lisp language
 
-`modules/lisp` is a programming language in Lisp syntax (RFC 0005). **A `.lisp` file is no longer only data: a program is run.** A
+`modules/shared/lisp` is a programming language in Lisp syntax (RFC 0005). **A `.lisp` file is no longer only data: a program is run.** A
 program a file holds, and a definition a peer's revision brings, are read, compiled and built on the host's thread, before any review;
 and its functions run in the app, from handlers and bindings. A data file with a `~` runs too, at its build, purely. Load
 a `.lisp` file you don't trust as you would any screen file (see "Trusted: the host and what it loads"): it can use the app's granted
@@ -701,7 +701,7 @@ What holds for whatever text it is given:
 
 - **No way out of its own.** The language has no file, process, network, clock, randomness, foreign-function or host-eval primitive. The
   only way out is what a host registers, each call passing through one function that first refuses what isn't pure during a
-  build, then asks the host's gate (`modules/lisp/README.md`, "The way out"). `affrescoui` registers nothing. In an app, the way out is the
+  build, then asks the host's gate (`modules/shared/lisp/README.md`, "The way out"). `affrescoui` registers nothing. In an app, the way out is the
   steps, as above, and what reads.
 - **A build is pure**, so the same source gives the same tree. A macro and a `def` run only then, and when a program loads, purely too.
 - **Limits.** Work, allocation, call depth and macro expansion are bounded, a `try` can't catch a limit running out, and each
@@ -710,7 +710,7 @@ What holds for whatever text it is given:
   recursion (reader, compiler, walks over values, calls through a step or a value, at most 64 deep) stops at a depth. The reader's limits are
   the notation's. Fuzzed: `tests/fuzz/lisp.cpp`, with a gate, and `tests/fuzz/revision.cpp` on a program.
 - **Errors** say names and kinds, never a value; a `throw` nothing catches shows its message only if the form wrote it.
-- **Clojure's reader forms turn into the language's own as they are read** (`modules/lisp/reference/reader.md`), so the compiler,
+- **Clojure's reader forms turn into the language's own as they are read** (`modules/shared/lisp/reference/reader.md`), so the compiler,
   the macros and the rules see only ordinary forms. `#(...)` is an `fn` of at most 20 parameters, never nested; `#?(...)` reads
   every branch and keeps the `:affresco` or `:default` one; `^metadata` is read and dropped, so nothing rides on a value out of
   sight; a character is a one-character string; `12N`, `1.5M`, `1/2` and `0x1F` are JSON numbers, and one wider than 64 bits, or
@@ -1101,7 +1101,7 @@ convenience; what holds is how the run executes:
 ### Editors (nREPL)
 
 `--nrepl` (on `affrescoui_launcher <app>` and `affrescoui run <app>`) lets an nREPL client (CIDER, Calva, Conjure)
-evaluate Lisp in a running app as the person (`Screen::listenEditor()`, `modules/net`; LISP.md, "Connecting an
+evaluate Lisp in a running app as the person (`Screen::listenEditor()`, `modules/shared/net`; LISP.md, "Connecting an
 editor"). That is the authority of the step `evaluate` on text the person typed, so the server is built as the door to
 it:
 
@@ -1571,11 +1571,11 @@ Input from peers, revisions and change sets is limited so that one message can't
 | A lens's written collection (SCREEN_FORMAT.md, "Shapes: what a collection holds") | 3 or more like siblings; found in time linear in the document |
 | The Toolbox's file (`toolbox.json`) | 4,096 bytes; the strip's place as two numbers from 0 to 1 |
 | A drawing (SCREEN_FORMAT.md, "Drawing to ask") | 32 strokes of 4,096 points each (points closer than 1.5 units dropped); 8 marks, 3 places and 4 parts a mark; a record of 8 KiB as JSON and its ink of 4 KiB; a hint of 200 bytes; one drawing a request; a `stroke` scenario step of 512 points; `render`'s `sketch` an id of 64 bytes |
-| An image of `modules/imaging` (`imaging::Limits`) | 32,768 pixels across and down, and a gigapixel; 256 layers and groups, groups 2 deep |
+| An image of `modules/ui/imaging` (`imaging::Limits`) | 32,768 pixels across and down, and a gigapixel; 256 layers and groups, groups 2 deep |
 | Memory of an image's tiles (`imaging::Limits`) | 512 MiB of loaded tiles and mips per image on the CPU (the least recently used go), 256 MiB of resident tiles per view on the GPU |
 | Tempera's undo history (`imaging::Limits`) | 200 steps and 512 MiB of changed tiles; the oldest steps go first |
 | Tempera's filters, feathers, brushes, fills and lassos (`imaging::Limits`) | A radius of 250 pixels, a brush of 5,000, 64 Mi pixels visited by a fill or magic wand, 100,000 points in a lasso |
-| A PNG or JPEG `modules/imaging` reads | 256 MiB, 30,000 pixels across and down and 256 megapixels in all (`imageFilePixels`: a file of half a megabyte can hold a gigapixel of one colour, so only a host raises it), checked from the header before decoding; the pixels are tiled from the decoder's own buffer, never copied |
+| A PNG or JPEG `modules/ui/imaging` reads | 256 MiB, 30,000 pixels across and down and 256 megapixels in all (`imageFilePixels`: a file of half a megabyte can hold a gigapixel of one colour, so only a host raises it), checked from the header before decoding; the pixels are tiled from the decoder's own buffer, never copied |
 | A Tempera project file (`tests/fuzz/tempera_project.cpp`) | 4 GiB, a manifest of 16 MiB under the JSON nesting limit; each tile inflated only to its exact size when first used, a damaged one read as transparent |
 | Editor connections at once (`net::EditorServerOptions::maxConnections`) | 4, paired or not; another is closed at once |
 | nREPL sessions of one editor connection (`maxSessions`) | 16 |

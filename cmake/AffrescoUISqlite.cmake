@@ -1,4 +1,4 @@
-# SQLite 3.54.1, the record store of the data module (modules/data), included by CMakeLists.txt. Downloaded as its
+# SQLite 3.54.1, the record store of the data module (modules/shared/data), included by CMakeLists.txt. Downloaded as its
 # amalgamation (public domain), pinned by its hash like the other dependencies; sqlite3.c is compiled into the data
 # module, which is the only one that opens databases, without the strict warnings. Built without what a screen's store
 # never needs: no extension loading (no native code from a file), no shared cache, no deprecated or tracing

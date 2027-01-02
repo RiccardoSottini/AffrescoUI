@@ -1,5 +1,5 @@
 /// @file
-/// Unit tests for the Lisp language (modules/lisp): evaluation, closures, macros, tail calls at great depth,
+/// Unit tests for the Lisp language (modules/shared/lisp): evaluation, closures, macros, tail calls at great depth,
 /// limits, purity, programs, what a host sees, and that every example's Lisp file builds to the notation reader's exact
 /// tree.
 

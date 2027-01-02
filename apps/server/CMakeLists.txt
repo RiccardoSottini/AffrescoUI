@@ -17,9 +17,9 @@ endforeach()
 add_library(affrescoui_web_server STATIC EXCLUDE_FROM_ALL AppServer.cpp AppSession.cpp EngineFiles.cpp FirstPage.cpp HttpRequest.cpp
 	LivePage.cpp PageEngine.cpp PageFonts.cpp PageMessage.cpp StillPage.cpp WebConnection.cpp WebFiles.cpp WebListener.cpp ${affrescoui_web_assets})
 target_include_directories(affrescoui_web_server PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
-	PRIVATE ${PROJECT_SOURCE_DIR}/apps/shared ${PROJECT_SOURCE_DIR}/modules/render/src
+	PRIVATE ${PROJECT_SOURCE_DIR}/apps/ui/shared ${PROJECT_SOURCE_DIR}/modules/ui/render/src
 	# The net module's own sockets, frames and rates, and the imaging module's deflate
-	PUBLIC ${PROJECT_SOURCE_DIR}/modules/net/src PRIVATE ${PROJECT_SOURCE_DIR}/modules/imaging/src)
+	PUBLIC ${PROJECT_SOURCE_DIR}/modules/shared/net/src PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/imaging/src)
 target_link_libraries(affrescoui_web_server PUBLIC affrescoui affrescoui::html affrescoui::net
 	PRIVATE affrescoui::imaging)
 target_compile_options(affrescoui_web_server PRIVATE ${AFFRESCOUI_WARNINGS})

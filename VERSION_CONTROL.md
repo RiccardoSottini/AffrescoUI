@@ -533,7 +533,7 @@ file and no committed document holds, is listed as one more row, `live state`: t
 as they were submitted, oldest first (`VersionControl::stateOperations()`).
 
 **The window.** `affrescoui_launcher` shows it in a window of its own (`examples/shared/host/changes.screen.json`, or its Lisp program
-`changes.screen.lisp` for an app opened from its Lisp version, both read from the host's assets; `apps/host/ChangesWindow.cpp`), opened by a screen's `{"call": "changes.open", "with": {"proposal": id}}`, as the assistant's
+`changes.screen.lisp` for an app opened from its Lisp version, both read from the host's assets; `apps/ui/launcher/ChangesWindow.cpp`), opened by a screen's `{"call": "changes.open", "with": {"proposal": id}}`, as the assistant's
 cards do, or `{"commit": id}` (a commit on main, by its full id, as the assistant's review history does), or
 `{"proposal": id, "head": id}` (a closed proposal, shown read-only with how it ended and why), or by
 Ctrl+Shift+D (Cmd+Shift+D on macOS). Asked again, it comes to the front; a change it doesn't know leaves the one shown

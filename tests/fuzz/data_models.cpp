@@ -1,5 +1,5 @@
 /// @file
-/// Fuzzes the data layer's parsers on untrusted documents (modules/data): the "models" section with its
+/// Fuzzes the data layer's parsers on untrusted documents (modules/shared/data): the "models" section with its
 /// migrations and seeds, queries, and CSV text.
 ///
 /// The input is `{"models": {...}, "next": {...}, "query": {...}}` (any part may be missing or malformed) or, if it

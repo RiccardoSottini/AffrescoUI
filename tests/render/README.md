@@ -23,7 +23,7 @@ whatever the golden image says. The `damage` scenario (`scenarios/damage.json`) 
 scrolls panels through such partial frames.
 
 The scenarios are the format's own (SCREEN_FORMAT.md, "Scenarios"), played by the automation module
-(`modules/automation`): `affrescoui_render_runner` plays the files and prints a line per picture (`same`, `golden` when
+(`modules/ui/automation`): `affrescoui_render_runner` plays the files and prints a line per picture (`same`, `golden` when
 it recorded one, `FAILED`), then `N frames, M failed`; `check.py` gives it the files, the golden images and the output
 folder. Frames don't depend on the machine or on what ran before. The window is hidden and only gets the events the
 steps send, and its clock moves only when a step waits. Pictures are drawn offscreen at the scenario's `scale` (1 by

@@ -1,5 +1,5 @@
 /// @file
-/// The shipped kits and themes (modules/themes) and the lookup the format reads them through (core's
+/// The shipped kits and themes (modules/ui/themes) and the lookup the format reads them through (core's
 /// ComponentLibrary): every component well formed, the tokens' variants, a library swapped in, a document's own
 /// component winning, and "runsActions" declared by any component.
 

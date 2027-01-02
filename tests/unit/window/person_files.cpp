@@ -1,13 +1,13 @@
 /// @file
-/// The small files the host keeps for the person (apps/host/PersonFiles.cpp and its users): the strip's place
+/// The small files the host keeps for the person (apps/ui/launcher/PersonFiles.cpp and its users): the strip's place
 /// (toolbox.json), read back from files that are corrupt, too big, another app's or a folder, and written only where
 /// a file can be; and the files an earlier host wrote (the lenses, the pinned form, the portals, and the Layers view
 /// state of a host that had the Layers tool), still read the same, with nothing a removed tool kept in the way.
-#include "../../../apps/host/Forms.hpp"
-#include "../../../apps/host/Lenses.hpp"
-#include "../../../apps/host/PersonFiles.hpp"
-#include "../../../apps/host/Portals.hpp"
-#include "../../../apps/host/Toolbox.hpp"
+#include "../../../apps/ui/launcher/Forms.hpp"
+#include "../../../apps/ui/launcher/Lenses.hpp"
+#include "../../../apps/ui/launcher/PersonFiles.hpp"
+#include "../../../apps/ui/launcher/Portals.hpp"
+#include "../../../apps/ui/launcher/Toolbox.hpp"
 
 #include <affresco/affresco.hpp>
 

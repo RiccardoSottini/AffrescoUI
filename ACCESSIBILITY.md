@@ -26,7 +26,7 @@ A list, a tree or a table shows only the rows in view, so only those, with the f
 told as "12 of 1,000". Moving on brings the next ones into view and into the tree.
 
 Updates are incremental: after a frame that changed something, the window sends only the elements whose role, name,
-value, state or bounds changed (`modules/render/src/platform/AccessKitTree.cpp`). They are bounded (at most 20,000
+value, state or bounds changed (`modules/ui/render/src/platform/AccessKitTree.cpp`). They are bounded (at most 20,000
 elements and 16 KiB of text per element) and never wait for the assistive technology: AccessKit answers it from the
 last tree it was given. Actions it asks for are queued and run on the UI thread in the next frame, as a click would.
 
@@ -34,7 +34,7 @@ last tree it was given. Actions it asks for are queued and run on the UI thread 
 
 An app in a browser is drawn in a canvas, which a screen reader can't look into. So the page holds, over the canvas, an
 element for each one of the window's tree: not seen, but in its place, with its role, name, value and state in ARIA's
-terms (`modules/render/src/platform/web/Access.js`). It is there from the start, in every page, with nothing to turn on.
+terms (`modules/ui/render/src/platform/web/Access.js`). It is there from the start, in every page, with nothing to turn on.
 
 - **Reading.** Headings, landmarks, lists, tables and live regions are the browser's own to a screen reader, so its
   shortcuts work. Where the screen's nesting isn't what ARIA allows (a button in a button, an option in no list), the

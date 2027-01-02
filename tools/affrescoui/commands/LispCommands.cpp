@@ -1,6 +1,6 @@
 /// @file
 /// `affrescoui repl`, and what `affrescoui run` does for a Lisp file it is asked to print or that is a program
-/// (modules/lisp, RFC 0005): nothing here opens a window or reaches outside the program.
+/// (modules/shared/lisp, RFC 0005): nothing here opens a window or reaches outside the program.
 
 #include "Cli.hpp"
 #include "JsonText.hpp"

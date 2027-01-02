@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// What the tests of the forms a binding writes as an expression share (modules/lisp/reference/bindings.md): a
+/// What the tests of the forms a binding writes as an expression share (modules/shared/lisp/reference/bindings.md): a
 /// binding's text, its error, and each row run both ways, as the program's function and as the expression, over values
 /// of every kind.
 

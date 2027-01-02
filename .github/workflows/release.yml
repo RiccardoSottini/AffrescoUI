@@ -5,9 +5,9 @@
 # - A pushed tag v* (only the maintainer pushes tags) also makes a draft GitHub Release with five files: the three
 #   archives, the MCP package's wheel and SHA256SUMS, with build-provenance attestations. The rest is built and
 #   checked on the tag too, and kept as that run's artifacts, not release files: the MCP sdist (python-sdist), the
-#   VS Code extension (vscode-extension), the web build (web-build), the docs site (docs-site), the AppImage and the
-#   filled package recipes (packages), and the SBOM (sbom). The draft is reviewed and published by the maintainer: no
-#   PyPI, marketplace, Pages, CDN, registry, tap or package index is ever touched.
+#   web build (web-build), the docs site (docs-site), the AppImage and the filled package recipes (packages), and the
+#   SBOM (sbom). The draft is reviewed and published by the maintainer:
+#   no PyPI, marketplace, Pages, CDN, registry, tap or package index is ever touched.
 # - workflow_dispatch, and a pull request that changes the release files, are dry runs: everything is built, packed
 #   and checked, and the files are kept as this run's artifacts (the release's five as release-files); nothing is
 #   released or published.
@@ -207,34 +207,6 @@ jobs:
           on_display ./affrescoui render assets/flow/lisp/index.screen.lisp -o frames/kanban.png
           test -s frames/kanban.png
 
-  vscode:
-    name: VS Code extension
-    needs: version
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    env:
-      VERSION: ${{ needs.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install the devDependencies (lockfile, no scripts)
-        working-directory: editors/vscode
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Package
-        working-directory: editors/vscode
-        run: npm run package
-      - name: Name it for the release
-        run: |
-          mkdir -p dist
-          cp editors/vscode/affrescoui.vsix "dist/affrescoui-vscode-$VERSION.vsix"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: vscode-extension
-          path: dist/*
-          if-no-files-found: error
-
   web:
     name: Web build
     needs: version
@@ -357,7 +329,7 @@ jobs:
   release:
     name: Draft release
     if: github.ref_type == 'tag'
-    needs: [version, files, verify, vscode, web, site, packages, winget]
+    needs: [version, files, verify, web, site, packages, winget]
     runs-on: ubuntu-24.04
     permissions:
       contents: write     # the draft release

@@ -1,10 +1,10 @@
 /// @file
-/// "Join a running app" (apps/host/Join.hpp) without a network: a link that isn't one is told at once, the app that
-/// comes shows and stays in step, each way of losing it is told apart, and the window's screen, in both notations and
-/// every language, says so. The other computer is a home in this process (DevicePair.hpp).
+/// "Join a running app" (apps/ui/launcher/Join.hpp) without a network: a link that isn't one is told at once, the app
+/// that comes shows and stays in step, each way of losing it is told apart, and the window's screen, in both notations
+/// and every language, says so. The other computer is a home in this process (DevicePair.hpp).
 
-#include "../../apps/host/HostScreens.hpp"
-#include "../../apps/host/Join.hpp"
+#include "../../apps/ui/launcher/HostScreens.hpp"
+#include "../../apps/ui/launcher/Join.hpp"
 #include "DevicePair.hpp"
 #include "Headless.hpp"
 

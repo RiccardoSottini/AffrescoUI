@@ -1,5 +1,5 @@
 /// @file
-/// Unit tests for the forms of everyday Clojure in a binding (modules/lisp/reference/bindings.md): each is
+/// Unit tests for the forms of everyday Clojure in a binding (modules/shared/lisp/reference/bindings.md): each is
 /// written as an expression, no call to the program in it, and gives what the program's function gives, over states of
 /// several shapes. A set's test of membership is here too, with its rows over values of every kind.
 

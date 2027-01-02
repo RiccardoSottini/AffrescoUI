@@ -1,11 +1,11 @@
 #!/bin/sh
-# Builds the player for phones (apps/mobile), and with --run installs and starts it in a simulator or an emulator, with
+# Builds the player for phones (apps/ui/player), and with --run installs and starts it in a simulator or an emulator, with
 # no window of its own: `xcrun simctl io booted screenshot` and `adb exec-out screencap -p` show what it draws.
 #
 #   tools/mobile/build.sh ios [--run] [--device "iPhone 17"]    a Mac with Xcode
 #   tools/mobile/build.sh android [--run] [--avd <name>]        ANDROID_HOME and a JDK 17 or later (JAVA_HOME)
 #
-# `ios` builds for the simulator. apps/mobile/README.md says how to put it on a phone of yours.
+# `ios` builds for the simulator. apps/ui/player/README.md says how to put it on a phone of yours.
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
@@ -25,7 +25,7 @@ build_ios() {
 	[ "$(uname)" = Darwin ] || fail "iOS apps are built on a Mac with Xcode"
 	cmake --preset ios-simulator # each time: a source file may be new
 	cmake --build --preset ios-simulator -j "$jobs" --target affrescoui_player
-	bundle=build-ios/simulator/apps/mobile/AffrescoUI.app
+	bundle=build-ios/simulator/apps/ui/player/AffrescoUI.app
 	echo "built: $bundle"
 	[ "$run" = yes ] || return 0
 	xcrun simctl boot "$device" 2>/dev/null || true # already booted
@@ -43,14 +43,14 @@ build_android() {
 	esac
 	cmake --preset "$preset"
 	cmake --build --preset "$preset" -j "$jobs" --target affrescoui_player
-	(cd apps/mobile/android && ./gradlew --console=plain -Ppackage="$root/build-android/$abi/apps/mobile/package" assembleDebug)
+	(cd apps/ui/player/android && ./gradlew --console=plain -Ppackage="$root/build-android/$abi/apps/ui/player/package" assembleDebug)
 	apk=build-android/gradle/app/outputs/apk/debug/app-debug.apk
 	echo "built: $apk"
 	[ "$run" = yes ] || return 0
 	adb=$ANDROID_HOME/platform-tools/adb
 	if ! "$adb" get-state >/dev/null 2>&1; then
 		[ -n "$avd" ] || avd=$("$ANDROID_HOME/emulator/emulator" -list-avds | head -1)
-		[ -n "$avd" ] || fail "there is no phone and no emulator: make one with avdmanager (apps/mobile/README.md)"
+		[ -n "$avd" ] || fail "there is no phone and no emulator: make one with avdmanager (apps/ui/player/README.md)"
 		"$ANDROID_HOME/emulator/emulator" -avd "$avd" -no-window -no-audio -no-boot-anim -memory 2048 >build-android/emulator.log 2>&1 &
 		"$adb" wait-for-device
 		until [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done

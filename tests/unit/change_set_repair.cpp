@@ -13,7 +13,7 @@
 #include <affresco/vcs/ChangeSetRepair.hpp>
 #include <affresco/vcs/Repository.hpp>
 
-#include "FeatureSignatures.hpp" // modules/format/src: a change set's signature covers its repair fields
+#include "FeatureSignatures.hpp" // modules/ui/format/src: a change set's signature covers its repair fields
 
 #include <doctest/doctest.h>
 

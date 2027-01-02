@@ -1,4 +1,4 @@
-# The OpenGL backend of the render module (modules/render/README.md, "Backends"):
+# The OpenGL backend of the render module (modules/ui/render/README.md, "Backends"):
 #
 #   gl41   OpenGL 4.1 core through the platform's driver (the default)
 #   gles3  OpenGL ES 3.0 through EGL: ANGLE on macOS (Metal) and Windows (Direct3D 11), Mesa on Linux, WebGL2 in a

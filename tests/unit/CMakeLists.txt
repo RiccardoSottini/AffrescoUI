@@ -17,15 +17,15 @@ endif()
 if(NOT AFFRESCOUI_AUDIO)
 	list(FILTER affrescoui_unit_test_files EXCLUDE REGEX "/audio_[^/]*\\.cpp$")
 endif()
-add_executable(affrescoui_unit_tests ${affrescoui_unit_test_files} ${PROJECT_SOURCE_DIR}/modules/screen/src/Png.cpp)
+add_executable(affrescoui_unit_tests ${affrescoui_unit_test_files} ${PROJECT_SOURCE_DIR}/modules/ui/screen/src/Png.cpp)
 # Expression.hpp, Utf8.hpp, Sha256.hpp, Lines.hpp, Png.hpp and automation's Internal.hpp and PngReader.hpp stay private
 target_include_directories(affrescoui_unit_tests PRIVATE $<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES>
-	${PROJECT_SOURCE_DIR}/modules/render/src ${PROJECT_SOURCE_DIR}/modules/vcs/src
-	${PROJECT_SOURCE_DIR}/modules/channel/src ${PROJECT_SOURCE_DIR}/modules/screen/src
-	${PROJECT_SOURCE_DIR}/modules/automation/src ${PROJECT_SOURCE_DIR}/modules/net/src
-	${PROJECT_SOURCE_DIR}/modules/services/src ${PROJECT_SOURCE_DIR}/modules/speech/src
-	${PROJECT_SOURCE_DIR}/modules/lisp/src # its headers include each other by folder: "machine/Namespaces.hpp"
-	${PROJECT_SOURCE_DIR}/apps/shared) # Templates.hpp
+	${PROJECT_SOURCE_DIR}/modules/ui/render/src ${PROJECT_SOURCE_DIR}/modules/shared/vcs/src
+	${PROJECT_SOURCE_DIR}/modules/shared/channel/src ${PROJECT_SOURCE_DIR}/modules/ui/screen/src
+	${PROJECT_SOURCE_DIR}/modules/ui/automation/src ${PROJECT_SOURCE_DIR}/modules/shared/net/src
+	${PROJECT_SOURCE_DIR}/modules/ui/services/src ${PROJECT_SOURCE_DIR}/modules/ui/speech/src
+	${PROJECT_SOURCE_DIR}/modules/shared/lisp/src # its headers include each other by folder: "machine/Namespaces.hpp"
+	${PROJECT_SOURCE_DIR}/apps/ui/shared) # Templates.hpp
 # DOCTEST_CONFIG_USE_STD_HEADERS: doctest includes <ostream>, which printing a std::string_view a check compares needs
 # (MSVC fails without it where no other header brought it in)
 target_compile_definitions(affrescoui_unit_tests PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS
@@ -56,17 +56,17 @@ target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/server/D
 	${PROJECT_SOURCE_DIR}/apps/server/TokenFile.cpp ${PROJECT_SOURCE_DIR}/apps/server/UserInfoVerifier.cpp)
 target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/server)
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui_web_server) # web_*.cpp: an app served over the web
-target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/modules/imaging/src) # web_request.cpp: io/Stb.hpp
-# host_options.cpp tests the Launcher's command line (apps/host/HostOptions.cpp), which needs no window
-target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/HostOptions.cpp)
-# host_first_use.cpp tests what a page of a browser asks the person about, and when (apps/host/FirstUse.cpp)
-target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/FirstUse.cpp)
+target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/imaging/src) # web_request.cpp: io/Stb.hpp
+# host_options.cpp tests the Launcher's command line (apps/ui/launcher/HostOptions.cpp), which needs no window
+target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/ui/launcher/HostOptions.cpp)
+# host_first_use.cpp tests what a page of a browser asks the person about, and when (apps/ui/launcher/FirstUse.cpp)
+target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/ui/launcher/FirstUse.cpp)
 # host_devices.cpp tests what "Open on another device" shares and its panel, and host_mirror.cpp the phone's end, on fakes
-target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Devices.cpp ${PROJECT_SOURCE_DIR}/apps/host/Join.cpp
-	${PROJECT_SOURCE_DIR}/apps/shared/MirrorLink.cpp ${PROJECT_SOURCE_DIR}/apps/shared/MirroredApp.cpp)
-# mobile_player.cpp tests what the player for phones does without one (apps/mobile)
-target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/mobile/src/AppData.cpp
-	${PROJECT_SOURCE_DIR}/apps/mobile/src/Joining.cpp ${PROJECT_SOURCE_DIR}/apps/mobile/src/ShelfCalls.cpp)
+target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/ui/launcher/Devices.cpp ${PROJECT_SOURCE_DIR}/apps/ui/launcher/Join.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/shared/MirrorLink.cpp ${PROJECT_SOURCE_DIR}/apps/ui/shared/MirroredApp.cpp)
+# mobile_player.cpp tests what the player for phones does without one (apps/ui/player)
+target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/ui/player/src/AppData.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/player/src/Joining.cpp ${PROJECT_SOURCE_DIR}/apps/ui/player/src/ShelfCalls.cpp)
 # scene3d*.cpp test the 3D module on Modello's sample models (examples/modello/assets/samples)
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::scene3d)
 if(AFFRESCOUI_AUDIO)
@@ -76,7 +76,7 @@ endif()
 target_compile_definitions(affrescoui_unit_tests PRIVATE
 	AFFRESCOUI_MODELLO_SAMPLES="${PROJECT_SOURCE_DIR}/examples/modello/assets/samples")
 target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/examples ${PROJECT_SOURCE_DIR}/examples/shared)
-# intelligence*.cpp test the providers, settings and agent (modules/intelligence)
+# intelligence*.cpp test the providers, settings and agent (modules/ui/intelligence)
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::intelligence)
 target_compile_definitions(affrescoui_unit_tests PRIVATE AFFRESCOUI_EXAMPLES_ASSETS="${PROJECT_SOURCE_DIR}/examples")
 add_test(NAME unit COMMAND affrescoui_unit_tests WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
@@ -93,22 +93,22 @@ endif()
 # steps, shapes, pictures. Helpers.hpp is shared with the unit tests.
 file(GLOB affrescoui_window_test_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/window/*.cpp)
 add_executable(affrescoui_window_tests ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp ${affrescoui_window_test_files}
-	${CMAKE_CURRENT_SOURCE_DIR}/second_window.cpp ${PROJECT_SOURCE_DIR}/apps/host/ChangesWindow.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Devices.cpp ${PROJECT_SOURCE_DIR}/apps/host/Draw.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Forms.cpp ${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/PersonFiles.cpp ${PROJECT_SOURCE_DIR}/apps/host/Style.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Portals.cpp ${PROJECT_SOURCE_DIR}/apps/host/Sculpt.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Toolbox.cpp)
+	${CMAKE_CURRENT_SOURCE_DIR}/second_window.cpp ${PROJECT_SOURCE_DIR}/apps/ui/launcher/ChangesWindow.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/launcher/Devices.cpp ${PROJECT_SOURCE_DIR}/apps/ui/launcher/Draw.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/launcher/Forms.cpp ${PROJECT_SOURCE_DIR}/apps/ui/launcher/Lenses.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/launcher/PersonFiles.cpp ${PROJECT_SOURCE_DIR}/apps/ui/launcher/Style.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/launcher/Portals.cpp ${PROJECT_SOURCE_DIR}/apps/ui/launcher/Sculpt.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/launcher/Toolbox.cpp)
 # devices_join.cpp joins an app shared over the real link, on the loopback
-target_sources(affrescoui_window_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/DevicesLink.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/HostOptions.cpp ${PROJECT_SOURCE_DIR}/apps/host/Join.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Joined.cpp ${PROJECT_SOURCE_DIR}/apps/shared/MirrorLink.cpp
-	${PROJECT_SOURCE_DIR}/apps/shared/MirroredApp.cpp)
+target_sources(affrescoui_window_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/ui/launcher/DevicesLink.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/launcher/HostOptions.cpp ${PROJECT_SOURCE_DIR}/apps/ui/launcher/Join.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/launcher/Joined.cpp ${PROJECT_SOURCE_DIR}/apps/ui/shared/MirrorLink.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/shared/MirroredApp.cpp)
 target_compile_definitions(affrescoui_window_tests PRIVATE AFFRESCOUI_EXAMPLES_ASSETS="${PROJECT_SOURCE_DIR}/examples")
 # glyphs.cpp draws with render's private gl::QuadRenderer, so it sees render's src and glad
 target_include_directories(affrescoui_window_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
-	${PROJECT_SOURCE_DIR}/modules/render/src ${PROJECT_SOURCE_DIR}/apps/shared # idle.cpp: Templates.hpp
-	${PROJECT_SOURCE_DIR}/modules/screen/src) # portal_pixels.cpp: an agent's picture (pictures/OffscreenImages.hpp)
+	${PROJECT_SOURCE_DIR}/modules/ui/render/src ${PROJECT_SOURCE_DIR}/apps/ui/shared # idle.cpp: Templates.hpp
+	${PROJECT_SOURCE_DIR}/modules/ui/screen/src) # portal_pixels.cpp: an agent's picture (pictures/OffscreenImages.hpp)
 target_include_directories(affrescoui_window_tests SYSTEM PRIVATE ${doctest_SOURCE_DIR}
 	$<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES> ${AFFRESCOUI_GLAD_INCLUDE_DIRS})
 target_compile_definitions(affrescoui_window_tests PRIVATE GLFW_INCLUDE_NONE DOCTEST_CONFIG_USE_STD_HEADERS

@@ -13,7 +13,7 @@ add_custom_command(OUTPUT ${AFFRESCOUI_CLI_SCHEMA_SOURCE}
 
 # The entry point, the commands' shared helpers (Cli.hpp), the composition commands, JSON text and the schema checker
 add_executable(affrescoui_cli main.cpp Cli.cpp ComposeCommand.cpp JsonText.cpp Schema.cpp ${AFFRESCOUI_CLI_SCHEMA_SOURCE}
-	${PROJECT_SOURCE_DIR}/modules/screen/src/Png.cpp) # the library's PNG encoder, which it keeps private
+	${PROJECT_SOURCE_DIR}/modules/ui/screen/src/Png.cpp) # the library's PNG encoder, which it keeps private
 # commands/: one file per command, or per family of commands (main.cpp lists them)
 target_sources(affrescoui_cli PRIVATE commands/CheckCommand.cpp commands/FormatCommands.cpp commands/WindowCommands.cpp commands/PageCommands.cpp
 	commands/HistoryCommands.cpp commands/TestCommand.cpp commands/PolicyCommand.cpp commands/SchemaCommand.cpp
@@ -27,16 +27,16 @@ if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE) # an app as pages for any web server
 endif()
 target_sources(affrescoui_cli PRIVATE commands/PackageCommands.cpp commands/CatalogueCommand.cpp) # packages, the catalogue
 # The host's lens chooser, attached to each window `test` plays on, as affrescoui_launcher attaches it
-target_sources(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/PersonFiles.cpp)
+target_sources(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/apps/ui/launcher/Lenses.cpp
+	${PROJECT_SOURCE_DIR}/apps/ui/launcher/PersonFiles.cpp)
 target_include_directories(affrescoui_cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}) # for commands/: Cli.hpp
 set_target_properties(affrescoui_cli PROPERTIES OUTPUT_NAME affrescoui CXX_EXTENSIONS OFF
 	RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR})
 target_link_libraries(affrescoui_cli PRIVATE affrescoui::automation affrescoui::html affrescoui::lisp) # and through it, the whole library
 # SocketDir.hpp (the socket folder's checks) and Lenses.hpp are shared with affrescoui_launcher; Png.hpp and
 # FeatureSignatures.hpp are the library's
-target_include_directories(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/examples/shared ${PROJECT_SOURCE_DIR}/apps/shared ${PROJECT_SOURCE_DIR}/apps/host ${PROJECT_SOURCE_DIR}/modules/screen/src
-	$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> ${PROJECT_SOURCE_DIR}/modules/vcs/src)
+target_include_directories(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/examples/shared ${PROJECT_SOURCE_DIR}/apps/ui/shared ${PROJECT_SOURCE_DIR}/apps/ui/launcher ${PROJECT_SOURCE_DIR}/modules/ui/screen/src
+	$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> ${PROJECT_SOURCE_DIR}/modules/shared/vcs/src)
 target_include_directories(affrescoui_cli SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
 target_compile_options(affrescoui_cli PRIVATE ${AFFRESCOUI_WARNINGS})
 target_compile_definitions(affrescoui_cli PRIVATE AFFRESCOUI_VERSION="${PROJECT_VERSION}")

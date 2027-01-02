@@ -6,8 +6,8 @@
 #include "CommandBoard.hpp"
 #include "Headless.hpp"
 #include "Helpers.hpp"
-#include "commands/ScreenCommands.hpp"  // modules/screen/src
-#include "pictures/OffscreenImages.hpp" // modules/screen/src
+#include "commands/ScreenCommands.hpp"  // modules/ui/screen/src
+#include "pictures/OffscreenImages.hpp" // modules/ui/screen/src
 
 #include <affresco/core/Commands.hpp>
 #include <affresco/format/Rules.hpp>

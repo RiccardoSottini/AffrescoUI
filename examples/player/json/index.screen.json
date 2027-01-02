@@ -2,7 +2,7 @@
 	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
-	"note": "The player's first screen on a phone or a tablet (apps/mobile): the apps it opens on the device itself, and joining an app that runs on the person's computer. The program gives it six natives, which it takes only from the person's own press: player.open, player.deleteData, player.scan, player.paste, player.again, player.forget and player.stop; player.view says what the device offers and what it keeps, and the program pushes changes of it through the action player.show. The link of a code is a secret: the program reads it from the camera or the clipboard and never gives it to this document. Without the program (the scenarios), every call is refused and the screen shows its list.",
+	"note": "The player's first screen on a phone or a tablet (apps/ui/player): the apps it opens on the device itself, and joining an app that runs on the person's computer. The program gives it six natives, which it takes only from the person's own press: player.open, player.deleteData, player.scan, player.paste, player.again, player.forget and player.stop; player.view says what the device offers and what it keeps, and the program pushes changes of it through the action player.show. The link of a code is a secret: the program reads it from the camera or the clipboard and never gives it to this document. Without the program (the scenarios), every call is refused and the screen shows its list.",
 
 	"window": { "title": "AffrescoUI", "icon": "../assets/affrescoui-icon.png", "width": 390, "height": 844, "minWidth": 320, "minHeight": 320,
 		"focusRing": { "color": "@c.accent", "width": 2, "offset": 2 } },

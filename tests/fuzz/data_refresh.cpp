@@ -1,5 +1,5 @@
 /// @file
-/// Fuzzes data::Store::refresh() against a full read (modules/data): the input's bytes choose writes of every
+/// Fuzzes data::Store::refresh() against a full read (modules/shared/data): the input's bytes choose writes of every
 /// kind (inserts, updates of filtered, sorted and other fields, removes that release references, batches, undo, redo,
 /// the models followed again, archived records restored, CSV imported) to a store, and after each, queries of every
 /// shape brought up to date by refresh() must equal what run() reads whole, with a change that describes them

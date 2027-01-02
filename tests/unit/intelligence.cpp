@@ -1,5 +1,5 @@
 /// @file
-/// The intelligence module (modules/intelligence): the settings file never holds a key and is its
+/// The intelligence module (modules/ui/intelligence): the settings file never holds a key and is its
 /// user's only, the providers' requests and answers have their APIs' shapes, failures say no secret, the screen
 /// queries find what an agent needs, and the settings' natives keep keys in the secret store.
 

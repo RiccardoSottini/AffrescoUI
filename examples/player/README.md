@@ -2,7 +2,7 @@
 
 The first screen of AffrescoUI on a phone or a tablet: the apps it opens on the device alone, each with a sheet that
 deletes what it keeps, and joining an app that runs on the person's computer. It is a screen document like the other
-examples, in JSON and in Lisp, shown by the program in [`apps/mobile`](../../apps/mobile/README.md).
+examples, in JSON and in Lisp, shown by the program in [`apps/ui/player`](../../apps/ui/player/README.md).
 
 ```sh
 ./build/affrescoui test examples/player/lisp/index.scenarios.json

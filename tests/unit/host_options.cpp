@@ -1,8 +1,8 @@
 /// @file
-/// The Launcher's command line (apps/host/HostOptions.cpp): every option it takes, read into its place, and
+/// The Launcher's command line (apps/ui/launcher/HostOptions.cpp): every option it takes, read into its place, and
 /// every argument it doesn't know refused with the usage.
 
-#include "../../apps/host/HostOptions.hpp"
+#include "../../apps/ui/launcher/HostOptions.hpp"
 
 #include <doctest/doctest.h>
 

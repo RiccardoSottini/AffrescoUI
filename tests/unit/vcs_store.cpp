@@ -12,10 +12,10 @@
 #include <affresco/format/Rules.hpp>
 #include <affresco/vcs/Repository.hpp>
 
-#include "revisions/Deltas.hpp"     // modules/vcs/src
-#include "revisions/StoreCheck.hpp" // modules/vcs/src
-#include "revisions/TreeHash.hpp"   // modules/vcs/src
-#include "Sha256.hpp"               // modules/vcs/src
+#include "revisions/Deltas.hpp"     // modules/shared/vcs/src
+#include "revisions/StoreCheck.hpp" // modules/shared/vcs/src
+#include "revisions/TreeHash.hpp"   // modules/shared/vcs/src
+#include "Sha256.hpp"               // modules/shared/vcs/src
 
 #include <doctest/doctest.h>
 

@@ -1,7 +1,7 @@
 ;;; index.screen.lisp --- the player's first screen: AffrescoUI on a phone or a tablet
 ;;;
 ;;; The apps the player opens on the device itself, and joining an app that runs on the person's computer. The program
-;;; that shows it (apps/mobile) gives it natives, which player.lisp calls. Without that program (the scenarios), every
+;;; that shows it (apps/ui/player) gives it natives, which player.lisp calls. Without that program (the scenarios), every
 ;;; call is refused and the screen shows its list.
 
 (ns player.index

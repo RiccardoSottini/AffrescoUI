@@ -1,5 +1,5 @@
 /// @file
-/// Unit tests for the Clojure forms a binding writes as an expression (modules/lisp/reference/bindings.md):
+/// Unit tests for the Clojure forms a binding writes as an expression (modules/shared/lisp/reference/bindings.md):
 /// `let` and the macros made of it, the functions written under an expression's names, what stays a function, and
 /// each row run both ways, as the program's function and as the expression, over values of every kind.
 

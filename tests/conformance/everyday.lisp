@@ -5,7 +5,7 @@
 ;   (absent '<form> "<reason>")           out by design: the language has no such value (not run)
 ;   (differs '<form> <ours> "<reason>")   the language gives another value on purpose, which is checked
 ; A value written :a-function is any function, :an-error an error raised, :an-ex-info an ex-info whose message is
-; "a"; a definition's probe holds when it defines its name. The reasons are those of modules/lisp/reference/
+; "a"; a definition's probe holds when it defines its name. The reasons are those of modules/shared/lisp/reference/
 ; differences.md.
 
 (defn cf--same? "Whether a value is the one expected, or of the kind a marker names." [value expected]

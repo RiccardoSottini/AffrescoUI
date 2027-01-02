@@ -829,7 +829,7 @@ then not feed that parameter from the state or other computed values, as for the
 
 ### Built-in components
 These need no definition (a screen's own component of the same name wins). They are the kits AffrescoUI ships
-(`modules/themes`), defined in JSON exactly as a screen's own components are and offered to every screen; a program
+(`modules/ui/themes`), defined in JSON exactly as a screen's own components are and offered to every screen; a program
 can offer others instead. They are written in the format, take their colours and sizes as parameters whose defaults are the kit's tokens (see The kit's tokens), and
 keep their open state where `open` says (a state path):
 - `menu` (below its parent), `submenu` (to its right) and `contextMenu` (where `x`, `y` say): `items` of
@@ -1844,12 +1844,12 @@ person speaks of days ([mcp/README.md](mcp/README.md)). `lensItems`, `lensSet` a
 belong to the lenses: the checker refuses them in a document, a feature or a revision, in either notation, and in
 what a program builds.
 
-**Writing a lens.** A lens is a kit component named `lens.<name>` in `modules/themes/lenses/`, drawn with the ordinary
+**Writing a lens.** A lens is a kit component named `lens.<name>` in `modules/ui/themes/lenses/`, drawn with the ordinary
 node types and the kit's tokens, so it follows each app's theme. Every lens takes the same parameters: `items` (the
 records, each with its `__identity`), `map` (role to field), `group` (`{field, labels, values}` or null), `onSet` (the
 one action it may run, with `{item, field, value}`, declared in `runsActions`), `name` (where it keeps its own view
 state) and `labels` (its texts). It changes a record only through `onSet`, and repeats each record's node with
-`__identity` as its key, so a switch can follow it. The contract in full is in `modules/themes/README.md`, "Lenses".
+`__identity` as its key, so a switch can follow it. The contract in full is in `modules/ui/themes/README.md`, "Lenses".
 
 ## Portals: any part, in a window of its own
 
@@ -2588,7 +2588,7 @@ for each retry that fails after.
 In an app (`app.json`) the stock host lets channels connect only with the `channels` capability, and only to a socket
 in its own socket folder: a relative path with no `..` (`studio.sock`, its own host). Any other is refused, and
 `name:closed` runs once with why (SECURITY.md, "Channels a screen declares").
-A `"socket"` that starts with `ws://` or `wss://` is a remote peer instead (a `PeerServer`, `modules/net/README.md`):
+A `"socket"` that starts with `ws://` or `wss://` is a remote peer instead (a `PeerServer`, `modules/shared/net/README.md`):
 `wss://` anywhere, `ws://` on the loopback only. The token is never in the file: the program that shows the screen
 gives it (`Screen::connectChannel()`), and
 without one, the server refuses the connection and `name:closed` runs. In a browser this is the only kind of channel.
@@ -2601,7 +2601,7 @@ a file keeps its version-control history in the same folder, in `<file name>.his
 (or the host's `--data`) puts them all
 in another folder.
 
-`"services"` reach the folders and programs the host grants ([`modules/services/README.md`](modules/services/README.md)
+`"services"` reach the folders and programs the host grants ([`modules/ui/services/README.md`](modules/ui/services/README.md)
 has each provider's methods): `{"apps": {"provider": "fs", "root": "apps", "copyFrom": ["examples"]}}` reads,
 writes, lists and copies under the folder `apps`, and copies from the folder `examples` too
 (`{"invoke": "apps.copy", "with": {"from": "examples", "path": "flow", "to": "board", "exclude": ["*.cpp"]}}`, with
@@ -3184,7 +3184,7 @@ person, `listening`, `finishing` while the last words are awaited), `level` (how
 
 Which engine recognises speech is the host's choice (`Screen::setSpeech`); without one, `reason` is `none`. The stock
 host uses the system's own recogniser on macOS, only where it recognises on the device, or a speech-to-text server the
-person runs on their own computer, set in the Launcher's Settings (`modules/speech/README.md`). No audio leaves the
+person runs on their own computer, set in the Launcher's Settings (`modules/ui/speech/README.md`). No audio leaves the
 computer, is written to disk or reaches the document: only the words do.
 
 ### Assets
@@ -3532,7 +3532,7 @@ converted to JSON before it is submitted:
 
 ## The Lisp language
 
-Besides the notation, `.lisp` text can be a **program**, in a language with a runtime (RFC 0005, `modules/lisp/README.md`):
+Besides the notation, `.lisp` text can be a **program**, in a language with a runtime (RFC 0005, `modules/shared/lisp/README.md`):
 a sandboxed subset of Clojure, with its own definitions for what an app holds. A screen, an include or an app's entry that is a program loads, builds and shows what it
 builds; its definitions are versioned (below), and handlers and bindings call its functions ("Running", below).
 `affrescoui run` prints what a program builds, and `affrescoui repl` tries the language.
@@ -3597,9 +3597,9 @@ builds
   maps, docstrings on every definition, Clojure's functions (`map filter reduce find first rest cons conj assoc dissoc get get-in
   merge keys vals count str range apply partition group-by`...), `str/` for `clojure.string`, `format`, and the reader's `#(...)`,
   `#?(...)`, `#_` and `^metadata`. What differs does so on purpose, each with what to write instead
-  (`modules/lisp/reference/differences.md`): nothing changes a value, nothing is lazy, a map's keys are text (a keyword and a
+  (`modules/shared/lisp/reference/differences.md`): nothing changes a value, nothing is lazy, a map's keys are text (a keyword and a
   string of the same text are one value), there are no characters (`\a` reads as `"a"`), no regular expressions and no
-  metadata. How much of Clojure's own test suite it passes is measured in `modules/lisp/CONFORMANCE.md`.
+  metadata. How much of Clojure's own test suite it passes is measured in `modules/shared/lisp/CONFORMANCE.md`.
   `nil`, booleans, numbers, strings, vectors and maps are JSON's (`1/2` reads as `0.5`, `12N` as `12`).
   A whole number that is a double (`13.0`) stays one, and is an index or a count wherever an integer is (`(get v 1.0)`), and `str`
   shows it `13`, as an expression's text does.
@@ -3749,7 +3749,7 @@ An app's `lisp/` folder can be a program to read, not the JSON tree in parenthes
 model ([examples/flow/lisp/](examples/flow/lisp/)), its first frame the same as its `json/` folder's, pixel for pixel
 (`ctest -R lisp_parity`). These are the rules its files follow, for anyone writing an app this way; how to write each
 form in the dialect, and when not to, is
-[modules/lisp/reference/style.md](modules/lisp/reference/style.md):
+[modules/shared/lisp/reference/style.md](modules/shared/lisp/reference/style.md):
 
 - **Every `.lisp` file is a program, but data.** A file starts with a `;;;` header that says what it is, then named definitions,
   each with a docstring, grouped under `;;;` sections. Data stays data, as well-formatted Lisp literals: the manifest
@@ -4012,7 +4012,7 @@ window gives none. `screen.setImage(name, image)` then shows it in an `image` no
 second window that mirrors a panel shows such an image and is given a new one when the panel changes. A document
 does the same without the host: a node's `snapshot` draws it into a named image whenever it changes.
 
-**From C and Python.** `affresco/affresco.h` (`modules/capi`) is the same in C, for hosts in other languages: create a
+**From C and Python.** `affresco/affresco.h` (`modules/ui/capi`) is the same in C, for hosts in other languages: create a
 screen from a file or a string (`afr_options.native_actions` lists the actions the host will answer, so the document's
 check knows them), read and set its state, answer its actions and calls, and show it in a window, headless or
 embedded. `bindings/python` wraps it: `Screen.from_file(...)`, `screen.state["count"] = 3`, `@screen.on_action("save")`,

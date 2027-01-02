@@ -32,9 +32,10 @@ set(AFFRESCOUI_PACKAGE_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/AffrescoUI)
 # Exported as affrescoui::<module>, the same names as the aliases add_subdirectory users link to
 foreach(module core notation lisp data render export scene3d imaging format themes vcs channel net services speech automation intelligence)
 	set_target_properties(affrescoui_${module} PROPERTIES EXPORT_NAME ${module})
-	install(DIRECTORY modules/${module}/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+	get_target_property(folder affrescoui_${module} SOURCE_DIR)
+	install(DIRECTORY ${folder}/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 endforeach()
-install(DIRECTORY modules/screen/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}) # Screen.hpp, affresco.hpp
+install(DIRECTORY modules/ui/screen/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}) # Screen.hpp, affresco.hpp
 
 # HarfBuzz is built here as one static library (cmake/AffrescoUIText.cmake), so it is installed as one of ours,
 # affrescoui::harfbuzz; FreeType installs its own package, found by AffrescoUIConfig.cmake
@@ -45,13 +46,13 @@ install(TARGETS affrescoui_core affrescoui_notation affrescoui_lisp affrescoui_d
 	INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 if(TARGET affrescoui_audio) # the audio module (AFFRESCOUI_AUDIO): affrescoui::audio, affresco/audio/
 	set_target_properties(affrescoui_audio PROPERTIES EXPORT_NAME audio)
-	install(DIRECTORY modules/audio/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+	install(DIRECTORY modules/ui/audio/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 	install(TARGETS affrescoui_audio EXPORT AffrescoUITargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
 		INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 endif()
 if(TARGET affrescoui_capi) # the C API: affrescoui::capi, affresco/affresco.h
 	set_target_properties(affrescoui_capi PROPERTIES EXPORT_NAME capi)
-	install(DIRECTORY modules/capi/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+	install(DIRECTORY modules/ui/capi/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 	install(TARGETS affrescoui_capi EXPORT AffrescoUITargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
 		INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 endif()

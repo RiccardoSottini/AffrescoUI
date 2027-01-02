@@ -41,7 +41,7 @@ something new there. To keep a change, make it in the document (state or a revis
 
 The libraries are also available one by one (`affrescoui::render`, `affrescoui::vcs`, ...). The classes and functions
 are in [the C++ API reference](../reference/cpp-api.md). The stock host, `affrescoui_launcher`, is a program like this
-one (`apps/host`); the example apps in `examples/` have no C++ of their own and run on it, and
-`modules/capi/example` puts a screen inside a program's own OpenGL scene through the C API.
+one (`apps/ui/launcher`); the example apps in `examples/` have no C++ of their own and run on it, and
+`modules/ui/capi/example` puts a screen inside a program's own OpenGL scene through the C API.
 
 Next: [other languages](bindings.md).

@@ -1,5 +1,5 @@
 /// @file
-/// Unit tests of remote peers (modules/net, RFC 0003): the token on the upgrade or in a first message, the
+/// Unit tests of remote peers (modules/shared/net, RFC 0003): the token on the upgrade or in a first message, the
 /// Origin allowlist, the caps, the loopback default, and connectPeer() against a PeerServer.
 
 #include "Helpers.hpp"

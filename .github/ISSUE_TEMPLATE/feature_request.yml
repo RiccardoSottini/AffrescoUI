@@ -32,10 +32,10 @@ body:
       label: Area
       multiple: true
       options:
-        - Rendering, layout or text (modules/render)
-        - Screen format runtime (modules/format)
-        - Version control (modules/vcs)
-        - Channels and the live protocol (modules/channel)
+        - Rendering, layout or text (modules/ui/render)
+        - Screen format runtime (modules/ui/format)
+        - Version control (modules/shared/vcs)
+        - Channels and the live protocol (modules/shared/channel)
         - The examples, templates or the Launcher
         - The MCP server
         - Build, CI or docs

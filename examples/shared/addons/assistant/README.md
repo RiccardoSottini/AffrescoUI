@@ -25,7 +25,7 @@ screen without meeting the app's own names.
 - **The panel**, 380 by up to 560 pixels, which grows in from the launcher (in the Lisp version it shrinks back into it
   as it closes; with reduced motion it just appears and goes). Its header says how many agents are
   connected, or that none is; with none, a note says to set up a provider of intelligence in the AffrescoUI
-  Launcher's Settings (the host then runs an agent of its own, `modules/intelligence`, for an app whose `app.json`
+  Launcher's Settings (the host then runs an agent of its own, `modules/ui/intelligence`, for an app whose `app.json`
   declares the `assistant` capability and that the person allowed it), or to connect an agent over MCP. An empty conversation shows three suggestions
   to ask with a click.
 - **Moving and folding it**: drag the header, and the panel follows the pointer, always wholly inside the window; the
@@ -97,7 +97,7 @@ screen without meeting the app's own names.
   last six exchanges, oldest first (`{ asked, said }`, each on one line and cut at 100 characters), when it has some,
   so an agent can follow up after a restart. It shows only
   when the host's own agent is connected (the peer `agent`) and answers the read-only native `assistant.models`
-  (`{ provider, default, models: [{ id, name }] }`, `Intelligence.hpp` in `modules/intelligence`), which reveals nothing
+  (`{ provider, default, models: [{ id, name }] }`, `Intelligence.hpp` in `modules/ui/intelligence`), which reveals nothing
   secret and changes nothing; elsewhere (MCP-only setups, other hosts) it hides.
 - **Pointing**: *Point at something* (the arrow after *Attach*, or `Ctrl+Alt+A`, `Cmd+Alt+A` on macOS, from anywhere)
   lets the person show the agent what they mean. The panel steps aside, a hint says to click what they want to change
@@ -148,7 +148,7 @@ decided; one from before the Simple view says how much it changed, and nothing o
 nothing later was built on the change, it is undone at once. Otherwise the card or the entry says so, and *Ask the
 assistant to undo it* sends that as a request.
 
-The host keeps the choice, one for every app, through two natives (`modules/intelligence`): `assistant.view`, read when
+The host keeps the choice, one for every app, through two natives (`modules/ui/intelligence`): `assistant.view`, read when
 the panel shows, and `assistant.saveView`, which takes only the person's own press. On a host without them the choice is
 the app's own, kept with `persist`. Every request says which view its answer is read in (`options.view`), so an agent can
 write for it.

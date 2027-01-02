@@ -4,7 +4,7 @@ Besides C++, AffrescoUI has a C API and a Python binding built on it.
 
 ## The C API
 
-`affresco/affresco.h` (`modules/capi`) is one C11 header for C hosts and for bindings in other languages. A host loads
+`affresco/affresco.h` (`modules/ui/capi`) is one C11 header for C hosts and for bindings in other languages. A host loads
 a screen from a file or a string, reads and changes its state, submits revisions, answers its actions, events and
 native calls, and shows it in one of three ways: in its own window, headless (time and input driven by the host,
 pictures as RGBA), or embedded in the host's own OpenGL context.
@@ -15,10 +15,10 @@ pictures as RGBA), or embedded in the host's own OpenGL context.
   the library returns are freed with `afr_free()`.
 - The permission rules still apply: `afr_screen_set_state` is a revision by `application`, a submitted revision is
   reviewed like any other, and a native call is reached only if the host registered it.
-- `modules/capi/example` (`affrescoui_embed`) shows a screen inside a program's own OpenGL scene.
+- `modules/ui/capi/example` (`affrescoui_embed`) shows a screen inside a program's own OpenGL scene.
 
 Every function, its arguments, limits and errors are in the header; the rules it keeps are in
-[`modules/capi/README.md`](https://github.com/RiccardoSottini/AffrescoUI/blob/master/modules/capi/README.md).
+[`modules/ui/capi/README.md`](https://github.com/RiccardoSottini/AffrescoUI/blob/master/modules/ui/capi/README.md).
 
 ## Python
 

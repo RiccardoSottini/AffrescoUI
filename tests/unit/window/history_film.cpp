@@ -1,5 +1,5 @@
 /// @file
-/// The history film in the host's Changes window (apps/host/ChangesWindow.cpp, VERSION_CONTROL.md, "The history
+/// The history film in the host's Changes window (apps/ui/launcher/ChangesWindow.cpp, VERSION_CONTROL.md, "The history
 /// film"): its strip lists where the film is and pages main's history, a scrub is bounded and the same scrub twice
 /// changes nothing, the arrow keys step one commit and Escape goes back to now, Play runs on the window's clock to now
 /// and stops, Pause stops where it is, and Restore brings a past version back as the person's change. The list shows
@@ -9,7 +9,7 @@
 ///
 /// Built into affrescoui_window_tests: it draws in hidden windows.
 
-#include "../../../apps/host/ChangesWindow.hpp"
+#include "../../../apps/ui/launcher/ChangesWindow.hpp"
 
 #include "Headless.hpp" // ManualClock, drawFromScratch
 

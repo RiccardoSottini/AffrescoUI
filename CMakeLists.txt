@@ -20,7 +20,7 @@ option(AFFRESCOUI_BUILD_FUZZERS "Build the libFuzzer targets (tests/fuzz); needs
 option(AFFRESCOUI_TEST_DEVICES "For a check with a browser, never a release: AFFRESCOUI_DEVICES_TEST opens \"Open on another device\"" OFF)
 option(AFFRESCOUI_BUILD_BENCHMARKS "Build the benchmarks (tests/perf)" OFF)
 option(AFFRESCOUI_BUILD_TOOLS "Build the affrescoui command-line tool (tools/affrescoui)" ${PROJECT_IS_TOP_LEVEL})
-option(AFFRESCOUI_BUILD_CAPI "Build the C API (modules/capi) and its test (tests/capi)" ${PROJECT_IS_TOP_LEVEL})
+option(AFFRESCOUI_BUILD_CAPI "Build the C API (modules/ui/capi) and its test (tests/capi)" ${PROJECT_IS_TOP_LEVEL})
 option(AFFRESCOUI_BUILD_CAPI_SHARED "Also build the C API as one shared library, libaffresco (bindings/python loads it)" OFF)
 if(AFFRESCOUI_BUILD_TESTS)
 	enable_testing() # before any add_subdirectory: a subdirectory added earlier keeps its tests from ctest
@@ -140,7 +140,8 @@ include(cmake/AffrescoUISyntax.cmake)
 
 # The library is a set of modules, each its own target. They depend on each other only as shown here; anything
 # crossing a module boundary goes through the interfaces in core (ARCHITECTURE.md). Each module lists its sources in
-# modules/<name>/CMakeLists.txt, so a new file touches only its own module's list.
+# modules/<group>/<name>/CMakeLists.txt, so a new file touches only its own module's list. Three groups: modules/shared
+# reaches neither side, and modules/ui (what draws) and modules/server (what serves) never reach each other.
 #
 #   core     interfaces + Signal: Executor, Channel, VersionControl, DocumentRules   (header-only)
 #   notation the notations documents are written in: JSON, and Lisp (S-expressions)  core
@@ -161,27 +162,30 @@ include(cmake/AffrescoUISyntax.cmake)
 #   intelligence  providers of intelligence and the agent an app's assistant talks to  affrescoui, speech
 #
 # affrescoui_module(<name> <sources...>) makes the target affrescoui_<name> with the alias affrescoui::<name>, its
-# public headers in modules/<name>/include, its private ones in modules/<name>/src, and the strict warnings.
+# public headers in the module's include/, its private ones in its src/, and the strict warnings.
 function(affrescoui_module name)
 	add_library(affrescoui_${name} ${ARGN})
 	add_library(affrescoui::${name} ALIAS affrescoui_${name})
-	target_include_directories(affrescoui_${name} PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/modules/${name}/include>
-		PRIVATE ${PROJECT_SOURCE_DIR}/modules/${name}/src)
+	target_include_directories(affrescoui_${name} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+		PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(affrescoui_${name} PUBLIC cxx_std_23)
 	set_target_properties(affrescoui_${name} PROPERTIES CXX_EXTENSIONS OFF)
 	target_compile_options(affrescoui_${name} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${AFFRESCOUI_WARNINGS}>)
 endfunction()
 
 if(AFFRESCOUI_AUDIO)
-	add_subdirectory(modules/audio) # before format and screen, which use it
+	add_subdirectory(modules/ui/audio) # before format and screen, which use it
 endif()
-foreach(module core notation lisp data render export html format themes vcs channel net services speech screen automation intelligence)
-	add_subdirectory(modules/${module})
+foreach(module core notation lisp data vcs channel net)
+	add_subdirectory(modules/shared/${module})
 endforeach()
-add_subdirectory(modules/scene3d) # general 3D: the scene, glTF, picking, gizmos, the PBR renderer
-add_subdirectory(modules/imaging) # imaging: tiles, layers, colour, for image editors (uses render)
+foreach(module render export html format themes services speech screen automation intelligence)
+	add_subdirectory(modules/ui/${module})
+endforeach()
+add_subdirectory(modules/ui/scene3d) # general 3D: the scene, glTF, picking, gizmos, the PBR renderer
+add_subdirectory(modules/ui/imaging) # imaging: tiles, layers, colour, for image editors (uses render)
 if(AFFRESCOUI_BUILD_CAPI)
-	add_subdirectory(modules/capi) # the C API, on top of the others
+	add_subdirectory(modules/ui/capi) # the C API, on top of the others
 endif()
 
 # cmake --install: the libraries, their headers and the AffrescoUI package for find_package
@@ -190,7 +194,7 @@ if(AFFRESCOUI_INSTALL)
 endif()
 
 if(AFFRESCOUI_PHONE)
-	add_subdirectory(apps/mobile) # the player: the example apps on a phone, and joining one that runs on a computer
+	add_subdirectory(apps/ui/player) # the player: the example apps on a phone, and joining one that runs on a computer
 endif()
 
 if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE)
@@ -199,28 +203,29 @@ endif()
 
 if(AFFRESCOUI_BUILD_EXAMPLES)
 	# affrescoui_launcher, the stock host: renders any screen and accepts peers; without a file it opens the Launcher
-	add_executable(affrescoui_launcher apps/host/host.cpp apps/host/ChangesWindow.cpp apps/host/Permissions.cpp
-		apps/host/Forms.cpp apps/host/Lenses.cpp apps/host/Opened.cpp apps/host/PersonFiles.cpp apps/host/Sculpt.cpp
-		apps/host/Style.cpp apps/host/Portals.cpp apps/host/Session.cpp apps/host/Toolbox.cpp
-		apps/host/HostOptions.cpp apps/host/Draw.cpp apps/shared/MirrorLink.cpp
-		apps/shared/MirroredApp.cpp)
+	add_executable(affrescoui_launcher apps/ui/launcher/host.cpp apps/ui/launcher/ChangesWindow.cpp
+		apps/ui/launcher/Permissions.cpp apps/ui/launcher/Forms.cpp apps/ui/launcher/Lenses.cpp
+		apps/ui/launcher/Opened.cpp apps/ui/launcher/PersonFiles.cpp apps/ui/launcher/Sculpt.cpp
+		apps/ui/launcher/Style.cpp apps/ui/launcher/Portals.cpp apps/ui/launcher/Session.cpp apps/ui/launcher/Toolbox.cpp
+		apps/ui/launcher/HostOptions.cpp apps/ui/launcher/Draw.cpp apps/ui/shared/MirrorLink.cpp
+		apps/ui/shared/MirroredApp.cpp)
 	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::intelligence affrescoui::speech) # the assistant's
 	# providers, and what the person says to it
-	target_include_directories(affrescoui_launcher PRIVATE apps/shared)
+	target_include_directories(affrescoui_launcher PRIVATE apps/ui/shared)
 	target_include_directories(affrescoui_launcher SYSTEM PRIVATE external/glad/include)
 	if(NOT EMSCRIPTEN) # the open apps' live tiles, drawn offscreen in the Launcher's context (a browser tab opens no app)
-		target_sources(affrescoui_launcher PRIVATE apps/host/Tiles.cpp)
+		target_sources(affrescoui_launcher PRIVATE apps/ui/launcher/Tiles.cpp)
 		# "Open on another device": the panel, the code and the devices (a browser tab is the phone's end, below)
-		target_sources(affrescoui_launcher PRIVATE apps/host/Devices.cpp apps/host/DevicesLink.cpp
-			apps/host/Join.cpp apps/host/Joined.cpp) # "Join a running app": this computer as another's device
+		target_sources(affrescoui_launcher PRIVATE apps/ui/launcher/Devices.cpp apps/ui/launcher/DevicesLink.cpp
+			apps/ui/launcher/Join.cpp apps/ui/launcher/Joined.cpp) # "Join a running app": this computer as another's device
 		if(AFFRESCOUI_TEST_DEVICES)
 			target_compile_definitions(affrescoui_launcher PRIVATE AFFRESCOUI_TEST_DEVICES)
 		endif()
 		target_include_directories(affrescoui_launcher SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
 	else()
-		target_sources(affrescoui_launcher PRIVATE apps/host/Mirror.cpp # the phone's end
-			apps/host/PageChannel.cpp # ... and a served page's
-			apps/host/Page.cpp apps/host/FirstUse.cpp) # a page of the site: its apps, and what it asks when first used
+		target_sources(affrescoui_launcher PRIVATE apps/ui/launcher/Mirror.cpp # the phone's end
+			apps/ui/launcher/PageChannel.cpp # ... and a served page's
+			apps/ui/launcher/Page.cpp apps/ui/launcher/FirstUse.cpp) # a page of the site: its apps, and what it asks when first used
 	endif()
 	# A proposal's evidence plays its scenarios; automation brings the library with it (linking both twice makes the
 	# linker warn about a duplicate library)
@@ -240,7 +245,7 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 		target_sources(affrescoui_launcher PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/affrescoui_launcher.rc")
 	endif()
 	if(APPLE) # who the program is and why it wants the microphone, in the program itself: it isn't a bundle
-		configure_file(apps/host/Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/affrescoui_launcher.plist" @ONLY)
+		configure_file(apps/ui/launcher/Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/affrescoui_launcher.plist" @ONLY)
 		target_link_options(affrescoui_launcher PRIVATE
 			"SHELL:-Wl,-sectcreate,__TEXT,__info_plist,\"${CMAKE_CURRENT_BINARY_DIR}/affrescoui_launcher.plist\"")
 		set_property(TARGET affrescoui_launcher APPEND PROPERTY LINK_DEPENDS
@@ -265,15 +270,15 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 	target_link_libraries(affrescoui_server PRIVATE affrescoui_web_server affrescoui::format affrescoui::themes affrescoui::vcs
 		affrescoui::channel affrescoui::net)
 	target_compile_options(affrescoui_server PRIVATE ${AFFRESCOUI_WARNINGS})
-	# A host's own GLFW and OpenGL app, with a screen over its scene or on a turning quad (modules/capi/example/README.md). Its
+	# A host's own GLFW and OpenGL app, with a screen over its scene or on a turning quad (modules/ui/capi/example/README.md). Its
 	# scene is OpenGL 4.1 core, with that backend's glad: not built with gles3, whose render module has the other loader
 	if(AFFRESCOUI_BUILD_CAPI AND AFFRESCOUI_GL_BACKEND STREQUAL "gl41")
-		add_executable(affrescoui_embed modules/capi/example/main.cpp)
+		add_executable(affrescoui_embed modules/ui/capi/example/main.cpp)
 		target_link_libraries(affrescoui_embed PRIVATE affrescoui::capi) # GLFW and glad come with it
 		target_include_directories(affrescoui_embed SYSTEM PRIVATE external/glad/include
 			$<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
 		target_compile_options(affrescoui_embed PRIVATE ${AFFRESCOUI_WARNINGS})
-		target_compile_definitions(affrescoui_embed PRIVATE AFFRESCOUI_EMBED_DIR="${CMAKE_CURRENT_SOURCE_DIR}/modules/capi/example")
+		target_compile_definitions(affrescoui_embed PRIVATE AFFRESCOUI_EMBED_DIR="${CMAKE_CURRENT_SOURCE_DIR}/modules/ui/capi/example")
 	endif()
 endif()
 
@@ -368,12 +373,12 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 		tests/perf/style.cpp
 		tests/perf/sketch.cpp)
 	# Expression.hpp and render's Headless.hpp (a frame drawn without presenting it) stay private
-	target_include_directories(affrescoui_bench PRIVATE examples/shared apps/shared
-		$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> modules/render/src)
+	target_include_directories(affrescoui_bench PRIVATE examples/shared apps/ui/shared
+		$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> modules/ui/render/src)
 	target_include_directories(affrescoui_bench SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
 	target_include_directories(affrescoui_bench SYSTEM PRIVATE ${AFFRESCOUI_GLAD_INCLUDE_DIRS}) # style.cpp's timer query
-	target_sources(affrescoui_bench PRIVATE tests/perf/net.cpp) # its WebSocketFrames.hpp is in modules/net/src
-	target_include_directories(affrescoui_bench PRIVATE modules/net/src)
+	target_sources(affrescoui_bench PRIVATE tests/perf/net.cpp) # its WebSocketFrames.hpp is in modules/shared/net/src
+	target_include_directories(affrescoui_bench PRIVATE modules/shared/net/src)
 	target_link_libraries(affrescoui_bench PRIVATE affrescoui)
 	target_link_libraries(affrescoui_bench PRIVATE affrescoui::lisp)
 	target_link_libraries(affrescoui_bench PRIVATE affrescoui::imaging)
@@ -388,7 +393,7 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 	target_compile_options(affrescoui_bench PRIVATE ${AFFRESCOUI_WARNINGS})
 	# Modello's budgets (examples/modello): 200k triangles orbited and a pick, its own executable
 	add_executable(affrescoui_perf_modello tests/perf/modello.cpp)
-	target_include_directories(affrescoui_perf_modello PRIVATE modules/render/src) # Headless.hpp
+	target_include_directories(affrescoui_perf_modello PRIVATE modules/ui/render/src) # Headless.hpp
 	target_include_directories(affrescoui_perf_modello SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
 	target_link_libraries(affrescoui_perf_modello PRIVATE affrescoui affrescoui::scene3d)
 	set_target_properties(affrescoui_perf_modello PROPERTIES CXX_EXTENSIONS OFF)

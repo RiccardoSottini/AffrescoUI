@@ -1,11 +1,11 @@
 /// @file
-/// Unit tests for the language's library and its seams (modules/lisp, README.md "The library"): entries compiled
+/// Unit tests for the language's library and its seams (modules/shared/lisp, README.md "The library"): entries compiled
 /// on first use and blind to a program's definitions, a library macro's guard, qualified names, hints for names the
 /// language doesn't have, the reader's forms after '#', and that no name of the language is a host's step or
 /// expression function but for today's overlaps.
 
-#include "../../modules/lisp/src/library/Library.hpp"
-#include "../../modules/lisp/src/machine/Machine.hpp"
+#include "../../modules/shared/lisp/src/library/Library.hpp"
+#include "../../modules/shared/lisp/src/machine/Machine.hpp"
 #include "ExpressionFunctions.hpp"
 #include "StepRegistry.hpp"
 

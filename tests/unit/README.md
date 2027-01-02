@@ -14,7 +14,7 @@ cmake -S . -B build -G Ninja && cmake --build build   # AFFRESCOUI_BUILD_TESTS i
 
 A window's logic needs no display: the tests of what happens on a window (layout, input, focus, timers, review
 steps, a screen's properties) use a **headless window** and a clock they move by hand, from
-`modules/render/src/Headless.hpp` (`detail::createHeadlessWindow`, `detail::ManualClock`), so they run in every CI
+`modules/ui/render/src/Headless.hpp` (`detail::createHeadlessWindow`, `detail::ManualClock`), so they run in every CI
 job and never sleep. Only drawing needs an OpenGL context: the tests of pictures are a separate program,
 `affrescoui_window_tests`, made of the files in `window/`, which runs where the rendering check runs: on a desktop, or under Xvfb on Linux, as in CI.
 
@@ -46,7 +46,7 @@ The main files, not all of them: each file's `@file` comment, its first lines, s
 | `audio_capture.cpp` | `audio::Capture` on a device without hardware: blocks of silence until it is let go; no test opens a real microphone |
 | `checker.cpp` | `format` checker: tables of screens and their findings, the revision policy, the templates (none) |
 | `painter.cpp` | What a `Panel` asks its `Painter` to draw (shadow, rounded fill, border), and a `Painter`'s fallbacks |
-| `png.cpp` | The PNG encoder behind `render` (`modules/screen/src/Png.hpp`): each image decoded again and compared |
+| `png.cpp` | The PNG encoder behind `render` (`modules/ui/screen/src/Png.hpp`): each image decoded again and compared |
 | `rules.cpp` | `format::Rules::checkChange`: control steps, and the actions, handlers and `run`s that reach them |
 | `lisp_typed.cpp` | What `evaluate` gives the person's authority to: only what they typed, and the attacks, one per way text gets into a buffer |
 | `lisp_gate.cpp` | Attacks from the independent review of the language: its natives, work no budget saw, what advice can keep or read, a JSON app staying static |
@@ -87,7 +87,7 @@ The main files, not all of them: each file's `@file` comment, its first lines, s
   test files don't touch a shared file.
 - A new expression is one more row in the table in `expressions.cpp`: the value, and its result or the error text.
 - Tests pin behaviour through the public headers. Private ones are fine when a module's logic lives there:
-  `modules/format/src` and its sub-folders are on the include path for `Expression.hpp`. Don't make a header public for a test.
+  `modules/ui/format/src` and its sub-folders are on the include path for `Expression.hpp`. Don't make a header public for a test.
 - Tests don't need a display or a network, so they run anywhere, CI included. Use a headless window for anything
   that happens on a window; only the files in `window/` need OpenGL. A test that needs files makes them in a temporary folder of its own and removes it
   (`history.cpp`, `sockets.cpp`, `peers.cpp`, `screen.cpp`); `protocol.cpp` reads `SCREEN_FORMAT.md`, `text.cpp`,

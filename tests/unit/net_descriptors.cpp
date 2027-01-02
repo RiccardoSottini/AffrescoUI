@@ -2,7 +2,7 @@
 /// The network module's sockets are the host's only: close-on-exec, so no program the host starts (a browser
 /// opened for a sign-in, a shell) holds a connection or a listener.
 
-#include "Tcp.hpp" // modules/net/src
+#include "Tcp.hpp" // modules/shared/net/src
 
 #include <doctest/doctest.h>
 

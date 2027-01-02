@@ -1,5 +1,5 @@
 /// @file
-/// The editor server's nREPL protocol (modules/net/src/nrepl): every operation's replies and statuses, the
+/// The editor server's nREPL protocol (modules/shared/net/src/nrepl): every operation's replies and statuses, the
 /// sessions of a connection, and pairing: nothing of the app is read or evaluated before the person says yes.
 
 #ifndef __EMSCRIPTEN__ // a page can't listen for an editor: the protocol isn't built there

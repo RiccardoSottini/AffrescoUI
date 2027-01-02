@@ -1,5 +1,5 @@
 /// @file
-/// How much of a change the assistant shows (modules/intelligence, `assistant.view` and `assistant.saveView`): one
+/// How much of a change the assistant shows (modules/ui/intelligence, `assistant.view` and `assistant.saveView`): one
 /// choice for every app, kept beside the provider, which only the person's own press makes: never an action a timer, a
 /// peer or an agent's reply runs.
 

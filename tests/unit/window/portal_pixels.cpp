@@ -5,7 +5,7 @@
 /// the outline, the document and the picture an agent asks for (`render_screen`, detail::OffscreenImages) are the
 /// same with portals open as with none, and drawing that picture leaves the portals' pixels as they were.
 
-#include "pictures/OffscreenImages.hpp" // modules/screen/src
+#include "pictures/OffscreenImages.hpp" // modules/ui/screen/src
 
 #include <affresco/affresco.hpp>
 #include <affresco/format/Rules.hpp>

@@ -2,7 +2,7 @@
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"$id": "https://github.com/RiccardoSottini/AffrescoUI/schema/affrescoui-package.schema.json",
 	"title": "AffrescoUI Package",
-	"description": "A shared version of an app, in one file ending in .affresco.json: the version's source document, what turns it back into the release it was made from, and (kind \"app\") that release's files. A package is untrusted input: installing one is a proposal the person reviews and accepts, limited by the capabilities they grant. Specification: SCREEN_FORMAT.md, \"Apps: app.json\", and modules/format/src/packages/README.md. Limits: the file at most 16 MiB, 1024 files of at most 4 MiB each.",
+	"description": "A shared version of an app, in one file ending in .affresco.json: the version's source document, what turns it back into the release it was made from, and (kind \"app\") that release's files. A package is untrusted input: installing one is a proposal the person reviews and accepts, limited by the capabilities they grant. Specification: SCREEN_FORMAT.md, \"Apps: app.json\", and modules/ui/format/src/packages/README.md. Limits: the file at most 16 MiB, 1024 files of at most 4 MiB each.",
 	"type": "object",
 	"required": [
 		"format",

@@ -69,7 +69,7 @@ Beyond this machine it needs a proxy that ends TLS ([`deploy`](deploy/README.md)
 
 `affrescoui_server --folder` keeps screen documents and their history on disk and shares them, live, with the people its
 token file names. Every person connects over WebSocket with a token, opens a document and speaks
-the live protocol on it (the same one a host's peers speak, `modules/channel`), with the document's permissions
+the live protocol on it (the same one a host's peers speak, `modules/shared/channel`), with the document's permissions
 (SCREEN_FORMAT.md, "permissions"), plus presence (who is where) and leases (a part of the document one person holds
 for a while).
 

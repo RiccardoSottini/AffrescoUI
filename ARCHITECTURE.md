@@ -16,19 +16,21 @@ Three layers, each made only of the one below it:
 
 ```text
 apps     folders of files: screen documents, an app.json, seed data, assets  (examples/, run by the Launcher)
-themes   kits' components and themes' design tokens, as JSON              (modules/themes)
+themes   kits' components and themes' design tokens, as JSON              (modules/ui/themes)
 engine   mechanisms only: the format, layout, rendering, version control  (every other module)
 ```
 
 The engine knows no kit, theme or app: a document's `"use"` of a component it doesn't define, or its `@kit.surface`,
-is looked up in the `ComponentLibrary` a program installs (`core`), which `modules/themes` fills from its JSON files.
+is looked up in the `ComponentLibrary` a program installs (`core`), which `modules/ui/themes` fills from its JSON files.
 `format` never links `themes`; `screen` (the composition root) and the other entry points (the command-line tool, the
-server, the C API through `screen`, the tests) install it. A kit or a theme is more JSON in `modules/themes`, never C++
+server, the C API through `screen`, the tests) install it. A kit or a theme is more JSON in `modules/ui/themes`, never C++
 in the engine, and an app's own components win over the kits'.
 
 ## The modules
 
-Twenty modules, one CMake target each. The diagram shows the main ones, and the table lists them all. They depend on
+Twenty modules, one CMake target each, in three folders: `modules/shared` (what both sides are made of, with no window),
+`modules/ui` (what draws, or needs something drawn) and `modules/server` (what serves more than one person). `shared`
+reaches neither side, and the sides never reach each other. The diagram shows the main ones, and the table lists them all. They depend on
 each other only as the arrows and the table's last column show, and anything else crossing a module boundary goes
 through an interface in `core`. `automation`, on top, plays a screen's scenarios through the public API (plus the render
 module's headless window, which isn't public yet).
@@ -75,35 +77,35 @@ flowchart TB
 
 | Module | Target | Role | Implements | Uses |
 |---|---|---|---|---|
-| [`core`](modules/core/README.md) | `affrescoui::core` | The interfaces between modules (headers only) | | |
-| [`render`](modules/render/README.md) | `affrescoui::render` | Windows, the panel tree, layout, text, input, OpenGL | `Executor` (`Application`) | |
-| [`format`](modules/format/README.md) | `affrescoui::format` | The screen format: validation, the checker, expressions, the runtime | `DocumentRules` (`Rules`), `VersionObserver` (the runtime) | `VersionControl`, `render`, `data`, `lisp`, `services`, `audio`, `export`, `imaging`, `scene3d` |
-| [`themes`](modules/themes/README.md) | `affrescoui::themes` | The kits' components and the themes' design tokens, as JSON files built in | `ComponentLibrary` | |
-| [`notation`](modules/notation/README.md) | `affrescoui::notation` | The notations documents are written in: JSON, and Lisp (S-expressions spelling the same tree); reading and writing either | | |
-| [`lisp`](modules/lisp/README.md) | `affrescoui::lisp` | The Lisp language: reader, compiler, machine, its own functions, programs split into definitions and built purely into a tree, documents holding them; its one way out is the primitives a host registers | | `notation` |
-| [`services`](modules/services/README.md) | `affrescoui::services` | Local programs and folders a screen may use, each granted by the host: files, watches, processes, terminals, JSON-RPC and debug adapters | `Services` (`ServiceRegistry`) | |
-| [`net`](modules/net/README.md) | `affrescoui::net` | HTTP(S), server-sent events and WebSocket clients, sign-in, remote peers and the person's other devices | `network::Network` (`Client`) | |
-| [`export`](modules/export/README.md) | `affrescoui::export` | What a window shows, as a vector PDF | | `render` |
-| [`imaging`](modules/imaging/README.md) | `affrescoui::imaging` | Layered images on tiles, composited on the CPU or the GPU | | `render` |
-| [`scene3d`](modules/scene3d/README.md) | `affrescoui::scene3d` | 3D scenes: meshes, materials, animation, glTF files and their renderer | | `render` |
-| [`data`](modules/data/README.md) | `affrescoui::data` | The records: typed models, a SQLite store per app, queries, the journal, migrations, CSV import | | |
-| [`vcs`](modules/vcs/README.md) | `affrescoui::vcs` | Version control of any JSON document | `VersionControl` (`Repository`) | `DocumentRules` |
-| [`channel`](modules/channel/README.md) | `affrescoui::channel` | Transports and the live protocol | `Channel` | `Executor`, `VersionControl`, `ScreenImages`, `notation` |
-| [`screen`](modules/screen/README.md) | `affrescoui::affrescoui` | The composition root, `affresco::Screen` | `ScreenImages` | every module above, `audio` included |
-| [`audio`](modules/audio/README.md) | `affrescoui::audio` | Sound: an output that mixes voices of files, bytes, streams and generators (miniaudio); optional (`AFFRESCOUI_AUDIO`) | | `Executor` |
-| [`speech`](modules/speech/README.md) | `affrescoui::speech` | What the person says as text: a speech-to-text server on their own computer, or macOS's recogniser on the device, behind the `microphone` capability | `speech::Recogniser` | `core`, `net`, `audio` |
-| [`automation`](modules/automation/README.md) | `affrescoui::automation` | Scenarios: the checks a screen ships with, played headless, pictures against golden images | | `screen` |
-| [`intelligence`](modules/intelligence/README.md) | `affrescoui::intelligence` | The providers an app's assistant asks (APIs, or a command line the person has), configured by JSON, behind the `assistant` capability | | `screen`, `net`, `services`, `speech` |
-| [`capi`](modules/capi/README.md) | `affrescoui::capi` | The C API, `affresco/affresco.h`, for C hosts and other languages (`bindings/python`) | | `screen` |
+| [`core`](modules/shared/core/README.md) | `affrescoui::core` | The interfaces between modules (headers only) | | |
+| [`render`](modules/ui/render/README.md) | `affrescoui::render` | Windows, the panel tree, layout, text, input, OpenGL | `Executor` (`Application`) | |
+| [`format`](modules/ui/format/README.md) | `affrescoui::format` | The screen format: validation, the checker, expressions, the runtime | `DocumentRules` (`Rules`), `VersionObserver` (the runtime) | `VersionControl`, `render`, `data`, `lisp`, `services`, `audio`, `export`, `imaging`, `scene3d` |
+| [`themes`](modules/ui/themes/README.md) | `affrescoui::themes` | The kits' components and the themes' design tokens, as JSON files built in | `ComponentLibrary` | |
+| [`notation`](modules/shared/notation/README.md) | `affrescoui::notation` | The notations documents are written in: JSON, and Lisp (S-expressions spelling the same tree); reading and writing either | | |
+| [`lisp`](modules/shared/lisp/README.md) | `affrescoui::lisp` | The Lisp language: reader, compiler, machine, its own functions, programs split into definitions and built purely into a tree, documents holding them; its one way out is the primitives a host registers | | `notation` |
+| [`services`](modules/ui/services/README.md) | `affrescoui::services` | Local programs and folders a screen may use, each granted by the host: files, watches, processes, terminals, JSON-RPC and debug adapters | `Services` (`ServiceRegistry`) | |
+| [`net`](modules/shared/net/README.md) | `affrescoui::net` | HTTP(S), server-sent events and WebSocket clients, sign-in, remote peers and the person's other devices | `network::Network` (`Client`) | |
+| [`export`](modules/ui/export/README.md) | `affrescoui::export` | What a window shows, as a vector PDF | | `render` |
+| [`imaging`](modules/ui/imaging/README.md) | `affrescoui::imaging` | Layered images on tiles, composited on the CPU or the GPU | | `render` |
+| [`scene3d`](modules/ui/scene3d/README.md) | `affrescoui::scene3d` | 3D scenes: meshes, materials, animation, glTF files and their renderer | | `render` |
+| [`data`](modules/shared/data/README.md) | `affrescoui::data` | The records: typed models, a SQLite store per app, queries, the journal, migrations, CSV import | | |
+| [`vcs`](modules/shared/vcs/README.md) | `affrescoui::vcs` | Version control of any JSON document | `VersionControl` (`Repository`) | `DocumentRules` |
+| [`channel`](modules/shared/channel/README.md) | `affrescoui::channel` | Transports and the live protocol | `Channel` | `Executor`, `VersionControl`, `ScreenImages`, `notation` |
+| [`screen`](modules/ui/screen/README.md) | `affrescoui::affrescoui` | The composition root, `affresco::Screen` | `ScreenImages` | every module above, `audio` included |
+| [`audio`](modules/ui/audio/README.md) | `affrescoui::audio` | Sound: an output that mixes voices of files, bytes, streams and generators (miniaudio); optional (`AFFRESCOUI_AUDIO`) | | `Executor` |
+| [`speech`](modules/ui/speech/README.md) | `affrescoui::speech` | What the person says as text: a speech-to-text server on their own computer, or macOS's recogniser on the device, behind the `microphone` capability | `speech::Recogniser` | `core`, `net`, `audio` |
+| [`automation`](modules/ui/automation/README.md) | `affrescoui::automation` | Scenarios: the checks a screen ships with, played headless, pictures against golden images | | `screen` |
+| [`intelligence`](modules/ui/intelligence/README.md) | `affrescoui::intelligence` | The providers an app's assistant asks (APIs, or a command line the person has), configured by JSON, behind the `assistant` capability | | `screen`, `net`, `services`, `speech` |
+| [`capi`](modules/ui/capi/README.md) | `affrescoui::capi` | The C API, `affresco/affresco.h`, for C hosts and other languages (`bindings/python`) | | `screen` |
 
-Outside the library: `apps/host` (the stock host, which opens an app's folder), `apps/server` (the document server),
+Outside the library: `apps/ui/launcher` (the stock host, which opens an app's folder), `apps/server` (the document server),
 `examples/` (the apps, each a folder with an `app.json` or an `app.lisp`, the Launcher among them), `mcp/` (an MCP
 server that is a peer like any other), `tools/` (the `affrescoui` command-line tool), and `tests/` (`unit`, `render`,
 `fuzz`, `perf`, `package`). The rendering check (`tests/render`) is scenarios whose expectations are pictures.
 
 Rules that hold across the layers:
-- **No public header exposes OpenGL or GLFW.** The panels' OpenGL calls are in `modules/render/src/gl/`; `imaging` and
-  `scene3d` draw their own content into `surface` nodes. The library's GLFW calls are in `modules/render/src/platform/`.
+- **No public header exposes OpenGL or GLFW.** The panels' OpenGL calls are in `modules/ui/render/src/gl/`; `imaging` and
+  `scene3d` draw their own content into `surface` nodes. The library's GLFW calls are in `modules/ui/render/src/platform/`.
   `Window` and `Application` reach them through the platform layer and the renderer interface, so a window's logic also
   runs headless, without either.
 - **One thread runs the UI.** Everything runs on the main thread, inside `Application::run`. Threads that read sockets
@@ -241,28 +243,28 @@ Today an application extends the library at these points:
 
 Inside the library, the format grows by registration: node types (`TypeRegistry`), steps
 (`StepRegistry`) and document sections (`SectionRegistry`) register from their own files, so a new widget, step
-group or section is a new file (`modules/format/README.md` has the recipes). The runtime itself is a composition
+group or section is a new file (`modules/ui/format/README.md` has the recipes). The runtime itself is a composition
 root, `format::Engine`, with eight subsystems: document context, builder, reconciler, properties, events, steps,
 scheduler and catalog. The catalog agents read is built from the registries.
 
 A window's logic runs without a display: the platform layer (`platform::Platform`, `NativeWindow`) and the
 renderer (`detail::Renderer`) are internal interfaces, and a window built without them is headless. Every window
-reads one `Clock`; the tests use a headless window and a manual clock (`modules/render/src/Headless.hpp`, internal
+reads one `Clock`; the tests use a headless window and a manual clock (`modules/ui/render/src/Headless.hpp`, internal
 for now).
 
 Layout and drawing follow the change. A setter marks its panel dirty and its ancestors as having a dirty
 descendant; a layout pass skips each subtree whose inputs are the same and where nothing changed, and rows, columns
-and grids are pure functions of measured sizes (`modules/render/src/layout/`). Each panel keeps what it drew; a frame
+and grids are pure functions of measured sizes (`modules/ui/render/src/layout/`). Each panel keeps what it drew; a frame
 records again only the panels that changed or moved, and draws only where they were and are, into a canvas that keeps
 its pixels, with a full frame as the fallback. Every capture of the rendering check is also drawn from scratch and must
 be the same.
 
 Expressions are lowered once into typed nodes and run on small values that read the state in place
-(`modules/format/README.md`). Each version of a document is compiled once into nodes whose properties are typed slots
+(`modules/ui/format/README.md`). Each version of a document is compiled once into nodes whose properties are typed slots
 with compiled bindings: an update evaluates only the dynamic values, and leaves alone a panel whose values,
 compiled node and theme are those it applied last.
 
-An update costs what it touches (`modules/format/README.md`, "Cost follows the change"). Every value a panel
+An update costs what it touches (`modules/ui/format/README.md`, "Cost follows the change"). Every value a panel
 shows, every list of children, computed value, query, `watch` and scope variable is a reader that records the places
 of the state it read; an index keeps the readers by place. A step records the places it wrote, and the update after
 the event looks them up and runs only their readers, in the order of the panels: a computed value whose new value is
@@ -273,9 +275,9 @@ look up (a resize, a new theme, a revision of styles or components) updates ever
 (`AFFRESCOUI_VERIFY_UPDATES=1`) checks every partial update against a full one.
 
 A history keeps each commit as a delta from its parent, with a snapshot every 64
-commits, and packs its files on disk (`modules/vcs/README.md`).
+commits, and packs its files on disk (`modules/shared/vcs/README.md`).
 
-Text is shaped with HarfBuzz and rasterised with FreeType (`modules/render/README.md`): runs of one face and
+Text is shaped with HarfBuzz and rasterised with FreeType (`modules/ui/render/README.md`): runs of one face and
 one script, each character from the first font of a `fonts` fallback list that has it, colour emoji on colour atlas
 pages in the same batch as the text, and shaped text cached by line and by word. A screen's fonts live in a bounded
 `FontCache`, which drops the least recently used fonts nothing holds.
@@ -295,7 +297,7 @@ sizes that double, fits the exponent, and CI fails when one rises more than 0.15
 The root `CMakeLists.txt` holds the options, the pinned dependencies (GLFW, nlohmann/json, and FreeType and HarfBuzz
 in `cmake/AffrescoUIText.cmake`; doctest for the tests),
 the warnings and `affrescoui_module()`, and adds the modules in dependency order. Each module lists its own sources
-in `modules/<name>/CMakeLists.txt`. The unit tests and the window tests are found by a glob (`tests/unit/*.cpp`,
+in `modules/<group>/<name>/CMakeLists.txt`. The unit tests and the window tests are found by a glob (`tests/unit/*.cpp`,
 `tests/unit/window/*.cpp`), and the rendering check reads every `tests/render/scenarios/*.json`, so a new test file
 or scenario file needs no edit to a shared list. `cmake/AffrescoUIInstall.cmake` installs the libraries and the
 `find_package(AffrescoUI)` package. The API reference is built with Doxygen (`doxygen Doxyfile`, into

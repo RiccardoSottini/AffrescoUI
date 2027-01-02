@@ -1,11 +1,11 @@
 /// @file
-/// The text nREPL clients evaluate for themselves (modules/net/src/nrepl/ClientForms.hpp): each kind
+/// The text nREPL clients evaluate for themselves (modules/shared/net/src/nrepl/ClientForms.hpp): each kind
 /// recognised with and without leading comments and white space, answered without the program, and what must not be
 /// recognised.
 
 #ifndef __EMSCRIPTEN__ // a page can't listen for an editor: the protocol isn't built there
 
-#include "nrepl/ClientForms.hpp" // modules/net/src
+#include "nrepl/ClientForms.hpp" // modules/shared/net/src
 #include "nrepl_fakes.hpp"
 
 #include <doctest/doctest.h>
@@ -78,7 +78,7 @@ TEST_CASE("nrepl_client_forms: ten texts that are the program's, not a client's"
 
 TEST_CASE("nrepl_client_forms: an accepted limit: a text that only quotes a client's namespace is answered nil") {
 	// The scanner reads names, not strings' meaning: "conjure.internal" inside a string still reads as a client's
-	// own setup. Nothing runs, and the answer is nil (modules/net/README.md says so too).
+	// own setup. Nothing runs, and the answer is nil (modules/shared/net/README.md says so too).
 	CHECK(recogniseClientForm("(println \"conjure.internal\")").kind == ClientFormKind::ClientSetup);
 }
 

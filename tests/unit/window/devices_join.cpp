@@ -1,12 +1,12 @@
 /// @file
 /// "Open on another device" and "Join a running app" from end to end, in one process: a home that shares an app
-/// (apps/host/Devices.hpp over the real network link, on the loopback) and a window that joins it from the link
-/// (apps/host/Joined.hpp). Every step is the person's press or key in one of the hidden windows.
+/// (apps/ui/launcher/Devices.hpp over the real network link, on the loopback) and a window that joins it from the link
+/// (apps/ui/launcher/Joined.hpp). Every step is the person's press or key in one of the hidden windows.
 
-#include "../../../apps/host/Devices.hpp"
-#include "../../../apps/host/DevicesLink.hpp"
-#include "../../../apps/host/Join.hpp"
-#include "../../../apps/host/Joined.hpp"
+#include "../../../apps/ui/launcher/Devices.hpp"
+#include "../../../apps/ui/launcher/DevicesLink.hpp"
+#include "../../../apps/ui/launcher/Join.hpp"
+#include "../../../apps/ui/launcher/Joined.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/net/DeviceLink.hpp>

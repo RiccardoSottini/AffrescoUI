@@ -4,9 +4,9 @@
 #include "Cli.hpp"
 #include "JsonText.hpp"
 
-#include "SocketDir.hpp" // from apps/shared: the socket folder's checks, shared with affrescoui_launcher
+#include "SocketDir.hpp" // from apps/ui/shared: the socket folder's checks, shared with affrescoui_launcher
 #ifndef __EMSCRIPTEN__
-#include "EditorPort.hpp" // from apps/shared: the .nrepl-port file, shared with affrescoui_launcher
+#include "EditorPort.hpp" // from apps/ui/shared: the .nrepl-port file, shared with affrescoui_launcher
 #endif
 
 #include <affresco/affresco.hpp>
@@ -14,7 +14,7 @@
 #include <affresco/core/Portable.hpp>        // environmentVariable()
 #include <affresco/notation/Notation.hpp>
 
-#include "Png.hpp" // the library's PNG encoder (modules/screen/src)
+#include "Png.hpp" // the library's PNG encoder (modules/ui/screen/src)
 
 #include <algorithm>
 #include <array>

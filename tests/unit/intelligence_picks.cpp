@@ -1,10 +1,10 @@
 /// @file
-/// What the person pointed at, as the in-process agent reads it (modules/intelligence/src/Picks.hpp): a
+/// What the person pointed at, as the in-process agent reads it (modules/ui/intelligence/src/Picks.hpp): a
 /// request's picks kept to their bounds, a first message that starts from the element and the definition that built
 /// it instead of the whole screen, the rules for it only when there are picks, and the bytes it saves on the examples.
 /// Driven like intelligence_agent.cpp, with a stand-in screen and claude-code answering from a list.
 
-#include "../../modules/intelligence/src/Picks.hpp"
+#include "../../modules/ui/intelligence/src/Picks.hpp"
 
 #include <affresco/intelligence/Agent.hpp>
 #include <affresco/intelligence/ScreenQueries.hpp>

@@ -574,7 +574,7 @@ def header_of(path, note):
 
 
 def namespace_of(path):
-    """The ns label of a program file (modules/lisp/reference/namespaces.md): the app's name, then the folders below its
+    """The ns label of a program file (modules/shared/lisp/reference/namespaces.md): the app's name, then the folders below its
     lisp/ folder and the file's name, `examples/forge/lisp/features/debug/debug.json` as `forge.features.debug.debug`.
     Outside a lisp/ folder, the file's folder is the app's."""
     folders = os.path.abspath(path).split(os.sep)
@@ -851,7 +851,7 @@ def cut_out(text, cut, taken):
 
 def language_words():
     """The plain words the language runs: every list of words/ (Words.hpp, languageWordLists)."""
-    folder = os.path.join(ROOT, "modules", "notation", "include", "affresco", "notation", "words")
+    folder = os.path.join(ROOT, "modules", "shared", "notation", "include", "affresco", "notation", "words")
     found = set()
     for name in sorted(os.listdir(folder)):
         with open(os.path.join(folder, name), encoding="utf-8") as words:

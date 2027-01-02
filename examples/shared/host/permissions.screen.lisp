@@ -1,6 +1,6 @@
 ;;; permissions.screen.lisp --- the host's question before it opens an app
 ;;;
-;;; What the app asks for, from its app.json (apps/host/Permissions.cpp), each capability with the app's reason (none
+;;; What the app asks for, from its app.json (apps/ui/launcher/Permissions.cpp), each capability with the app's reason (none
 ;;; for a screen without an app.json), all checked to start; a click anywhere on a card flips it. The host gives the app
 ;;; with the native permissions.app and takes the person's answer with permissions.decide; closing the window allows
 ;;; nothing, and the host asks again next time. It is read from the host's assets, never from the app.

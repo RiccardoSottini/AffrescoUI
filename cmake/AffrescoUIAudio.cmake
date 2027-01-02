@@ -1,11 +1,11 @@
 # The audio module's backend, included by CMakeLists.txt: miniaudio 0.11.25 (public domain or MIT No Attribution) plays
 # to the system's output (CoreAudio, WASAPI, AAudio, PulseAudio or ALSA, those of Android and Linux loaded at run
 # time) and decodes WAV, FLAC and MP3. One header, downloaded at a pinned commit and checked by its hash like the other
-# dependencies; compiled once (modules/audio/src/Miniaudio.c) without the strict warnings. It is built without its encoders, generators,
+# dependencies; compiled once (modules/ui/audio/src/Miniaudio.c) without the strict warnings. It is built without its encoders, generators,
 # resource manager, node graph and high-level engine: the module mixes its own voices. AFFRESCOUI_AUDIO=OFF leaves
 # the module out: screens' "audio" steps then say the build has no audio. The browser build leaves it out too (it has
 # no threads, which the event thread and the stream decoder need).
-option(AFFRESCOUI_AUDIO "Build the audio module (modules/audio) and play screens' sounds, through miniaudio" ON)
+option(AFFRESCOUI_AUDIO "Build the audio module (modules/ui/audio) and play screens' sounds, through miniaudio" ON)
 if(EMSCRIPTEN)
 	set(AFFRESCOUI_AUDIO OFF CACHE BOOL "" FORCE)
 endif()

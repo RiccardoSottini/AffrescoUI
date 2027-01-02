@@ -1,9 +1,9 @@
 /// @file
-/// The host's lens chooser (apps/host/Lenses.cpp): the lenses a collection's shape fits and the chips that map its
-/// roles, the keys that open it (L, unless a text field has the keys or the document binds L; Mod+Shift+L always),
+/// The host's lens chooser (apps/ui/launcher/Lenses.cpp): the lenses a collection's shape fits and the chips that map
+/// its roles, the keys that open it (L, unless a text field has the keys or the document binds L; Mod+Shift+L always),
 /// the mark that shows after the pointer rests, and the lenses file, written and read back with its limits.
 
-#include "../../../apps/host/Lenses.hpp"
+#include "../../../apps/ui/launcher/Lenses.hpp"
 #include "Headless.hpp"
 
 #include <affresco/affresco.hpp>

@@ -243,7 +243,7 @@ before commands answers `this host is older and has no commands`.
 **Queries are tested** without a host: `python3 mcp/test_affrescoui_mcp.py` (ctest `mcp`). The outline, the outline
 map, `find_nodes`, one node and the guide's topics have one definition, `tests/intelligence/queries.json`: each case
 is a query and the text it gives, and both this test and the assistant's (`tests/unit/intelligence_queries.cpp`, on
-`modules/intelligence/src/ScreenQueries.cpp`) must give it. A change to a query changes that file, then both sides.
+`modules/ui/intelligence/src/ScreenQueries.cpp`) must give it. A change to a query changes that file, then both sides.
 
 There are no tools to accept or reject proposals, set the mode or revoke grants: only reviewers (the person, in the
 app or a client on `studio.sock`, as the template's `permissions.reviewers` says) can, and the host refuses those

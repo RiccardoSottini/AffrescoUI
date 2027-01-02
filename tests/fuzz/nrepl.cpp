@@ -1,10 +1,10 @@
 /// @file
-/// Fuzzes a connection's nREPL protocol (modules/net/src/nrepl/EditorLink.hpp) with an editor's messages: the
+/// Fuzzes a connection's nREPL protocol (modules/shared/net/src/nrepl/EditorLink.hpp) with an editor's messages: the
 /// input's first byte chooses how the person answers each pairing question (a bit a question: yes or no), the rest is
 /// decoded as bencode, message after message, and each message goes to a peer whose console does nothing. It must not
 /// crash, hang or keep more than the limits allow; once the person refused, the peer must answer nothing more.
 
-#include "../../modules/net/src/nrepl/EditorLink.hpp" // by its path: clang-tidy reads this file without its include folders
+#include "../../modules/shared/net/src/nrepl/EditorLink.hpp" // by its path: clang-tidy reads this file without its include folders
 
 #include <cstddef>
 #include <cstdint>

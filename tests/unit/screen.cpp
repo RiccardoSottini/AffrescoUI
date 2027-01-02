@@ -4,8 +4,8 @@
 
 #include <affresco/Screen.hpp>
 
-#include "StateFile.hpp"                // modules/screen/src
-#include "features/FeaturesService.hpp" // modules/screen/src
+#include "StateFile.hpp"                // modules/ui/screen/src
+#include "features/FeaturesService.hpp" // modules/ui/screen/src
 
 #include <doctest/doctest.h>
 

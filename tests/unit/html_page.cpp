@@ -1,5 +1,5 @@
 /// @file
-/// Unit tests for the html module (modules/html): what changed between two pages, the names a page can hold, and a
+/// Unit tests for the html module (modules/ui/html): what changed between two pages, the names a page can hold, and a
 /// file whose texts, whatever they are, stay texts.
 
 #include <affresco/html/Document.hpp>

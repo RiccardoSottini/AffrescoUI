@@ -1,5 +1,5 @@
 /// @file
-/// `affrescoui render --html` and `affrescoui check --html`: a screen as the elements of a web page (modules/html),
+/// `affrescoui render --html` and `affrescoui check --html`: a screen as the elements of a web page (modules/ui/html),
 /// without a display.
 
 #include "Cli.hpp"

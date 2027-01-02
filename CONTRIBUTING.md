@@ -33,7 +33,7 @@ A program run by hand (`./build/affrescoui_launcher`) shows its windows unless t
 `AFFRESCOUI_VERIFY_UPDATES=1` checks every partial update against a full one: after each update that ran only the
 readers of what changed, a full pass over the same panels must give the same values, or the screen reports the first
 node and property that differ. It makes every update cost a full one, so it is for tests. When you change
-`modules/format/src/updates/` (or what records reads or marks places), run the unit tests and the scenarios with it:
+`modules/ui/format/src/updates/` (or what records reads or marks places), run the unit tests and the scenarios with it:
 
 ```sh
 AFFRESCOUI_VERIFY_UPDATES=1 ctest --test-dir build -j 4 --timeout 900

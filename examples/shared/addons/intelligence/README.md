@@ -12,7 +12,7 @@ Launcher shows it in its Settings:
 { "id": "settingsIntelligence", "fill": true, "children": [{ "use": "intelligenceSettings" }] }
 ```
 
-It holds no code: it calls the host's `intelligence.*` natives (`Intelligence.hpp` in `modules/intelligence`), which
+It holds no code: it calls the host's `intelligence.*` natives (`Intelligence.hpp` in `modules/ui/intelligence`), which
 `affrescoui_launcher` registers only for the Launcher (started without a screen file), so no other screen, and no revision,
 can change the provider, its base URL or its key. Without them (any other host, the rendering check) it shows stand-in
 providers, and saving says the settings are changed in the Launcher.
@@ -31,7 +31,7 @@ providers, and saving says the settings are changed in the Launcher.
 
 ## Providers
 
-`modules/intelligence/providers.json` lists them, as data. The settings offer Claude Code (the person's own `claude`
+`modules/ui/intelligence/providers.json` lists them, as data. The settings offer Claude Code (the person's own `claude`
 command line and sign-in, run with no tools), GitHub Copilot (the person's own `copilot` command line, its GitHub
 sign-in from `copilot login` and subscription, run with no tools: the model is given none, not even an MCP server's,
 though the person's own MCP servers, plugins and hooks in `~/.copilot` may still start) and a Local LLM (a model on

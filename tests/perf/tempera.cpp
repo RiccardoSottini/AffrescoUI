@@ -1,5 +1,5 @@
 /// @file
-/// The "tempera" workloads: a 20,000 by 20,000 project of modules/imaging opened (its manifest read and the
+/// The "tempera" workloads: a 20,000 by 20,000 project of modules/ui/imaging opened (its manifest read and the
 /// fitted view composited from the tiles it inflates), panned at 100% (a 1280 by 800 view composited at a new place),
 /// and painted (a brush stroke across it, committed as a step). CPU only: the GPU compositor draws the same tiles.
 /// The same stroke is also played as a screen plays it, on a 4,000 by 4,000 image of an "images" section: through the

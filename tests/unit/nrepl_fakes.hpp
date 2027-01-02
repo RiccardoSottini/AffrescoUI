@@ -4,7 +4,7 @@
 /// What the nREPL protocol's tests share: a link in memory, a console that records what reaches it, a host
 /// whose pairing question the test answers, and helpers to build requests and read replies. No socket, no window.
 
-#include "nrepl/EditorLink.hpp" // modules/net/src
+#include "nrepl/EditorLink.hpp" // modules/shared/net/src
 
 #include "affresco/core/ProgramConsole.hpp"
 

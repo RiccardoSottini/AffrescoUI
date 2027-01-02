@@ -1,13 +1,13 @@
 # affrescoui: the Python binding
 
-A ctypes wrapper over the C API (`modules/capi`, `affresco/affresco.h`): load a screen document, read and change its
+A ctypes wrapper over the C API (`modules/ui/capi`, `affresco/affresco.h`): load a screen document, read and change its
 state, answer its actions and native calls, and drive it headless (scripted input, pictures as RGBA or PNG) or show it
 in a window. Not published; build it from this checkout.
 
 ```sh
 pip install ./bindings/python            # builds libaffresco with CMake (scikit-build-core) into the package
 # or, with a library already built (-DAFFRESCOUI_BUILD_CAPI_SHARED=ON):
-AFFRESCOUI_LIBRARY=build/modules/capi/libaffresco.dylib PYTHONPATH=bindings/python python3 ...
+AFFRESCOUI_LIBRARY=build/modules/ui/capi/libaffresco.dylib PYTHONPATH=bindings/python python3 ...
 ```
 
 `pip install ./bindings/python` fetches its build backend, pinned by version, into an isolated environment. To fetch

@@ -149,9 +149,9 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install pytest==9.2.0
-          AFFRESCOUI_LIBRARY="$PWD/build/modules/capi/libaffresco.so" PYTHONPATH=bindings/python \
+          AFFRESCOUI_LIBRARY="$PWD/build/modules/ui/capi/libaffresco.so" PYTHONPATH=bindings/python \
             xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" "$RUNNER_TEMP/venv/bin/python" -m pytest -q bindings/python/tests
-      - name: The embedding demo, both modes # modules/capi/example: a frame of each, written as PPM
+      - name: The embedding demo, both modes # modules/ui/capi/example: a frame of each, written as PPM
         if: success() || failure()
         run: |
           mkdir -p "$RUNNER_TEMP/embed"

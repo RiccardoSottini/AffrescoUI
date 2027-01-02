@@ -1,5 +1,5 @@
 /// @file
-/// Unit tests for the Clojure forms the Lisp language reads (modules/lisp/reference/reader.md): function
+/// Unit tests for the Clojure forms the Lisp language reads (modules/shared/lisp/reference/reader.md): function
 /// literals, reader conditionals, metadata, characters, Clojure's numbers, the refusals and their messages, and the
 /// forms the compiler takes on from Clojure: functions of many arities, catch with a class, finally, :strs, and repeat.
 #include <affresco/core/Json.hpp>

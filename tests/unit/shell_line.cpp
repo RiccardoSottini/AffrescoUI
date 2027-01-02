@@ -4,7 +4,7 @@
 /// (which may be fish, csh or cmd.exe, where single quotes don't protect a word).
 
 #include "Expression.hpp"
-#include "process/Process.hpp" // modules/services/src
+#include "process/Process.hpp" // modules/ui/services/src
 
 #include <affresco/affresco.hpp>
 

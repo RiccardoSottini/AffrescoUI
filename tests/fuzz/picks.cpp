@@ -1,5 +1,5 @@
 /// @file
-/// Fuzzes what the person pointed at or drew, as the in-process agent reads it (modules/intelligence/src/Picks.hpp):
+/// Fuzzes what the person pointed at or drew, as the in-process agent reads it (modules/ui/intelligence/src/Picks.hpp):
 /// any JSON as a request's "picks", through pointedAt() and pickBlock() against a small program and a small JSON
 /// screen, and the input itself through pickBlock(), as a caller that didn't clean it would pass it.
 ///

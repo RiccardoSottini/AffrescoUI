@@ -1,7 +1,7 @@
 # Shared
 
-What more than one example uses. How the programs find this folder and the templates: `apps/shared`
-([README](../../apps/shared/README.md)).
+What more than one example uses. How the programs find this folder and the templates: `apps/ui/shared`
+([README](../../apps/ui/shared/README.md)).
 
 | File | What it is |
 |---|---|

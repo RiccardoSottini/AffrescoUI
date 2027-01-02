@@ -1,10 +1,10 @@
 /// @file
-/// "Open on another device" (apps/host/Devices.hpp) without a window of its own or a network: what is shared while the
-/// panel opens and closes, devices come and go and a code is used or runs out, on a link that is a fake; and the
-/// panel's screen, in both notations, showing it and acting on it.
+/// "Open on another device" (apps/ui/launcher/Devices.hpp) without a window of its own or a network: what is shared
+/// while the panel opens and closes, devices come and go and a code is used or runs out, on a link that is a fake; and
+/// the panel's screen, in both notations, showing it and acting on it.
 
-#include "../../apps/host/Devices.hpp"
-#include "../../apps/host/HostScreens.hpp"
+#include "../../apps/ui/launcher/Devices.hpp"
+#include "../../apps/ui/launcher/HostScreens.hpp"
 #include "Headless.hpp"
 #include "Helpers.hpp"
 

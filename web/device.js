@@ -1,7 +1,7 @@
 /**
  * @file
  * The page a phone opens from the scanned code (device.html): starts the launcher as a mirror of the app that runs on
- * the computer (apps/host/Mirror.cpp), tells the person how the connection is, and fits the canvas to what they see of
+ * the computer (apps/ui/launcher/Mirror.cpp), tells the person how the connection is, and fits the canvas to what they see of
  * the page. The code's secret is after the address's `#`, which no browser sends: it is taken out of the address bar
  * before anything else runs, given to the program once, and kept nowhere. The ticket the program gets for later visits
  * stays in this origin's own storage.

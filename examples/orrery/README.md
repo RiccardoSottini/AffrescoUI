@@ -9,7 +9,7 @@ flights (Go to, Centre and Follow share one take-off and one landing), bodies mo
 eclipse finder. The one-step actions (the toggles, the time controls) stay data in the screen. `json/` beside it is the same app written in JSON, also by hand: the Launcher's Settings choose which one opens, the same scenarios check both, and `tools/notation/lisp_examples.py` leaves both alone.
 
 It was built by an outsider to the library, as a test of the public documentation. They had only `README.md`,
-`SCREEN_FORMAT.md`, `VERSION_CONTROL.md`, the public headers (`modules/*/include/`), the other examples, the
+`SCREEN_FORMAT.md`, `VERSION_CONTROL.md`, the public headers (`modules/*/*/include/`), the other examples, the
 `affrescoui` tool and `mcp/`. It is an example, not part of the library.
 
 ```

@@ -9,8 +9,8 @@
 /// a failure, for a person to look at); without, they play headless and draw nothing.
 ///
 /// Each window gets the host's lens chooser, Sculpt, Draw, form chooser, Style and the Toolbox that offers them
-/// (apps/host/Session.cpp, Session::openTools()), with no data folder, so nothing is kept between scenarios. Sculpt
-/// has no portals to cut out into: the automation module gives the window, not the application that would open a
+/// (apps/ui/launcher/Session.cpp, Session::openTools()), with no data folder, so nothing is kept between scenarios.
+/// Sculpt has no portals to cut out into: the automation module gives the window, not the application that would open a
 /// portal's window.
 ///
 /// A line is `{"file", "scenario", "failures": [{"step", "problem"}], "steps", "timeline": [...], "commits": [...],

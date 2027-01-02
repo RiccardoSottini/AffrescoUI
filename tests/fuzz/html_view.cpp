@@ -1,6 +1,6 @@
 /// @file
-/// Fuzzes what a page can send to the app it shows (modules/html): an address on the other end of a connection, or the
-/// page of the browser build.
+/// Fuzzes what a page can send to the app it shows (modules/ui/html): an address on the other end of a connection, or
+/// the page of the browser build.
 ///
 /// Each line is what a person did, as JSON, given to a view of a window with a field, an editor, a slider, a switch and
 /// an area that scrolls. Whatever comes, the changes the view answers with turn the page it had into the page it has.

@@ -1,5 +1,5 @@
 /// @file
-/// The settings' natives for a speech-to-text server on the person's computer (modules/intelligence,
+/// The settings' natives for a speech-to-text server on the person's computer (modules/ui/intelligence,
 /// `intelligence.speech`, `saveSpeech` and `testSpeech`): only a loopback address is taken, it is kept beside the
 /// providers and removed by an empty one, and a test sends silence, once. A fake network; no real server.
 

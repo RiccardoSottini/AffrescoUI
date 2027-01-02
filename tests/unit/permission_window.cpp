@@ -3,7 +3,7 @@
 /// shell or an interpreter is named for what it gives (AppCapability::runsAnyCommand()), the app's reason is quoted as
 /// the app's, a card grows with its text, and a click anywhere on it flips its box once.
 
-#include "../../apps/host/HostScreens.hpp"
+#include "../../apps/ui/launcher/HostScreens.hpp"
 #include "Headless.hpp"
 
 #include <affresco/affresco.hpp>

@@ -4,7 +4,7 @@
 Usage:
     python3 tests/package/headers.py [--check]
 
-The headers are those cmake/AffrescoUIInstall.cmake installs: modules/<module>/include/affresco/**/*.hpp for every
+The headers are those cmake/AffrescoUIInstall.cmake installs: modules/<group>/<module>/include/affresco/**/*.hpp for every
 module but the C API's. CMakeLists.txt here builds headers.cpp once per section, with AFFRESCOUI_HEADER set to its
 index, against the installed package. --check exits with 1 when headers.cpp is not up to date, writing nothing. Only
 the Python standard library is needed.
@@ -25,9 +25,9 @@ def headers():
     """The installed headers' include names, sorted: affresco/Screen.hpp, affresco/core/Json.hpp, ..."""
     names = []
     for module in MODULES:
-        include = os.path.join(ROOT, "modules", module, "include")
-        for path in glob.glob(os.path.join(include, "affresco", "**", "*.hpp"), recursive=True):
-            names.append(os.path.relpath(path, include).replace(os.sep, "/"))
+        for include in glob.glob(os.path.join(ROOT, "modules", "*", module, "include")):
+            for path in glob.glob(os.path.join(include, "affresco", "**", "*.hpp"), recursive=True):
+                names.append(os.path.relpath(path, include).replace(os.sep, "/"))
     return sorted(names)
 
 

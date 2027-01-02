@@ -1,5 +1,5 @@
 # Little CMS 2 (lcms2), the colour management of the imaging module: ICC profiles, conversions to the display, soft
-# proofing. Included by modules/imaging/CMakeLists.txt. Downloaded as its release archive, pinned by its hash like the
+# proofing. Included by modules/ui/imaging/CMakeLists.txt. Downloaded as its release archive, pinned by its hash like the
 # other dependencies; only its core library (src/, MIT) is compiled, into the imaging module: its plugins folder, under
 # the GPL, is never built. Profiles are parsed from memory, under imaging::Limits::profileBytes.
 

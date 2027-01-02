@@ -1,5 +1,5 @@
 /// @file
-/// Installs the shipped kits and themes (modules/themes) before a fuzz target runs, as a program's entry point
+/// Installs the shipped kits and themes (modules/ui/themes) before a fuzz target runs, as a program's entry point
 /// does: each target is built with this file, so the documents it reads find the kits' components and tokens.
 
 #include <affresco/themes/Themes.hpp>

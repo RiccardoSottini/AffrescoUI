@@ -80,7 +80,7 @@ def main():
         sys.exit(__doc__)
     build = os.path.abspath(sys.argv[1])
     with launch("afr-as-") as session:  # short: socket paths are limited to about 100 bytes
-        # The page asks the agents, so the host would ask the person first: they said no before (apps/host's
+        # The page asks the agents, so the host would ask the person first: they said no before (apps/ui/launcher's
         # grants.json), so the host attaches no agent of its own, and this one, over MCP, needs no grant
         os.makedirs(os.path.join(session.data, "apps", "e2e"))
         with open(os.path.join(session.data, "apps", "e2e", "grants.json"), "w", encoding="utf-8") as grants:
