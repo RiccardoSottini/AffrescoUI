@@ -113,7 +113,7 @@
     (= kind :share) (str (fixed (* 100 value) 1) " %")
     (string? value) value
     (sequential? value) (str/join ", " (map #(written nil %) value))
-    (boolean? value) (if value "✓" "")
+    (boolean? value) (if value (t "yes") "")
     (and (number? value) (= value (int value))) (str (int value))
     :else (pr-str value)))
 

@@ -23,7 +23,7 @@
        :live polite
        :align {:horizontal end :vertical center}
        :textColor ~(if (= connection.server.state "live") "@color.muted" "@color.warm")
-       :text ~(t (str "connection." connection.server.state)))
+       :text ~(t (if computed.is-out "connection.out" (str "connection." connection.server.state))))
      (label#light :style iconButton
        :icon ~(if (= theme "dark") "sun" "moon")
        :label ~(t "light")

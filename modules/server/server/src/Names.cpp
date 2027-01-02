@@ -83,6 +83,8 @@ telemetry::ProgramNames telemetryNames(const Program& program) {
 			                                    sort == telemetry::Sort::query || sort == telemetry::Sort::command
 			                                        ? refusers(program, *definition)
 													: std::vector<std::string>()));
+	for(const auto& [name, query] : Program::ownQueries()) // what every server answers is named too
+		if(!program.queries().contains(name)) names.definitions.push_back(namedOf(telemetry::Sort::query, query));
 	for(const Definition* resource : program.all("defresource"))
 		names.definitions.push_back(namedOf(resourceSort(resource->options.value("is", "")), *resource));
 	for(const Definition* workflow : program.all("defworkflow")) {

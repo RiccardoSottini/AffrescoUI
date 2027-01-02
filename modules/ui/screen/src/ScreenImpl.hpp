@@ -27,6 +27,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace affresco {
@@ -34,25 +35,32 @@ namespace affresco {
 namespace detail {
 
 /// The executor of the Screen's network: it forwards to the Screen's current executor, which the host may set
-/// after the network is made. Threads: post() from any, set() from the main thread.
+/// after the network is made. What is posted before that waits: a server on the same computer may answer while the
+/// screen is still being read. Threads: post() from any, set() from the main thread.
 class RelayExecutor final : public Executor {
 public:
-	/// Forwards a task to the current executor, or drops it if there is none.
+	/// Forwards a task to the current executor. Before the first one it is kept for it; once that one is gone, dropped.
 	/// @param task The task.
 	void post(std::function<void()> task) override {
 		const std::scoped_lock lock(mutex_);
 		if(target_) target_->post(std::move(task));
+		else if(!given_) early_.push_back(std::move(task));
 	}
-	/// Sets the executor tasks go to.
+	/// Sets the executor tasks go to, and gives it those that waited for one.
 	/// @param target The executor, or nullptr.
 	void set(Executor* target) noexcept {
 		const std::scoped_lock lock(mutex_);
 		target_ = target;
+		if(!target_) return;
+		given_ = true;
+		for(std::function<void()>& task : std::exchange(early_, {})) target_->post(std::move(task));
 	}
 
 private:
-	std::mutex mutex_;           ///< Guards target_.
-	Executor* target_ = nullptr; ///< See set().
+	std::mutex mutex_;                         ///< Guards the rest.
+	Executor* target_ = nullptr;               ///< See set().
+	bool given_ = false;                       ///< An executor was set once.
+	std::vector<std::function<void()>> early_; ///< What was posted before.
 };
 
 } // namespace detail

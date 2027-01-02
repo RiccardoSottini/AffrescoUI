@@ -4,6 +4,7 @@
 
 #include <affresco/Screen.hpp>
 
+#include "ScreenImpl.hpp"               // modules/ui/screen/src
 #include "StateFile.hpp"                // modules/ui/screen/src
 #include "features/FeaturesService.hpp" // modules/ui/screen/src
 
@@ -235,3 +236,24 @@ TEST_CASE("screen: a new state file is readable by its owner only, and one alrea
 	CHECK(std::string(std::istreambuf_iterator<char>(kept), {}) == "canary");
 }
 #endif
+
+TEST_CASE("screen: what the network says before the host gives an executor waits for it") {
+	/// Keeps what is posted.
+	struct Kept final : affresco::Executor {
+		std::vector<std::function<void()>> tasks; ///< In order.
+		void post(std::function<void()> task) override { tasks.push_back(std::move(task)); }
+	} host;
+	affresco::detail::RelayExecutor relay;
+	std::string said;
+	relay.post([&said] { said += "opened "; }); // a server on this computer answers while the screen is being read
+	relay.post([&said] { said += "welcome "; });
+	relay.set(&host);
+	relay.post([&said] { said += "changed"; });
+	REQUIRE(host.tasks.size() == 3);
+	for(const auto& task : host.tasks) task();
+	CHECK(said == "opened welcome changed");
+	relay.set(nullptr); // the host is gone: nothing is kept for it
+	relay.post([] {});
+	relay.set(&host);
+	CHECK(host.tasks.size() == 3);
+}

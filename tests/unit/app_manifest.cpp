@@ -247,6 +247,24 @@ TEST_CASE("app manifest: a screen that asks the agents uses the assistant, which
 	      std::vector<std::string>{"assistant"});
 }
 
+TEST_CASE("app manifest: the steps a program's functions run are used, as the ones it builds are") {
+	const auto uses = [](const std::string& name, const std::string& text) {
+		const json screen = {
+		    {"program", {{"app.lisp", {{"main", "(defscreen main (node :color white))"}, {name, text}}}}}};
+		std::vector<std::string> keys;
+		for(const AppCapability& capability : affresco::format::usedCapabilities(screen))
+			keys.push_back(capability.key());
+		return keys;
+	};
+	using Keys = std::vector<std::string>;
+	CHECK(uses("send", "(defn send [text] (when text (ask text)))") == Keys{"assistant"});
+	CHECK(uses("hear", "(defn hear [] (listen \"toggle\" :into \"state.draft\"))") == Keys{"microphone"});
+	CHECK(uses("hush", "(defn hush [] (listen \"stop\"))").empty()); // turning it off takes no permission
+	CHECK(uses("keep", "(defn keep [] (saveFile \"notes.txt\" :content \"a\"))") == Keys{"files"});
+	CHECK(uses("face", "(defview face [url] `(image :source ~url :width 8 :height 8))").empty()); // the element
+	CHECK(uses("ask", "(defn ask [] nil)").empty()); // a function of its own
+}
+
 TEST_CASE("app manifest: file dialogs use files, other windows use windows, each declared with a reason") {
 	json manifest = fullManifest();
 	manifest["capabilities"]["files"] = "Saves the notes where you choose.";

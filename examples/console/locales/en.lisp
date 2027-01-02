@@ -61,6 +61,8 @@
                 :connection.live "Live"
                 :connection.behind "Catching up"
                 :connection.offline "Can't be reached"
+                :connection.out "Signed out"
+                :yes "Yes"
                 :light "Light or dark"
                 :leave "Sign out"
                 :close "Close"

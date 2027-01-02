@@ -107,8 +107,9 @@ struct AppManifest {
 /// The capabilities a screen uses: its `connections`' origins (their sign-in's too), its `services`' roots and
 /// `process` programs, its `audio`, the microphone if a `listen` step starts it, the assistant if a step anywhere is an
 /// `ask`, files if one shows a file dialog
-/// (`saveFile`, `openFile`, `export`, an image's open or save), its other `windows`, and its `channels`. Each has no
-/// reason.
+/// (`saveFile`, `openFile`, `export`, an image's open or save), its other `windows`, and its `channels`. The steps its
+/// program's functions run count too, as their code names them (there an image's open doesn't say what it opens, and
+/// isn't counted). Each has no reason.
 /// @param document The screen, its includes merged.
 /// @return Them, each once, in that order.
 [[nodiscard]] std::vector<AppCapability> usedCapabilities(const json& document);

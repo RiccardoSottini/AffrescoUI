@@ -5,9 +5,13 @@
 
 #include "FeatureManifest.hpp" // parseRelease(): an app's release is written as a feature's
 
+#include "affresco/lisp/Document.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <functional>
+#include <memory>
 #include <set>
 #include <string>
 #include <string_view>
@@ -441,6 +445,73 @@ void addServices(std::vector<AppCapability>& used, const json& document) {
 	}
 }
 
+/// What a definition does with a step of the language.
+struct StepUse {
+	bool used = false;                ///< Whether its code names the step.
+	bool otherwise = false;           ///< Whether it also gives it something not written out.
+	std::vector<std::string> written; ///< The texts it writes out first.
+};
+
+/// What a definition does with a step, as its built code says.
+/// @param program The program.
+/// @param definition The definition's name.
+/// @param step The step.
+/// @return It.
+StepUse useOf(const lisp::BuiltProgram& program, const std::string& definition, const std::string& step) {
+	StepUse use;
+	const auto names = program.namesUsed.find(definition);
+	use.used = names != program.namesUsed.end() && std::ranges::contains(names->second, step);
+	const auto calls = program.namedCalls.find(definition);
+	if(calls != program.namedCalls.end()) {
+		use.otherwise = calls->second.otherwise.contains(step);
+		if(const auto texts = calls->second.texts.find(step); texts != calls->second.texts.end())
+			use.written = texts->second;
+	}
+	use.otherwise = use.otherwise || use.written.empty();
+	return use;
+}
+
+/// The names a program gives its definitions.
+/// @param program Its section.
+/// @return Them.
+std::set<std::string, std::less<>> definedIn(const json& program) {
+	std::set<std::string, std::less<>> names;
+	for(const auto& [file, entries] : program.items())
+		for(const auto& [name, text] : entries.items()) names.insert(name);
+	return names;
+}
+
+/// Adds the capabilities a program's functions use: what they build is in the document, and the steps they run as
+/// they are called are only in their code. A step that the program defines itself is its own function.
+/// @param used The capabilities so far.
+/// @param document The screen.
+void addProgram(std::vector<AppCapability>& used, const json& document) {
+	using Kind = AppCapability::Kind;
+	if(!lisp::hasProgram(document)) return;
+	const json section = lisp::effectiveProgram(document);
+	std::shared_ptr<const lisp::BuiltProgram> program;
+	try {
+		program = lisp::builtProgram(section);
+	} catch(const DocumentError&) {
+		return;
+	} // what can't be built runs nothing
+	const std::set<std::string, std::less<>> own = definedIn(section);
+	const auto any = [&](const char* step, bool computed, auto&& matters) {
+		return !own.contains(step) && std::ranges::any_of(program->namesUsed, [&](const auto& definition) {
+			const StepUse use = useOf(*program, definition.first, step);
+			return use.used && ((computed && use.otherwise) || std::ranges::any_of(use.written, matters));
+		});
+	};
+	const auto always = [](const std::string&) { return true; };
+	if(any("listen", true, [](const std::string& how) { return how != "stop" && how != "cancel"; }))
+		addCapability(used, {Kind::Microphone, "microphone", "", false});
+	if(any("ask", true, always)) addCapability(used, {Kind::Assistant, "assistant", "", false});
+	// `image` with no operation written out is the element, not the step
+	if(any("saveFile", true, always) || any("openFile", true, always) || any("export", true, always) ||
+	   any("image", false, [](const std::string& operation) { return operation == "save"; }))
+		addCapability(used, {Kind::Files, "files", "", false});
+}
+
 } // namespace
 
 std::string AppCapability::key() const {
@@ -518,6 +589,7 @@ std::vector<AppCapability> usedCapabilities(const json& document) {
 		addCapability(used, {Kind::Windows, "windows", "", false});
 	if(const auto channels = document.find("channels"); channels != document.end() && !channels->empty())
 		addCapability(used, {Kind::Channels, "channels", "", false});
+	addProgram(used, document);
 	return used;
 }
 

@@ -61,6 +61,8 @@
                 :connection.live "En directo"
                 :connection.behind "Poniéndose al día"
                 :connection.offline "No responde"
+                :connection.out "Sin sesión"
+                :yes "Sí"
                 :light "Claro u oscuro"
                 :leave "Salir"
                 :close "Cerrar"

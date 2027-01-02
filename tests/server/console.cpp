@@ -89,7 +89,8 @@ TEST_CASE("the Console, served: whoever keeps the server reads its pages, made f
 	// A call, in sentences
 	console.set("page", "traces");
 	(void)console.await("computed.rows", "placeOrder");
-	(void)console.value("(choose (:id (first computed.found)))");
+	CHECK(console.value("(filter #(str/blank? (:name %)) data.traces)") == "[]"); // every server's own queries too
+	(void)console.value("(choose (:id (first (filter #(= (:name %) \"placeOrder\") computed.found))))");
 	(void)console.await("state.trace", "\"");
 	(void)console.await("data.trace", "text");
 	for(const std::string& error : console.errors) FAIL_CHECK(error);

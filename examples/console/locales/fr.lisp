@@ -61,6 +61,8 @@
                 :connection.live "En direct"
                 :connection.behind "Mise à jour"
                 :connection.offline "Injoignable"
+                :connection.out "Déconnecté"
+                :yes "Oui"
                 :light "Clair ou sombre"
                 :leave "Se déconnecter"
                 :close "Fermer"

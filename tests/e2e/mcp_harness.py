@@ -137,6 +137,33 @@ class Mcp:
         stop(self.proc)
 
 
+class StudioPeer:
+    """A `studio` peer's connection to the host: one JSON object per line."""
+
+    def __init__(self, path):
+        """Connects to the host's studio socket, waiting for the host to open it; reads wait two minutes at most."""
+        self.socket, self.stream = connect(path, read_timeout=120)
+        self.next_id = 0
+
+    def send(self, message):
+        """Sends one message."""
+        self.stream.write((json.dumps(message) + "\n").encode())
+        self.stream.flush()
+
+    def until(self, wanted):
+        """Reads messages until one that wanted() accepts, and returns it."""
+        while True:
+            message = receive(self.stream)
+            if wanted(message):
+                return message
+
+    def ask(self, message):
+        """Sends a message with an id and returns the host's answer to it."""
+        self.next_id += 1
+        self.send({**message, "id": f"s{self.next_id}"})
+        return self.until(lambda answer: answer.get("id") == f"s{self.next_id}")
+
+
 def stop(process, terminate=False):
     """Waits CLOSE_TIMEOUT seconds for a process to exit, terminating it first if `terminate`; then kills it."""
     if process.poll() is not None:

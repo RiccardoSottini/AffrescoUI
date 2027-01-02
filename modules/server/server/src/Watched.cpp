@@ -57,6 +57,14 @@ telemetry::Outcome outcomeOf(const Span& span, Kind kind) {
 	return *refusal == "failed" ? Outcome::failed : Outcome::refused;
 }
 
+/// Whether the server asks itself again what somebody watches of its own (Program::ownQueries): each call would make
+/// another, and the newest traces would be of nothing else. @param span The call. @return Whether it does.
+bool looksAtItself(const Span& span) {
+	constexpr std::string_view watches = "watch ";
+	return span.binding.empty() && span.name.starts_with(watches) &&
+	       Program::ownQueries().contains(std::string_view(span.name).substr(watches.size()));
+}
+
 } // namespace
 
 /// The call, or a span inside it.
@@ -108,6 +116,10 @@ std::string Watched::began(const Span& span) {
 	if(!served_) return {};
 	Kind kind = Kind::run;
 	const telemetry::Definition definition = find(span.name, kind);
+	if(!call_ && (!open_.empty() || looksAtItself(span))) {
+		open_.push_back({.kind = kind}); // told of by nobody, and so is what is inside it
+		return {};
+	}
 	if(call_) {
 		// What telemetry has no word for (an event weighed for one watcher) is left out, with nothing lost
 		const bool known = static_cast<bool>(definition) || kind != Kind::step;
