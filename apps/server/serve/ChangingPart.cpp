@@ -95,9 +95,13 @@ json readJson(const std::filesystem::path& file) {
 	return value.is_discarded() ? json() : value;
 }
 
-/// Writes one, whole or not at all. @param file It. @param value What.
+/// Writes one, whole or not at all, in a folder that only its owner opens: it may hold what people proposed, and whose
+/// keys count. @param file It. @param value What.
 void writeJson(const std::filesystem::path& file, const json& value) {
 	std::filesystem::create_directories(file.parent_path());
+	std::error_code ignored; // where the disk keeps no such thing
+	std::filesystem::permissions(file.parent_path(), std::filesystem::perms::owner_all,
+	                             std::filesystem::perm_options::replace, ignored);
 	const std::filesystem::path next = file.string() + ".next";
 	{
 		std::ofstream out(next, std::ios::binary | std::ios::trunc);

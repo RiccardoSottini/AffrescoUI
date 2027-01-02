@@ -15,8 +15,10 @@ namespace affresco::serving::test {
 class Agent {
 public:
 	/// Connects and begins. @param evening The restaurant. @param token What signs it in.
-	Agent(const Evening& evening, const std::string& token)
-	    : port_(evening.serving->port()), client_(std::make_unique<HttpClient>(port_)),
+	Agent(const Evening& evening, const std::string& token) : Agent(evening.serving->port(), token) {}
+	/// Connects and begins. @param port The server's. @param token What signs it in.
+	Agent(std::uint16_t port, const std::string& token)
+	    : port_(port), client_(std::make_unique<HttpClient>(port_)),
 	      lines_("Content-Type: application/json\r\nAccept: application/json, "
 		         "text/event-stream\r\nAuthorization: Bearer " +
 		         token + "\r\n") {

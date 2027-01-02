@@ -3,7 +3,8 @@
 /// @file
 /// What a running server holds, and one run of its program: the records it read through the rules, what it wrote, and
 /// what it is asked to do. The pipeline is in Server.cpp, the rules in Access.cpp, queries in Asking.cpp, commands in
-/// Running.cpp, watches in Watching.cpp and the program's words in Host.cpp.
+/// Running.cpp, what a run and a viewer may take in Pacing.cpp, watches in Watching.cpp and the program's words in
+/// Host.cpp.
 
 #include "Conditions.hpp"
 #include "Older.hpp"
@@ -113,10 +114,13 @@ struct Session {
 		for(Holder& holder : holders) holder.letting.clear();
 		return std::exchange(action, std::move(what));
 	}
-	/// A caller's key as the journal keeps it: whoever was handed a grant has keys of their own, so that naming someone
-	/// else's gets them nothing. @param key The caller's. @return It.
+	/// A caller's key as the journal keeps it: whoever was handed a grant has keys of their own, and so has an agent,
+	/// so that naming someone else's gets them nothing: the answer kept under it may hold what they aren't given.
+	/// @param key The caller's. @return It.
 	[[nodiscard]] std::string ownKey(const std::string& key) const {
-		return key.empty() || holders.empty() ? key : key + " " + viewer.grant;
+		if(key.empty()) return key;
+		return key + (viewer.agent.empty() ? "" : " agent/" + viewer.agent) +
+		       (holders.empty() ? "" : " " + viewer.grant);
 	}
 };
 
@@ -145,6 +149,7 @@ struct Group {
 	json value;              ///< The answer now.
 	std::vector<Look> looks; ///< What it looked at.
 	std::size_t watches = 0; ///< How many watch it.
+	bool due = false;        ///< A write touched it, and those who watch it aren't told yet.
 };
 
 /// One watch.
@@ -163,6 +168,7 @@ struct Server::Impl {
 	std::unique_ptr<lisp::Interpreter> interpreter;        ///< Where the program is loaded.
 	Session* session = nullptr;                            ///< The run, or nullptr between two.
 	std::map<std::string, std::deque<std::int64_t>> paces; ///< When each viewer ran, in the last minute.
+	bool later = false;                                    ///< See Server::tellLater().
 	std::map<std::string, Group> groups;                   ///< Watched queries, by what makes them the same.
 	std::map<std::uint64_t, Watch> watches;                ///< The watches, by number.
 	std::uint64_t lastWatch = 0;                           ///< The number given last.
@@ -201,6 +207,18 @@ struct Server::Impl {
 	};
 	std::int64_t until = 0; ///< When the current run is over time, as worked() counts it; 0: never.
 
+	// Pacing.cpp
+	/// Stops a run that is over its time. Lisp is stopped by itself: this is for the questions asked of the store, and
+	/// what is done for each record. @throws Refused If it is.
+	void checkTime() const;
+	/// Counts a run of a viewer. @param viewer Who. @throws Refused If it runs too often.
+	void checkPace(const Viewer& viewer);
+	/// Checks that a caller's pull follows each name once at each level: each time is a question of its own.
+	/// @param pull It. @param at Its place. @throws Refused If it doesn't.
+	static void checkPull(const json& pull, const std::string& at);
+	/// A pull so that two that ask for the same are equal. @param pull One that checkPull() let through. @return It.
+	static json tidyPull(const json& pull);
+
 	// Server.cpp
 	/// Loads a program into an interpreter with the server's words. @param from The program. @return It.
 	std::unique_ptr<lisp::Interpreter> loaded(const Program& from);
@@ -235,8 +253,6 @@ struct Server::Impl {
 	/// What.
 	/// @throws Refused If it doesn't.
 	void checkCall(const Viewer& viewer, const Request& request) const;
-	/// Counts a run of a viewer. @param viewer Who. @throws Refused If it runs too often.
-	void checkPace(const Viewer& viewer);
 	/// The arguments checked, with their defaults, and every record they name one the viewer may see.
 	/// @param arguments What is taken. @param values What is given. @throws Refused If they don't fit.
 	void checkArguments(const std::vector<Argument>& arguments, json& values);
@@ -280,6 +296,13 @@ struct Server::Impl {
 	/// than whoever gave it had. The rules are asked again for them only where a program tells them apart.
 	/// @param may Asks for whoever the session is at the moment. @return Whether all of them may.
 	bool everyHolder(const std::function<bool()>& may) const;
+	/// Whether a field is kept from the run: a private one, while it runs for an agent. What a rule or a role is worked
+	/// out on is the whole record still (Session::asSystem): only whether it holds is ever told.
+	/// @param model The model. @param name The field. @return true if so.
+	[[nodiscard]] bool withheld(const Model& model, const std::string& name) const;
+	/// A record with only what the run is given: the one place where a stored record becomes what the program's code,
+	/// or a caller, reads. @param model Its model. @param record It, as stored. @param fields visible()'s. @return It.
+	[[nodiscard]] json given(const Model& model, const json& record, const std::set<std::string>& fields) const;
 	/// The fields of a record the run may read. @param model The model. @param record It, as stored.
 	/// @return Their names (`*`: all), or std::nullopt if it may not read it at all.
 	std::optional<std::set<std::string>> visible(const std::string& model, const json& record);
@@ -374,6 +397,10 @@ struct Server::Impl {
 	/// Tells a group's watches what differs in its answer, if anything does. @param key The group. @param group It.
 	/// @param result The answer now. @return How many were told, and how large the patch is, for the observer.
 	json tellGroup(const std::string& key, Group& group, const Result& result);
+	/// Asks the groups that are due again, until a turn's time has passed. @return Whether some are left.
+	bool tellDue();
+	/// Checks that a viewer may watch something else. @param viewer Who. @throws Refused If they watch enough.
+	void checkWatched(const Viewer& viewer) const;
 	/// Whether a viewer may hear a topic there is. @param viewer Who. @param topic The topic. @return true if so.
 	[[nodiscard]] bool hears(const Viewer& viewer, const std::string& topic);
 	/// Joins a watch of a query to those who are given the same answer, read if it is the first. @param request What is

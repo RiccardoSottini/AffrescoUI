@@ -33,7 +33,7 @@ http::ServerOptions listenerOf(const Infrastructure& infrastructure, const Optio
 	http::ServerOptions made;
 	made.listen = infrastructure.listen;
 	made.allowRemote = infrastructure.allowRemote;
-	made.entry = infrastructure.entry;
+	made.entry = entryOf(infrastructure);
 	made.sessionCookie = std::string(signin::sessionCookie);
 	made.ready = std::move(ready);
 	made.limits = options.limits;
@@ -148,7 +148,7 @@ Serving::Serving(const ServerApp& app, Options options, std::vector<std::unique_
 		addRoutes(*app.program, *routes);
 		listener_ = std::make_unique<http::Server>(routes, listenerOf(infrastructure_, options, *app.program, [this] {
 			                                           return !stopping_ && (!neighbours_ || neighbours_->isThere()) &&
-													          home_->settle(std::chrono::seconds(2));
+													          home_->awake(std::chrono::seconds(3));
 		                                           }));
 		if(neighbours_) neighbours_->tell(*home_, *store_);
 	} catch(...) {

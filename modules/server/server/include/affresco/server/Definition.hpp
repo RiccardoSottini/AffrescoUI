@@ -118,7 +118,7 @@ struct Model : Definition {
 	std::string one;                          ///< The word for one of them: `dish`.
 	std::string store = "main";               ///< The resource that keeps them.
 	std::vector<Relation> has;                ///< The other ends of references to it.
-	std::set<std::string> privateFields;      ///< Fields never in a log, a replay or an agent's read.
+	std::set<std::string> privateFields;      ///< Fields never in a log or a replay, nor in what runs for an agent.
 	std::map<std::string, std::string> files; ///< Fields of the type `file`, and the resource each is kept by.
 	data::Model fields;                       ///< Its fields and version, as the store reads them.
 };
@@ -148,6 +148,7 @@ struct Query : Definition {
 	bool one = false;                 ///< A single record or nothing, not a list.
 	std::optional<Pull> pull;         ///< What to take of each record; nothing: its fields.
 	bool own = false; ///< Not the program's: every server's, for whoever keeps it (Program::ownQueries()).
+	bool byPrivate = false; ///< Whether its `:where` or `:sort` goes by a private field: it isn't there for an agent.
 };
 
 /// A named, typed write: one transaction, one journal entry.

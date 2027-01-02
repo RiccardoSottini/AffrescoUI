@@ -106,6 +106,13 @@ int answered(const std::function<int()>& body) {
 	}
 }
 
+/// Takes what the command line says of how people reach the server. @param line The command line. @param made Where it
+/// runs.
+void readEntry(const Line& line, Infrastructure& made) {
+	if(const std::string url = line.value("--url"); !url.empty()) made.entry.url = url;
+	if(line.has("--proxy")) made.entry.from = line.all("--proxy");
+}
+
 /// An option that is a whole number. @param line The command line. @param name The option. @param most The most it may
 /// be; the least is 1. @return It.
 int whole(const Line& line, std::string_view name, int most) {
@@ -141,7 +148,7 @@ Infrastructure whereFor(const Line& line, const ServerApp& app) {
 	}
 	if(line.has("--listen")) made.listen = line.value("--listen");
 	if(line.has("--allow-remote")) made.allowRemote = true;
-	if(const std::string url = line.value("--url"); !url.empty()) made.entry.url = url;
+	readEntry(line, made);
 	if(made.provided->entry.behindProxy && made.entry.url.empty())
 		made.notes.emplace_back(
 		    "The entry is behind a proxy and nothing says the address people open: only this machine's "
@@ -309,8 +316,8 @@ std::vector<std::string> tracesOf(data::Store& store, const std::string& record)
 
 std::string_view usage() noexcept {
 	return "  serve <app> [--infrastructure NAME [--process NAME]] [--data FILE] [--listen ADDRESS:PORT]\n"
-	       "              [--allow-remote] [--url URL] [--given FILE] [--answers FILE]... [--connection NAME=URL]...\n"
-	       "              [--private-host HOST]... [--no-record] [--lease SECONDS]\n"
+	       "              [--allow-remote] [--url URL] [--proxy ADDRESS]... [--given FILE] [--answers FILE]...\n"
+	       "              [--connection NAME=URL]... [--private-host HOST]... [--no-record] [--lease SECONDS]\n"
 	       "  grant <app> --code ID | --token ID [--name NAME=VALUE]... [--role ROLE]... [--hours N] [--note TEXT]\n"
 	       "              [--agent NAME]\n"
 	       "  grant <app> --list | --take-back PLACE\n"
@@ -322,8 +329,8 @@ std::string_view usage() noexcept {
 int serveCommand(std::span<const std::string_view> args) {
 	return answered([&] {
 		const Line line(args,
-		                {"--infrastructure", "--process", "--data", "--listen", "--url", "--given", "--answers",
-		                 "--connection", "--private-host", "--lease"},
+		                {"--infrastructure", "--process", "--data", "--listen", "--url", "--proxy", "--given",
+		                 "--answers", "--connection", "--private-host", "--lease"},
 		                {"--allow-remote", "--no-record"});
 		ServerApp app = readApp(line.plain(0, "which app"));
 		line.atMost(1);

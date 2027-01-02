@@ -11,7 +11,8 @@ std::shared_ptr<const Schema> Library::schema(const Reader& reader) const {
 	const std::scoped_lock lock(mutex_);
 	std::shared_ptr<const Schema>& schema = schemas_[reader];
 	if(!schema)
-		schema = std::make_shared<const Schema>(schemaOf(contract::contractOf(*program_, reader.role), reader.agent));
+		schema = std::make_shared<const Schema>(
+		    schemaOf(contract::contractOf(*program_, reader.role, reader.agent), reader.agent));
 	return schema;
 }
 

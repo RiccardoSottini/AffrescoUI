@@ -27,9 +27,11 @@ struct Connection {
 	std::chrono::steady_clock::time_point opened; ///< When.
 
 	std::atomic<std::size_t> underWay{0}; ///< Its messages that wait to be answered.
+	std::string line;                     ///< The line its jobs wait in (server::Home::post): its own thread's only.
 	std::atomic<bool> closed{false};      ///< Its socket has closed.
 
 	std::optional<signin::SignedIn> who;            ///< Who it speaks for, once signed in.
+	std::string caller;                             ///< Whose jobs its are: theirs then, before that its address's.
 	/// The versions of the models in the contract it holds: it is answered as that says until it takes another.
 	std::shared_ptr<const std::map<std::string, int>> knows;
 	std::string client;                             ///< The client of the app it says it is: `guest`.

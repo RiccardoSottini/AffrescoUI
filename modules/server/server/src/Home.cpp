@@ -5,6 +5,7 @@
 
 #include <affresco/server/DeepThread.hpp>
 
+#include <algorithm>
 #include <atomic>
 #include <future>
 #include <iterator>
@@ -43,11 +44,32 @@ Home::~Home() {
 	speaker_.join();
 }
 
-bool Home::post(Job job) {
+bool Home::ease(Line& line, std::chrono::steady_clock::time_point now) const {
+	const auto back = std::chrono::duration_cast<std::chrono::microseconds>(now - line.at) / std::max(options_.part, 1);
+	line.taken = std::max(line.taken - back, std::chrono::microseconds(0));
+	line.at = now;
+	return line.taken.count() == 0 && line.jobs.empty();
+}
+
+bool Home::post(Job job, const std::string& caller) {
+	constexpr std::size_t remembered = 1000; // lines with no job: looked through when there are more
 	{
 		const std::scoped_lock lock(mutex_);
-		if(ending_ || jobs_.size() >= options_.jobs) return false;
-		jobs_.push_back(std::move(job));
+		if(ending_) return false;
+		const auto now = std::chrono::steady_clock::now();
+		if(lines_.size() > remembered + waiting_)
+			std::erase_if(lines_, [&](auto& one) { return ease(one.second, now); });
+		Line& line = lines_[caller];
+		if(caller.empty()) {
+			if(waiting_ >= options_.jobs) return false;
+		} else {
+			(void)ease(line, now);
+			if(line.taken > options_.atOnce || line.jobs.size() >= options_.jobsEach) return false;
+			// However long the others' lines are, whoever has none gets a turn
+			if(waiting_ >= options_.jobs && !line.jobs.empty()) return false;
+		}
+		line.jobs.push_back(std::move(job));
+		++waiting_;
 	}
 	woken_.notify_one();
 	return true;
@@ -100,20 +122,57 @@ void Home::everyMoment(Job job) {
 
 std::size_t Home::waiting() const {
 	const std::scoped_lock lock(mutex_);
-	return jobs_.size();
+	return waiting_;
 }
 
 bool Home::settle(std::chrono::milliseconds most) {
 	const auto done = std::make_shared<std::promise<void>>();
 	const std::future<void> settled = done->get_future();
-	if(!post([this, done](Server&) { say([done] { done->set_value(); }); })) return false;
+	{
+		const std::scoped_lock lock(mutex_);
+		if(ending_) return false;
+		(void)lines_[""];
+		const auto left = std::make_shared<std::size_t>(lines_.size()); // the home's thread only
+		const Job passed = [this, done, left](Server& server) {
+			if(--*left > 0) return; // other lines aren't as far
+			while(server.tellMore()) continue;
+			say([done] { done->set_value(); });
+		};
+		for(auto& [caller, line] : lines_) line.jobs.push_back(passed);
+		waiting_ += lines_.size();
+	}
+	woken_.notify_one();
 	return settled.wait_for(most) == std::future_status::ready;
 }
 
-std::deque<Home::Job> Home::next() {
+bool Home::awake(std::chrono::milliseconds most) const noexcept {
+	return std::chrono::steady_clock::now() - beat_.load() < most;
+}
+
+std::vector<Home::Turn> Home::next(bool wait) {
 	std::unique_lock lock(mutex_);
-	(void)woken_.wait_for(lock, options_.pulse, [this] { return ending_ || !jobs_.empty(); });
-	return std::exchange(jobs_, {});
+	if(wait) (void)woken_.wait_for(lock, options_.pulse, [this] { return ending_ || waiting_ > 0; });
+	std::vector<Turn> turns;
+	if(waiting_ == 0) return turns;
+	for(auto& [caller, line] : lines_) {
+		if(line.jobs.empty()) continue;
+		turns.push_back({std::move(line.jobs.front()), caller});
+		line.jobs.pop_front();
+	}
+	waiting_ -= turns.size();
+	return turns;
+}
+
+void Home::take(Server& server, const Turn& turn) {
+	const auto from = std::chrono::steady_clock::now();
+	take(server, turn.job);
+	const auto now = std::chrono::steady_clock::now();
+	beat_ = now;
+	if(turn.caller.empty()) return;
+	const std::scoped_lock lock(mutex_);
+	Line& line = lines_[turn.caller];
+	(void)ease(line, now);
+	line.taken += std::chrono::duration_cast<std::chrono::microseconds>(now - from);
 }
 
 void Home::take(Server& server, const Job& job) {
@@ -144,9 +203,12 @@ void Home::live(const Make& make, const std::function<void(std::exception_ptr)>&
 		return;
 	}
 	made(nullptr);
+	server->tellLater();
+	bool left = false; // some who watch aren't told yet: they are between two jobs, and so is whoever calls
 	auto pulsed = std::chrono::steady_clock::now() - options_.pulse;
 	for(;;) {
-		const std::deque<Job> jobs = next();
+		const std::vector<Turn> turns = next(!left);
+		beat_ = std::chrono::steady_clock::now();
 		if(const auto now = std::chrono::steady_clock::now(); now - pulsed >= options_.pulse) {
 			pulsed = now;
 			std::vector<Job> pulses;
@@ -156,9 +218,10 @@ void Home::live(const Make& make, const std::function<void(std::exception_ptr)>&
 			}
 			for(const Job& pulse : pulses) take(*server, pulse);
 		}
-		for(const Job& job : jobs) take(*server, job);
+		for(const Turn& turn : turns) take(*server, turn);
+		take(*server, [&left](Server& its) { left = its.tellMore(); });
 		const std::scoped_lock lock(mutex_);
-		if(ending_ && jobs_.empty()) break;
+		if(ending_ && waiting_ == 0 && !left) break;
 	}
 	server.reset();
 	silence();

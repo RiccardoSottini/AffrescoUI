@@ -84,11 +84,11 @@ Binding::readOrWatch(const http::Call& call, const Caller& caller,
 	});
 }
 
-std::shared_ptr<const std::string> Binding::contractText(const std::string& role, bool openApi) const {
+std::shared_ptr<const std::string> Binding::contractText(const std::string& role, bool agent, bool openApi) const {
 	const std::scoped_lock lock(mutex_);
-	std::shared_ptr<const std::string>& text = texts_[role + (openApi ? " openapi" : "")];
+	std::shared_ptr<const std::string>& text = texts_[role + (agent ? " agent" : "") + (openApi ? " openapi" : "")];
 	if(text) return text;
-	contract::Contract contract = contract::contractOf(*program_, role);
+	contract::Contract contract = contract::contractOf(*program_, role, agent);
 	contract.ask = contract.ask && options_.takesAsks;
 	text = std::make_shared<const std::string>(
 	    openApi ? contract::writeOpenApi(contract, {.path = options_.path, .minified = true})

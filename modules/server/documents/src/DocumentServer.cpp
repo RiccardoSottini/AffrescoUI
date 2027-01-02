@@ -89,7 +89,11 @@ json view(const vcs::Repository& repository) {
 /// @return Whether both are there; false if the disk refuses (e.g. the folder's path is a file).
 bool makePersonal(const std::filesystem::path& directory, const std::filesystem::path& file) {
 	std::error_code failed;
-	std::filesystem::create_directories(directory, failed);
+	if(std::filesystem::create_directories(directory, failed)) { // nobody else of this machine reads it
+		std::error_code ignored;
+		std::filesystem::permissions(directory, std::filesystem::perms::owner_all,
+		                             std::filesystem::perm_options::replace, ignored);
+	}
 	const bool exists = !failed && std::filesystem::exists(file, failed);
 	if(failed) return false;
 	if(!exists) std::ofstream(file) << personalDocument().dump(1, '\t') << '\n';

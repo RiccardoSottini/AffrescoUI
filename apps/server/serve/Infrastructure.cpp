@@ -119,6 +119,16 @@ Infrastructure laptop(const std::filesystem::path& folder, const server::Program
 	              program);
 }
 
+http::Entry entryOf(const Infrastructure& infrastructure) {
+	http::Entry entry = infrastructure.entry;
+	if(entry.url.empty() || !entry.from.empty()) return entry;
+	entry.from = {"127.0.0.0/8", "::1"};
+	if(infrastructure.allowRemote) // a container is reached from its bridge, which has one of these addresses
+		for(const char* network : {"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"})
+			entry.from.emplace_back(network);
+	return entry;
+}
+
 std::shared_ptr<ask::Model> modelOf(const Infrastructure& infrastructure, const server::Program& program) {
 	if(infrastructure.model || infrastructure.modelUrl.empty()) return infrastructure.model;
 	Infrastructure reached = infrastructure; // whoever wrote the address may name one of their own network

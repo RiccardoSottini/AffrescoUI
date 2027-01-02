@@ -85,6 +85,7 @@ void Hub::greet(server::Server& server, const std::shared_ptr<Connection>& from,
 	if(const auto* refusal = std::get_if<Refusal>(&entered)) return refuse(*refusal);
 	from->who = std::get<signin::SignedIn>(std::move(entered));
 	from->client = hello.client;
+	from->caller = "as " + from->who->viewer.id;
 	welcome(server, from, hello);
 }
 

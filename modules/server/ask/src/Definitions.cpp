@@ -130,7 +130,7 @@ Definitions::Definitions(const server::Program& program, const server::Viewer& v
 	std::map<std::string, std::pair<Named, json>> offered;
 	for(const std::string& role : viewer.roles) {
 		if(!program.roles().contains(role)) continue;
-		const contract::Contract contract = contract::contractOf(program, role);
+		const contract::Contract contract = contract::contractOf(program, role, !viewer.agent.empty());
 		const json written = contract::toJson(contract);
 		for(const auto& [key, kind] : offeredKinds) {
 			const json& all = written.at(std::string(key));

@@ -183,6 +183,16 @@ bool Server::Loop::enter(const std::string& counted) {
 	return true;
 }
 
+bool Server::Loop::countLive(Connection& connection) {
+	if(!connection.counted.empty()) return true; // since it came
+	const std::string& client = connection.exchange->client.address;
+	std::size_t& own = byAddress_[client];
+	if(own >= options_.limits.connectionsEach) return false;
+	++own;
+	connection.counted = client;
+	return true;
+}
+
 void Server::Loop::acceptAll() {
 	constexpr int most = 64; // in a turn, so that the others have theirs
 	for(int i = 0; i < most; ++i) {

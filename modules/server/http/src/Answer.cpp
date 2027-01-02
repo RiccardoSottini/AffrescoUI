@@ -56,6 +56,12 @@ Answer textAnswer(int status, std::string type, std::string body) {
 	return {.status = status, .type = std::move(type), .body = std::make_shared<const std::string>(std::move(body))};
 }
 
+Answer laterAnswer(int status) {
+	Answer answer = plainAnswer(status);
+	answer.headers.push_back({.name = "Retry-After", .value = "1"});
+	return answer;
+}
+
 Answer plainAnswer(int status) {
 	return textAnswer(status, "text/plain; charset=utf-8", std::string(reasonPhrase(status)) + "\n");
 }

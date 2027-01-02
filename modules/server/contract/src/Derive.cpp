@@ -24,8 +24,9 @@ constexpr auto innerKeys = std::to_array<std::string_view>({"unique", "onDelete"
 /// Derives one role's.
 class Deriver {
 public:
-	/// Starts one. @param program The server. @param role The role.
-	Deriver(const server::Program& program, const std::string& role) : program_(program), role_(role) {}
+	/// Starts one. @param program The server. @param role The role. @param agent Whether it is for an agent.
+	Deriver(const server::Program& program, const std::string& role, bool agent)
+	    : program_(program), role_(role), agent_(agent) {}
 
 	/// Derives it. @return It.
 	Contract derived() {
@@ -36,7 +37,7 @@ public:
 		for(const auto& [name, model] : program_.models())
 			if(!reading(name).empty()) made.models.push_back(derived(model));
 		for(const auto& [name, query] : program_.queries())
-			if(program_.offers(query, {role_})) made.queries.push_back(derived(query));
+			if(offered(query)) made.queries.push_back(derived(query));
 		for(const auto& [name, query] : server::Program::ownQueries())
 			if(!program_.queries().contains(name) && program_.offers(query, {role_}))
 				made.queries.push_back(derived(query));
@@ -58,6 +59,11 @@ public:
 	}
 
 private:
+	/// Whether the role may ask a query: an agent asks none that goes by a private field. @param query It.
+	/// @return Whether it may.
+	[[nodiscard]] bool offered(const server::Query& query) const {
+		return program_.offers(query, {role_}) && !(agent_ && query.byPrivate);
+	}
 	/// The rules that let the role read a model. @param model The model. @return They.
 	[[nodiscard]] std::vector<const server::Rule*> reading(const std::string& model) const {
 		return program_.letting({role_}, "read", model);
@@ -75,7 +81,13 @@ private:
 	}
 	/// Whether the role is ever given a field. @param model The model. @param field The field. @return Whether it is.
 	[[nodiscard]] bool given(const std::string& model, const std::string& field) const {
+		if(agent_ && program_.models().at(model).privateFields.contains(field)) return false;
 		return std::ranges::any_of(reading(model), [&](const server::Rule* rule) { return gives(*rule, field); });
+	}
+	/// Whether the role reads the records that refer to one. @param relation Which. @return Whether it does.
+	[[nodiscard]] bool follows(const server::Relation& relation) const {
+		const bool kept = agent_ && program_.models().at(relation.model).privateFields.contains(relation.by);
+		return !kept && !reading(relation.model).empty();
 	}
 	/// A type as the role is told of it. @param type The type. @param read Whether it is of a value it reads.
 	/// @return It. A reference to a model the role doesn't see is a text.
@@ -113,7 +125,7 @@ private:
 			made.fields.push_back({name, std::move(seen)});
 		}
 		for(const server::Relation& relation : model.has)
-			if(!reading(relation.model).empty()) made.has.push_back({relation.name, relation.model, relation.many});
+			if(follows(relation)) made.has.push_back({relation.name, relation.model, relation.many});
 		return made;
 	}
 	/// A definition's arguments. @param definition It. @return They.
@@ -138,7 +150,7 @@ private:
 			const auto relation = std::ranges::find(model.has, name, &server::Relation::name);
 			const bool behind = relation != model.has.end();
 			const std::string to = behind ? relation->model : model.fields.fields.at(name).to;
-			if(reading(to).empty() || (!behind && !given(model.name, name))) continue;
+			if(behind ? !follows(*relation) : reading(to).empty() || !given(model.name, name)) continue;
 			json through = json::object();
 			through[name] = seen(program_.models().at(to), inner);
 			made.push_back(std::move(through));
@@ -210,18 +222,19 @@ private:
 
 	const server::Program& program_; ///< The server.
 	const std::string& role_;        ///< The role.
+	bool agent_;                     ///< Whether an agent is told.
 	std::set<std::string> refusing_; ///< The rules and middleware something may be refused by.
 };
 
 } // namespace
 
-Contract contractOf(const server::Program& program, const std::string& role) {
+Contract contractOf(const server::Program& program, const std::string& role, bool agent) {
 	if(!program.roles().contains(role)) {
 		std::string known;
 		for(const auto& [name, one] : program.roles()) known += (known.empty() ? "" : ", ") + name;
 		throw DocumentError("contract: the server has no role \"" + role + "\" (it has " + known + ")");
 	}
-	return Deriver(program, role).derived();
+	return Deriver(program, role, agent).derived();
 }
 
 } // namespace affresco::contract

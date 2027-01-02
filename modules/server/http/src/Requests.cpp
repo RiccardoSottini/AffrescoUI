@@ -13,19 +13,13 @@ namespace affresco::http {
 
 namespace {
 
-/// An answer that asks to come back.
-/// @param status The HTTP status.
-/// @return It.
-Answer laterAnswer(int status) {
-	Answer answer = plainAnswer(status);
-	answer.headers.push_back({.name = "Retry-After", .value = "1"});
-	return answer;
-}
-
 /// Whether a path is one of the health checks', which a balancer asks for by the process's address.
 /// @param path The path.
 /// @return true if so.
 bool isHealth(std::string_view path) { return path == "/healthz" || path == "/livez" || path == "/readyz"; }
+
+/// Whether an answer has a body to send. @param answer It. @return Whether it does.
+bool hasBody(const Answer& answer) { return answer.body && answer.status != 204 && answer.status != 304; }
 
 } // namespace
 
@@ -192,22 +186,23 @@ void Server::Loop::respond(Connection& connection, const Answer& answer) {
 	Exchange& exchange = *connection.exchange;
 	const bool known = answer.status == 200 && matchesTag(exchange.knownTags, answer.tag);
 	const bool stream = answer.stream && !known;
-	exchange.keepAlive = exchange.keepAlive && !draining_ && (!stream || exchange.head);
+	const bool opens = stream && !exchange.head;
+	if(opens && !countLive(connection)) return respond(connection, laterAnswer(429));
+	exchange.keepAlive = exchange.keepAlive && !draining_ && !opens;
 	const Sending sending{
 	    .keepAlive = exchange.keepAlive, .secure = exchange.client.secure, .cross = std::move(exchange.cross)};
 	connection.phase = Phase::Answering;
 	connection.deadline = Clock::time_point::max();
 	if(!known && !stream) {
 		push(connection, {.own = answerHead(answer, sending), .shared = nullptr});
-		const bool hasBody = answer.body && !exchange.head && answer.status != 204 && answer.status != 304;
-		if(hasBody) push(connection, {.own = {}, .shared = answer.body});
+		if(!exchange.head && hasBody(answer)) push(connection, {.own = {}, .shared = answer.body});
 		return;
 	}
 	Answer other = answer;
 	if(known) other.status = 304;
 	else other.type = "text/event-stream";
 	push(connection, {.own = answerHead(other, sending), .shared = nullptr});
-	if(stream && !exchange.head) openStream(connection, answer.stream);
+	if(opens) openStream(connection, answer.stream);
 }
 
 } // namespace affresco::http

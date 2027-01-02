@@ -32,16 +32,27 @@ void Server::Impl::tellWatches(const std::map<RecordName, Written>* written, con
 	const bool roles = written ? std::ranges::any_of(*written, [&](const auto& one) { return gives(one.first.first); })
 	                           : std::ranges::any_of(*models, gives);
 	if(roles || grantsMoved()) endGrants(roles);
-	std::vector<std::string> keys;
-	for(const auto& [key, group] : groups) {
+	for(auto& [key, group] : groups) {
 		const bool may =
 		    written ? touches(group.looks, *written) : std::ranges::any_of(group.looks, [&](const Look& look) {
 			    return std::ranges::contains(*models, look.model);
 		    });
-		if(may) keys.push_back(key);
+		if(may) group.due = true;
 	}
-	for(const std::string& key : keys)
-		if(groups.contains(key)) (void)askAgain(key);
+	(void)tellDue();
+}
+
+bool Server::Impl::tellDue() {
+	constexpr std::int64_t turn = 50'000; // microseconds: all there is to tell, of most servers
+	const std::int64_t end = later && environment.stopwatch ? environment.stopwatch() + turn : 0;
+	std::vector<std::string> keys;
+	for(const auto& [key, group] : groups)
+		if(group.due) keys.push_back(key);
+	for(std::size_t i = 0; i < keys.size(); ++i) {
+		if(groups.contains(keys[i])) (void)askAgain(keys[i]);
+		if(end != 0 && i + 1 < keys.size() && environment.stopwatch() > end) return true;
+	}
+	return false;
 }
 
 void Server::Impl::endGroup(const std::string& key, const Refusal& why) {
@@ -64,6 +75,7 @@ void Server::Impl::endGroup(const std::string& key, const Refusal& why) {
 
 bool Server::Impl::askAgain(const std::string& key) {
 	Group& group = groups.at(key);
+	group.due = false;
 	Session run = begun(group.viewer, "");
 	if(run.ended) // whoever it was asked as is gone: it is asked as one of those who watch still
 		for(const auto& [id, watch] : watches) {
@@ -167,6 +179,14 @@ void Server::Impl::endGrants(bool roles) {
 	for(const auto& tell : told) tell(change);
 }
 
+void Server::Impl::checkWatched(const Viewer& viewer) const {
+	constexpr std::size_t connections = 4; // so many, each watching all it may, and no two the same
+	const auto theirs =
+	    std::ranges::count_if(groups, [&](const auto& group) { return group.second.viewer.id == viewer.id; });
+	if(static_cast<std::size_t>(theirs) >= connections * program->bounds().watches)
+		refuse(RefusalKind::Limit, "You watch as many different things as you may.");
+}
+
 void Server::Impl::joinGroup(const Request& request, const Viewer& viewer, Watch& watch, Result& result) {
 	Session& run = *session;
 	json names = json::object(); // viewers alike in all the program reads of them are given the same answer
@@ -178,7 +198,7 @@ void Server::Impl::joinGroup(const Request& request, const Viewer& viewer, Watch
 	json same = {request.name,
 	             request.node,
 	             request.with,
-	             request.pull,
+	             tidyPull(request.pull),
 	             roles,
 	             names,
 	             run.viewer.agent.empty(),
@@ -186,7 +206,12 @@ void Server::Impl::joinGroup(const Request& request, const Viewer& viewer, Watch
 	if(run.standing) same.push_back(run.standing->narrows());
 	for(const Holder& holder : run.holders) same.push_back(holder.roles);
 	watch.group = same.dump();
-	const auto group = groups.find(watch.group);
+	auto group = groups.find(watch.group);
+	if(group != groups.end() && group->second.due) { // the answer kept is from before a write
+		(void)askAgain(watch.group);
+		group = groups.find(watch.group);
+	}
+	if(group == groups.end()) checkWatched(viewer);
 	// A middleware may answer otherwise from one moment to the next, so it is asked each time
 	if(group == groups.end() || !program->middleware().empty()) {
 		Request asked = request;
@@ -256,6 +281,13 @@ void Server::endGrants() {
 	const lisp::Interpreter::Transient region(*impl_->interpreter);
 	impl_->endGrants(false);
 	if(impl_->environment.beside) impl_->environment.beside->moved(*this);
+}
+
+void Server::tellLater() noexcept { impl_->later = true; }
+
+bool Server::tellMore() {
+	const lisp::Interpreter::Transient region(*impl_->interpreter);
+	return impl_->tellDue();
 }
 
 void Server::leave(const std::string& connection) {

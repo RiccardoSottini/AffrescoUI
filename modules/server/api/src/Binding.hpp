@@ -54,9 +54,10 @@ public:
 	/// The cookies a route of the engine's reads. @return They.
 	[[nodiscard]] std::vector<std::string> cookies() const;
 
-	/// A role's contract as JSON, or its OpenAPI document. Made once. @param role The role. @param openApi Which.
-	/// @return It.
-	[[nodiscard]] std::shared_ptr<const std::string> contractText(const std::string& role, bool openApi) const;
+	/// A role's contract as JSON, or its OpenAPI document. Made once. @param role The role. @param agent Whether it is
+	/// for an agent. @param openApi Which. @return It.
+	[[nodiscard]] std::shared_ptr<const std::string> contractText(const std::string& role, bool agent,
+	                                                              bool openApi) const;
 
 private:
 	std::shared_ptr<const server::Program> program_; ///< The program.

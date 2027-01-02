@@ -116,13 +116,15 @@ std::variant<SignedIn, Refusal> SignIn::enter(server::Server& server, const Proo
 	if(!again && !ways.contains(proof.way))
 		return Refusal{
 		    .kind = RefusalKind::SignIn, .message = "This server takes no " + proof.way + ".", .at = proof.way};
-	if(!failures_.allows(address))
-		return Refusal{.kind = RefusalKind::Limit, .message = "Too many attempts: wait a little."};
 	SignedIn who;
 	const std::optional<Grant> grant = shown(proof, ways.contains("token"), who);
+	// Only who fails is held up, and only after the proof is looked at: everybody behind one address shares it, and
+	// what keeps a secret from being guessed is its 160 random bits, never the wait
 	if(!grant) {
-		(void)failures_.admit(address);
-		return stranger();
+		if(failures_.admit(address) == net::Admission::Admitted) return stranger();
+		Refusal wait{.kind = RefusalKind::Limit, .message = "Too many attempts: wait a little."};
+		wait.later = true;
+		return wait;
 	}
 	who.grant = grant->secret.place;
 	who.viewer.id = grant->id;

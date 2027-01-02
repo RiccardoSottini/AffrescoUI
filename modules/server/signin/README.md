@@ -26,7 +26,8 @@ Turns what a caller shows (a code, a token, a session) into a `Viewer`, which th
   it, at once (`POST /sign-in/grants`, `GET /sign-in/grants`, `POST /sign-in/grants/take-back`).
 - **Each record is signed** with the server's own key (HMAC-SHA-256, over the record and its parent's signature), kept in `<store>.key`,
   which only its owner reads, or the infrastructure's secret that `:signing` names, where several processes share the store: a record written by anything else lets nobody in.
-- **Guessing** is limited for each address, whatever it shows next.
+- **Guessing** is limited for each address, and only what fails counts: whoever shows what signs them in comes in, also
+  from an address where others fail, since a whole office may share one. What can't be guessed is the 160 bits.
 - `account` (an identity provider) isn't here yet: it is refused by its name.
 
 Tests: `tests/server/signin.cpp`, `grants.cpp`, `grants_chains.cpp` (generated chains that must never widen), `grants_served.cpp`;

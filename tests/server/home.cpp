@@ -14,6 +14,8 @@
 #include <future>
 #include <random>
 #include <stdexcept>
+#include <string>
+#include <thread>
 
 namespace affresco::server {
 
@@ -71,6 +73,54 @@ TEST_CASE("home: too many jobs are refused, and those that were taken are done b
 		go.set_value();
 	}
 	CHECK(done == taken);
+}
+
+TEST_CASE("home: callers take turns, and one who asks without end waits behind themselves") {
+	House house({.jobs = 8, .jobsEach = 6});
+	std::promise<void> begun;
+	std::promise<void> go;
+	REQUIRE(house.home.post([&begun, went = go.get_future().share()](Server&) {
+		begun.set_value();
+		went.wait();
+	}));
+	begun.get_future().wait();
+	std::string order; // the home's thread only, until it has settled
+	int taken = 0;
+	for(int i = 0; i < 20; ++i) taken += house.home.post([&order](Server&) { order += 'a'; }, "a") ? 1 : 0;
+	CHECK(taken == 6);
+	for(const char* who : {"b", "c", "d"}) // also once as many wait as may
+		CHECK(house.home.post([&order, who](Server&) { order += who; }, who));
+	CHECK_FALSE(house.home.post([](Server&) {}, "b"));
+	go.set_value();
+	REQUIRE(house.home.settle(affresco::test::patience));
+	CHECK(order == "abcdaaaaa");
+}
+
+TEST_CASE("home: whoever took more than their part of the time is refused for a while, and nobody else is") {
+	House house({.atOnce = std::chrono::milliseconds(20), .part = 2});
+	const auto slow = [](Server&) { std::this_thread::sleep_for(std::chrono::milliseconds(200)); };
+	REQUIRE(house.home.post(slow, "a"));
+	REQUIRE(house.home.settle(affresco::test::patience));
+	CHECK_FALSE(house.home.post([](Server&) {}, "a"));
+	CHECK(house.home.post([](Server&) {}, "b"));
+	CHECK(house.home.post([](Server&) {}));
+	CHECK(affresco::test::until([&] { return house.home.post([](Server&) {}, "a"); }));
+}
+
+TEST_CASE("home: it says whether it is awake without waiting for it") {
+	House house({.pulse = std::chrono::milliseconds(10)});
+	CHECK(affresco::test::until([&] { return house.home.awake(std::chrono::seconds(5)); }));
+	std::promise<void> begun;
+	std::promise<void> go;
+	REQUIRE(house.home.post([&begun, went = go.get_future().share()](Server&) {
+		begun.set_value();
+		went.wait();
+	}));
+	begun.get_future().wait();
+	std::this_thread::sleep_for(std::chrono::milliseconds(60));
+	CHECK_FALSE(house.home.awake(std::chrono::milliseconds(50)));
+	go.set_value();
+	CHECK(affresco::test::until([&] { return house.home.awake(std::chrono::milliseconds(50)); }));
 }
 
 TEST_CASE("home: an answer is said before what the call caused, and calls in their order") {

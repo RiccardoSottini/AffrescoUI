@@ -74,6 +74,11 @@ struct Infrastructure {
 /// @throws std::runtime_error If the secrets can't be read, or others may read them.
 [[nodiscard]] Infrastructure laptop(const std::filesystem::path& folder, const server::Program& program);
 
+/// Where requests come in, with whom a proxy's word is taken from (http::Entry::from) where nobody said: this computer,
+/// and the networks nobody is on from outside where the server listens beyond it, as in a container. Nobody's where no
+/// proxy is in front. @param infrastructure Where the server runs. @return It.
+[[nodiscard]] http::Entry entryOf(const Infrastructure& infrastructure);
+
 /// Who answers what people ask, reached the way every other system is (connectionsOf()): with answers read from files,
 /// nothing leaves for it either. @param infrastructure Where the server runs. @param program The server.
 /// @return It, or nullptr where nobody answers.

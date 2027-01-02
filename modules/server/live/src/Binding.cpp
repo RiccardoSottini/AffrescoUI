@@ -22,16 +22,21 @@ void arrived(const std::shared_ptr<Hub>& hub, const std::shared_ptr<Connection>&
 	    },
 	    message);
 	const auto busy = [&](const char* why) {
-		(void)from->socket->send(refusedText(id, {.kind = server::RefusalKind::Limit, .message = why}));
+		server::Refusal refusal{.kind = server::RefusalKind::Limit, .message = why};
+		refusal.later = true;
+		(void)from->socket->send(refusedText(id, refusal));
 	};
 	if(++from->underWay > hub->options.underWay) {
 		--from->underWay;
 		return busy("Too many calls wait for their answers.");
 	}
-	const bool left = hub->home.post([hub, from, message = std::move(message)](server::Server& server) {
-		if(!from->closed) hub->take(server, from, message);
-		--from->underWay;
-	});
+	if(from->underWay == 1) from->line = from->caller; // alone: nothing of it waits in the line it was in
+	const bool left = hub->home.post(
+	    [hub, from, message = std::move(message)](server::Server& server) {
+		    if(!from->closed) hub->take(server, from, message);
+		    --from->underWay;
+	    },
+	    from->line);
 	if(left) return;
 	--from->underWay;
 	busy("The server is busy: try again in a moment.");
@@ -45,7 +50,8 @@ http::SocketEvents opened(const std::shared_ptr<Hub>& hub, const std::shared_ptr
 	made->opened = std::chrono::steady_clock::now();
 	made->key = "live-" + std::to_string(++hub->opened);
 	++hub->open;
-	const bool known = hub->home.post([hub, made](server::Server&) { hub->connections.emplace(made->key, made); });
+	const bool known =
+	    hub->home.post([hub, made](server::Server&) { hub->connections.emplace(made->key, made); }, made->line);
 	if(!known) {
 		--hub->open;
 		made->socket->close(1013, "the server is busy");
@@ -55,7 +61,7 @@ http::SocketEvents opened(const std::shared_ptr<Hub>& hub, const std::shared_ptr
 	        .closed =
 	            [hub, made] {
 		            made->closed = true; // if the job can't be left, tend() finds it
-		            (void)hub->home.post([hub, made](server::Server& server) { hub->leave(server, made); });
+		            (void)hub->home.post([hub, made](server::Server& server) { hub->leave(server, made); }, made->line);
 	            }};
 }
 
@@ -85,6 +91,7 @@ void Binding::add(http::Router& router) {
 	            .socket = [hub = hub_](const http::Call& call) {
 		            const auto made = std::make_shared<Connection>();
 		            made->address = call.client.address;
+		            made->line = made->caller = "at " + made->address;
 		            made->page = call.headers.contains("origin");
 		            const auto cookie = call.cookies.find(signin::sessionCookie);
 		            if(cookie != call.cookies.end()) made->cookie = cookie->second;

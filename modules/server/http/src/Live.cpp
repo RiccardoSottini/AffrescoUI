@@ -84,6 +84,10 @@ void Server::Loop::openSocket(Connection& connection, Admission admission, const
 		exchange.keepAlive = false;
 		return respond(connection, plainAnswer(admission.status != 0 ? admission.status : 503));
 	}
+	if(!countLive(connection)) {
+		exchange.keepAlive = false;
+		return respond(connection, laterAnswer(429));
+	}
 	std::string head = "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
 	                   "Sec-WebSocket-Accept: " +
 	                   net::acceptKey(key);

@@ -135,9 +135,10 @@ struct Contract {
 /// model is the text it is on the wire.
 /// @param program The server.
 /// @param role The role.
+/// @param agent Whether it is for an agent, which is offered neither a private field nor a query that goes by one.
 /// @return It.
 /// @throws DocumentError If the server has no such role.
-[[nodiscard]] Contract contractOf(const server::Program& program, const std::string& role);
+[[nodiscard]] Contract contractOf(const server::Program& program, const std::string& role, bool agent = false);
 
 /// A contract as its document. @param contract The contract.
 /// @return `{"format": "affrescoui-contract", "version": 1, "server", "role", "commit", "models", ...}`.

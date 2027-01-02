@@ -21,6 +21,8 @@ writes one by hand. Pure functions: no socket, no clock, no file. Target: `affre
 - **Out, and not named:** other models, fields, queries, commands and topics; the resources, secrets, connections,
   workers and routes; every rule's condition. A reference to a hidden model is a `(string)`, a pull leaves out what leads
   to one, and a command that answers with a hidden record says nothing of its answer.
+- **An agent's** (`contractOf` with `agent`) also leaves out every `:private` field, and the queries and relations that
+  go by one.
 - **Sentences are people's.** A definition's sentence is given as written, so it shouldn't tell what the role may not
   know.
 

@@ -20,25 +20,6 @@ std::string Work::stepKey(const std::string& step) { return step; }
 
 /* Impl */
 
-Server::Impl::Entered::Entered(Impl& impl, Session& session)
-    : impl_(impl), before_(impl.session), budget_(impl.interpreter->budget()), until_(impl.until) {
-	impl_.session = &session;
-	const Bounds& bounds = impl_.program->bounds();
-	impl_.interpreter->setBudget({.operations = bounds.operations, .bytes = bounds.bytes});
-	impl_.until =
-	    impl_.environment.stopwatch && session.doing != Doing::Working ? impl_.worked() + bounds.runMs * 1000 : 0;
-}
-
-std::int64_t Server::Impl::worked() const {
-	return environment.stopwatch() - (environment.waited ? environment.waited() : 0);
-}
-
-Server::Impl::Entered::~Entered() {
-	impl_.session = before_;
-	impl_.interpreter->setBudget(budget_);
-	impl_.until = until_;
-}
-
 std::unique_ptr<lisp::Interpreter> Server::Impl::loaded(const Program& from) {
 	lisp::Limits limits;
 	limits.budget = {.operations = 20000000, .bytes = std::size_t{256} << 20U}; // a load's: a run has its own
@@ -250,28 +231,10 @@ void Server::Impl::checkCall(const Viewer& viewer, const Request& request) const
 	if(request.with.dump().size() + request.pull.dump().size() > program->bounds().bodyKb * 1024 ||
 	   request.key.size() > maxKeyBytes || request.name.size() > maxKeyBytes)
 		refuse(RefusalKind::Limit, "This message is too large.");
+	checkPull(request.pull, "pull");
 	constexpr char zero = '\0'; // not every store can keep it in a text
 	if(hasZero(request.with) || request.key.contains(zero) || request.node.contains(zero))
 		refuse(RefusalKind::Shape, "A text can't have a character 0 in it.", "with");
-}
-
-void Server::Impl::checkPace(const Viewer& viewer) {
-	if(!environment.paced) return;
-	constexpr std::int64_t minute = 60000;
-	const std::int64_t now = environment.clock();
-	const auto old = [&](std::deque<std::int64_t>& runs) {
-		while(!runs.empty() && runs.front() <= now - minute) runs.pop_front();
-		return runs.empty();
-	};
-	if(paces.size() > 10000) std::erase_if(paces, [&](auto& entry) { return old(entry.second); });
-	std::deque<std::int64_t>& runs = paces[viewer.id];
-	(void)old(runs);
-	if(runs.size() >= program->bounds().runsPerMinute) {
-		Refusal refusal{.kind = RefusalKind::Limit, .message = "Too many in a minute: wait a little."};
-		refusal.later = true;
-		throw Refused(std::move(refusal));
-	}
-	runs.push_back(now);
 }
 
 namespace {
@@ -577,8 +540,9 @@ bool Server::offers(const Viewer& viewer, const std::string& command) {
 
 void Server::stand(std::shared_ptr<Beside> beside) { impl_->environment.beside = std::move(beside); }
 
-Viewer Server::acting(const Definition& definition) {
+Viewer Server::acting(const Definition& definition, const std::string& agent) {
 	Viewer viewer;
+	viewer.agent = agent;
 	viewer.id = definition.name;
 	viewer.roles = {definition.options.value("as", "")};
 	viewer.way = "work";

@@ -134,7 +134,7 @@ http::Answer contractOf(const Binding& binding, const http::Call& call, bool ope
 		    {.kind = RefusalKind::Missing, .message = "There is no contract for this role.", .at = "role"});
 	http::Answer answer;
 	answer.type = "application/json";
-	answer.body = binding.contractText(role, openApi);
+	answer.body = binding.contractText(role, !viewer.agent.empty(), openApi);
 	answer.tag = '"' + sha256::hex(*answer.body).substr(0, 16) + '"';
 	return answer;
 }

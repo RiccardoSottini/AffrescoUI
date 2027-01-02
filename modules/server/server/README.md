@@ -47,6 +47,13 @@ given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp`, `data
   judged again.
 - **A command is kept whole or not at all**, even if its program goes on after a refusal. The same key of the same
   viewer gets the first answer again.
+- **An agent is given no `:private` field, and nothing that runs for it is.** They are absent from what `record` and a
+  query give the program's code while it runs for an agent, a route's `:as` role included, in one place
+  (`Server::Impl::given`, by `withheld`), so no name or shape the code gives a record brings one out. What finds,
+  orders or counts by one is missing to it, and so is a relation that one leads through; its contract names neither.
+  A rule and a role are worked out on the whole record: put there what must hold, since a check written in a command
+  sees the field absent. What code writes elsewhere while it runs for a person, or as a worker or a workflow (another
+  field, a topic's event, a log line), is read there as any other value is: that is the program's to mind.
 - **Two viewers share a watch only if the program can't tell them apart**: by their roles and by every name of theirs
   that the program reads (`viewerNames`).
 - **A workflow does everything inside a step** (`src/Host.cpp`): no step in a step, no name twice, each step with a key
@@ -55,7 +62,15 @@ given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp`, `data
   that every grant before it gives; a call passes every link of the chain or isn't made. It is looked at in one place
   (`Server::Impl::begun`), which every call, watch, undo and piece of work goes through. A chain that no longer stands ends
   its watches. Without `Environment::grants`, whoever comes with a grant may do nothing. Each run's note says its chain.
-- **Every run is bounded**: operations, memory, rows, and real time, looked at inside the interpreter.
+- **Every run is bounded**: operations, memory, rows, and real time, looked at inside the interpreter, before each
+  question to the store and at each record it gives. A route has a run's time too; a job, a worker and a workflow have
+  the operations only. A pull follows each name once at a level.
+- **One thread serves everybody, in turns** (`Home`): each caller's jobs (a viewer's, or an address's before it signs
+  in) wait in a line of their own, so whoever asks without end waits behind themselves and delays the others by a job
+  at most. What a caller's jobs took is counted whatever they were: two seconds of the thread at once, then a quarter of
+  it; more is refused before it reaches the server. After a write, whoever watches is told for 50 ms, and the rest
+  between the next jobs (`Server::tellMore`). One viewer watches 128 different things at most (four times `:watches`),
+  over all their connections, and two pulls that say the same in another order are one.
 - **No failure's reason reaches a caller**: a `failed` answer has a trace to quote, and the reason goes to the
   `Observer`.
 

@@ -155,6 +155,52 @@ void compareTopics(const Versions& versions, const More& more, const Less& less)
 	}
 }
 
+/// What a connection says under a key. @param connection The connection. @param key The key. @return Its text, empty
+/// without one.
+std::string saidBy(const Definition& connection, const char* key) {
+	const json value = connection.options.value(key, json());
+	return value.is_string() ? value.get<std::string>() : value.is_null() ? std::string() : value.dump();
+}
+
+/// What a connection's calls carry to be let in. @param connection The connection. @return It, empty for nothing.
+std::string carriedBy(const Definition& connection) {
+	const json auth = connection.options.value("auth", json());
+	const json name = auth.is_object() ? auth.value("secret", json()) : json();
+	return name.is_string() ? "the secret " + name.get<std::string>() : saidBy(connection, "auth");
+}
+
+/// Compares a system the server called already. @param versions The two. @param was The connection before. @param now
+/// The connection after. @param more See compareDoors().
+void compareConnection(const Versions& versions, const Definition& was, const Definition& now, const More& more) {
+	const std::string with = carriedBy(now);
+	const std::string url = saidBy(now, "url");
+	const bool moved = url != saidBy(was, "url");
+	if(moved)
+		more("What is sent to " + now.name + " now goes to " + url + (with.empty() ? "." : ", with " + with + "."),
+		     true);
+	if(with != carriedBy(was) && !with.empty()) more("The calls to " + now.name + " now carry " + with + ".", true);
+	else if(!moved && !versions.same(now.name))
+		more("What is sent to " + now.name + " is decided in another way.", false);
+}
+
+/// Compares the systems the server calls: whoever answers at an address is told what is sent there, with the secret it
+/// is sent with. @param versions The two. @param more See compareDoors(). @param less See there.
+void compareConnections(const Versions& versions, const More& more, const Less& less) {
+	for(const Definition* connection : versions.after.all("defconnection")) {
+		if(const Definition* was = versions.before.find("defconnection", connection->name)) {
+			compareConnection(versions, *was, *connection, more);
+			continue;
+		}
+		const std::string with = carriedBy(*connection);
+		more("The server may now call " + saidBy(*connection, "url") + " (" + connection->name + ")" +
+		         (with.empty() ? "." : ", with " + with + "."),
+		     true);
+	}
+	for(const Definition* connection : versions.before.all("defconnection"))
+		if(!versions.after.find("defconnection", connection->name))
+			less("The server no longer calls " + connection->name + ".");
+}
+
 } // namespace
 
 std::string listed(const std::vector<std::string>& names) {
@@ -174,6 +220,7 @@ void compareDoors(const Versions& versions, const More& more, const Less& less) 
 	compareChecks(versions, more, less);
 	compareRoutes(versions, more, less);
 	compareTopics(versions, more, less);
+	compareConnections(versions, more, less);
 }
 
 } // namespace affresco::change

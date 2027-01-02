@@ -23,7 +23,7 @@ namespace {
 /// What the program offers the role a viewer keeps it as. @param program The program. @param viewer Who. @return It.
 json contractFor(const server::Program& program, const server::Viewer& viewer) {
 	for(const std::string& role : program.keepers())
-		if(viewer.hasOneOf({role})) return contract::toJson(contract::contractOf(program, role));
+		if(viewer.hasOneOf({role})) return contract::toJson(contract::contractOf(program, role, !viewer.agent.empty()));
 	return nullptr;
 }
 

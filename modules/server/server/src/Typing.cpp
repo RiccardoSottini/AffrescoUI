@@ -174,6 +174,47 @@ Pull Builder::pullOf(const Definition& definition, const Model& model, const jso
 	return pull;
 }
 
+namespace {
+
+/// Whether a name of a filter or an order is, or leads through, a private field. @param models The models.
+/// @param model Whose. @param path `name`, or `order.guest.phone`. @return true if so.
+bool leadsToPrivate(const std::map<std::string, Model, std::less<>>& models, const Model& model,
+                    std::string_view path) {
+	const Model* at = &model;
+	while(at) {
+		const std::size_t dot = path.find('.');
+		const std::string name(path.substr(0, dot));
+		if(at->privateFields.contains(name)) return true;
+		const auto field = at->fields.fields.find(name);
+		if(dot == std::string_view::npos || field == at->fields.fields.end()) return false;
+		const auto next = models.find(field->second.to);
+		at = next == models.end() ? nullptr : &next->second;
+		path.remove_prefix(dot + 1);
+	}
+	return false;
+}
+
+/// Whether a filter goes by a private field. @param models The models. @param model Whose. @param where The filter.
+/// @return true if so.
+bool findsByPrivate(const std::map<std::string, Model, std::less<>>& models, const Model& model, const json& where) {
+	return std::ranges::any_of(where.items(), [&](const auto& part) {
+		if(part.key() != "any" && part.key() != "all") return leadsToPrivate(models, model, part.key());
+		return std::ranges::any_of(part.value(),
+		                           [&](const json& inner) { return findsByPrivate(models, model, inner); });
+	});
+}
+
+/// Whether an order goes by a private field. @param models The models. @param model Whose. @param sort The order.
+/// @return true if so.
+bool ordersByPrivate(const std::map<std::string, Model, std::less<>>& models, const Model& model, const json& sort) {
+	return std::ranges::any_of(sort, [&](const json& key) {
+		const json& name = key.is_object() ? key.value("field", json()) : key;
+		return name.is_string() && leadsToPrivate(models, model, name.get_ref<const std::string&>());
+	});
+}
+
+} // namespace
+
 void Builder::typeQuery(const Definition& definition) {
 	Query query{definition, {}, {}, {}, json::object(), json::array(), {}, false, {}};
 	const json& options = definition.options;
@@ -190,6 +231,8 @@ void Builder::typeQuery(const Definition& definition) {
 		if(!query.sort.is_array()) query.sort = json::array({query.sort});
 		if(options.contains("limit")) query.limit = options["limit"].get<std::size_t>();
 		query.one = options.value("one", false);
+		query.byPrivate = findsByPrivate(out_.models, model->second, query.where) ||
+		                  ordersByPrivate(out_.models, model->second, query.sort);
 		if(options.contains("pull")) query.pull = pullOf(definition, model->second, options["pull"], 0);
 	}
 	out_.queries.emplace(definition.name, std::move(query));

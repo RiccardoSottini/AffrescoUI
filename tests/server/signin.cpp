@@ -122,12 +122,19 @@ TEST_CASE("sign-in: signing out ends the session, and says so") {
 	CHECK_FALSE(at.signIn.stands(who));
 }
 
-TEST_CASE("sign-in: an address fails a few times, and then waits, whatever it shows") {
+TEST_CASE("sign-in: an address that fails too often waits, and whoever has what signs them in comes in from it") {
 	Entrance at;
 	const std::string code = at.signIn.give({.way = "code", .id = "table-7", .names = {{"table", 7}}});
+	const std::string token = at.signIn.give({.way = "token", .id = "ana"});
+	const auto who = std::get<SignedIn>(at.show("code", code));
 	for(int i = 0; i < 3; ++i) CHECK(std::get<Refusal>(at.show("code", "guess")).kind == RefusalKind::SignIn);
-	CHECK(std::get<Refusal>(at.show("code", code)).kind == RefusalKind::Limit);
-	CHECK(std::holds_alternative<SignedIn>(at.show("code", code, "10.0.0.2")));
+	CHECK(std::get<Refusal>(at.show("code", "guess")).kind == RefusalKind::Limit);
+	CHECK(std::get<Refusal>(at.show("session", "guess")).kind == RefusalKind::Limit);
+	CHECK(std::get<Refusal>(at.show("code", "guess", "10.0.0.2")).kind == RefusalKind::SignIn); // another's
+	// A whole room shares its address: one guest's guesses leave the others where they were
+	CHECK(std::holds_alternative<SignedIn>(at.show("code", code)));
+	CHECK(std::holds_alternative<SignedIn>(at.show("session", who.session)));
+	CHECK(std::holds_alternative<SignedIn>(at.show("token", token)));
 }
 
 } // namespace affresco::signin

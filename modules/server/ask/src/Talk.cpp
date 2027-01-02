@@ -41,7 +41,7 @@ void Talk::open(const Question& question) {
 	for(const std::string& role : viewer_.roles)
 		if(program_.roles().contains(role))
 			first += "\nThe contract of the role " + role + ", all that this person may ask and do:\n" +
-			         contract::write(contract::contractOf(program_, role));
+			         contract::write(contract::contractOf(program_, role, !viewer_.agent.empty()));
 	prompt_.said.push_back(told(std::move(first)));
 	if(!question.picks.empty())
 		prompt_.said.push_back(

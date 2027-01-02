@@ -114,6 +114,8 @@ const Older* Server::Impl::olderOf(const std::string& model) {
 }
 
 json Server::Impl::ask(const Query& query, const json& arguments, const Pull* pull) {
+	if(query.byPrivate && !session->asSystem && !session->viewer.agent.empty()) // what it finds would tell the field
+		refuse(RefusalKind::Rule, "This goes by a private field, and an agent isn't told one.");
 	if(++session->depth > maxQueryDepth) refuse(RefusalKind::Failed, "The query \"" + query.name + "\" reads itself.");
 	json value;
 	if(query.from.empty()) {
@@ -148,6 +150,7 @@ std::vector<json> Server::Impl::found(const Query& query, const json& arguments)
 	const json where = all.empty() ? json::object() : json{{"all", all}};
 	session->looks.push_back({query.from, "", where});
 	const Bounds& bounds = program->bounds();
+	checkTime();
 	const std::size_t limit = query.one ? 1 : std::min(query.limit.value_or(bounds.listRows), bounds.queryRows);
 	std::vector<json> rows =
 	    records().query({{"from", query.from}, {"where", where}, {"sort", query.sort}, {"limit", limit}});
@@ -168,6 +171,7 @@ public:
 		const Older* const older = server.olderOf(model);
 		for(std::size_t i = 0; i < found.size(); ++i) {
 			if(found[i].is_null()) continue;
+			server.checkTime();
 			std::optional<std::set<std::string>> fields = server.visible(model, found[i]);
 			if(!fields) continue;
 			seen_[i] = std::move(*fields);
@@ -199,7 +203,7 @@ private:
 	}
 	/// Whether the viewer may see a field. @param i The record. @param name The field. @return Whether it may.
 	bool may(std::size_t i, const std::string& name) const {
-		if(!server_.session->viewer.agent.empty() && kind_.privateFields.contains(name)) return false;
+		if(server_.withheld(kind_, name)) return false;
 		return seen_[i].contains("*") || seen_[i].contains(name);
 	}
 
@@ -232,8 +236,8 @@ private:
 		for(std::size_t i = 0; i < found_.size(); ++i)
 			if(!made[i].is_null()) ids.push_back(found_[i]["id"].get<std::string>());
 		std::map<std::string, json> byParent;
-		const std::optional<json> allowed =
-		    server_.session->asSystem ? json::object() : server_.whereMay(relation.model);
+		std::optional<json> allowed = server_.session->asSystem ? json::object() : server_.whereMay(relation.model);
+		if(server_.withheld(server_.program->models().at(relation.model), relation.by)) allowed.reset();
 		for(std::size_t from = 0; allowed && from < ids.size(); from += idsPerQuestion) {
 			const auto first = ids.begin() + static_cast<std::ptrdiff_t>(from);
 			const auto last = first + static_cast<std::ptrdiff_t>(std::min(idsPerQuestion, ids.size() - from));
@@ -252,6 +256,7 @@ private:
 	/// Asks for the records behind some. @param relation Which. @param where Which records. @param pull What to take.
 	/// @param byParent Gets them, by the record they refer to.
 	void gather(const Relation& relation, const json& where, const Pull& pull, std::map<std::string, json>& byParent) {
+		server_.checkTime();
 		server_.session->looks.push_back({relation.model, "", where});
 		const std::vector<json> ends = server_.records().query(
 		    {{"from", relation.model}, {"where", where}, {"limit", server_.program->bounds().queryRows}});
@@ -287,10 +292,9 @@ std::vector<json> Server::Impl::shaped(const std::string& model, const std::vect
 
 namespace {
 
-/// Whether a viewer is ever given a field: what a pull may name. @param run Who asks. @param rules The rules that let
-/// them. @param model The model. @param name The field. @return Whether it is.
-bool everGiven(const Session& run, const std::vector<const Rule*>& rules, const Model& model, const std::string& name) {
-	if(!run.viewer.agent.empty() && model.privateFields.contains(name)) return false;
+/// Whether some rule gives a field: what a pull may name. @param rules The rules that let the viewer. @param name The
+/// field. @return Whether one does.
+bool everGiven(const std::vector<const Rule*>& rules, const std::string& name) {
 	return std::ranges::any_of(rules, [&](const Rule* rule) {
 		return !rule->fields || rule->fields->contains("*") || rule->fields->contains(name);
 	});
@@ -306,7 +310,8 @@ void Server::Impl::take(Pull& pull, const Model& model, const std::string& name,
 	for(const std::string& field : *needs) {
 		const bool known = model.fields.fields.contains(field) || data::isSystemField(field);
 		const bool offered = !within || std::ranges::contains(within->fields, field);
-		if(!known || !offered || !everGiven(*session, rulesFor(model.name), model, field)) refuseMissing(place);
+		if(!known || !offered || withheld(model, field) || !everGiven(rulesFor(model.name), field))
+			refuseMissing(place);
 		if(!std::ranges::contains(pull.fields, field)) pull.fields.push_back(field);
 	}
 	pull.said.push_back(name);
@@ -340,7 +345,8 @@ Pull Server::Impl::pulledThrough(const Model& model, const std::string& name, co
 	const auto relation = std::ranges::find(model.has, name, &Relation::name);
 	const bool behind = relation != model.has.end();
 	const std::string to = behind ? relation->model : model.fields.fields.at(name).to;
-	if((!behind && !everGiven(*session, rulesFor(model.name), model, name)) || rulesFor(to).empty()) refuseMissing(at);
+	const bool kept = behind ? withheld(program->models().at(to), relation->by) : withheld(model, name);
+	if(kept || (!behind && !everGiven(rulesFor(model.name), name)) || rulesFor(to).empty()) refuseMissing(at);
 	return pulled(program->models().at(to), value, &wider->pull, at);
 }
 
@@ -365,6 +371,7 @@ json Server::Impl::read(const Request& request) {
 	const Query* const found = program->query(request.name);
 	if(!found || !program->offers(*found, session->viewer.roles)) refuseMissing("query");
 	const Query& query = *found;
+	if(query.byPrivate && !session->viewer.agent.empty()) refuseMissing("query");
 	json arguments = request.with;
 	checkArguments(query.arguments, arguments);
 	before(request.verb, query, query.arguments, arguments);

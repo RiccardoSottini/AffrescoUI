@@ -171,7 +171,7 @@ std::optional<Address> addressOf(const server::Program& program, const std::vect
 	if(!found || found->name != name || !program.offers(*found, roles)) return std::nullopt;
 	for(const std::string& role : roles) {
 		if(!program.offers(*found, {role})) continue;
-		const contract::Contract contract = contract::contractOf(program, role);
+		const contract::Contract contract = contract::contractOf(program, role, true);
 		const contract::Query* query = contract.query(name);
 		const std::optional<std::string> shape = query ? templateOf(*query) : std::nullopt;
 		if(!shape) continue;
@@ -191,7 +191,7 @@ Offered offeredTo(const std::shared_ptr<const Reach>& reach, const std::vector<s
 	const std::shared_ptr<const server::Program> program = reach->program();
 	Offered offered;
 	std::set<std::string> taken;
-	for(const std::string& role : roles) add(reach, contract::contractOf(*program, role), taken, offered);
+	for(const std::string& role : roles) add(reach, contract::contractOf(*program, role, true), taken, offered);
 	for(mcp::Tool& tool : ownTools(reach, roles)) {
 		if(taken.contains(tool.name)) tool.name = "app_" + tool.name; // the program's own names come first
 		if(taken.insert(tool.name).second) offered.tools.push_back(std::move(tool));

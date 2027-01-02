@@ -36,7 +36,8 @@ told one thing at a time, in order. An idle connection has no thread and no buff
 - **Whom it believes.** `Host` must be one of its names. `X-Forwarded-For` counts only from `Entry::from`. A page of
   another website is told that it may read only when `ServerOptions::origins` names it, and never brings the session.
 - **Limits** (`Limits`): the head, the body, messages, connections, requests of one address (an IPv6 client is its /64
-  network), and time for each. A reader too slow for what waits for it is cut.
+  network), and time for each. Behind an entry, a WebSocket or a stream counts for the client it serves. A reader too
+  slow for what waits for it is cut.
 
 `GET /healthz` and `GET /livez` answer while the process is alive; `GET /readyz` asks `ServerOptions::ready`. A handler has no time
 limit of its own: whoever writes one that waits bounds the wait.

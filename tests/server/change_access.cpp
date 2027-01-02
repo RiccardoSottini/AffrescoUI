@@ -63,6 +63,29 @@ TEST_CASE("a rule's condition: narrower is less, wider is shown, written otherwi
 	CHECK(after(anyone).widened);
 }
 
+TEST_CASE("where the server sends things, and with which secret, is part of who gets what") {
+	Edited elsewhere;
+	elsewhere.replace("payments", "connections.lisp", "payments", "https://payments.example.com",
+	                  "https://other.example");
+	const Access moved = after(elsewhere);
+	CHECK(moved.widened);
+	CHECK_MESSAGE(
+	    says(moved.more, "What is sent to payments now goes to https://other.example, with the secret paymentsKey."),
+	    moved.toJson().dump(1));
+	Edited carrying;
+	carrying.replace("kitchen", "connections.lisp", "printer", ":url \"https://printer.local\"",
+	                 ":url \"https://printer.local\" :auth {:secret paymentsKey}");
+	CHECK(says(after(carrying).more, "The calls to printer now carry the secret paymentsKey."));
+	Edited body;
+	body.replace("payments", "connections.lisp", "payments", ":currency \"EUR\"", ":currency \"USD\"");
+	CHECK(says(after(body).more, "What is sent to payments is decided in another way."));
+	Edited added;
+	added.put(
+	    "kitchen", "connections.lisp", "another",
+	    R"((defconnection another "Another." :url "https://another.example" (operation tell "Tells." :post "/")))");
+	CHECK(says(after(added).more, "The server may now call https://another.example (another)."));
+}
+
 TEST_CASE("a function a rule calls is part of the rule") {
 	Edited edited;
 	edited.put("menu", "service.lisp", "on-show", "(defn on-show [dish] (not (:hidden dish)))");

@@ -74,11 +74,13 @@ private:
 		const server::Definition* definition = server.program().find("defroute", name_);
 		if(!definition) return missing(); // the program has changed since the request came
 		// One that acts as a role is no part of somebody's rights: a grant's :may names commands, never a route
-		if(definition->options.contains("as") && !viewer.grant.empty() && !server.asNow(viewer).whole) return missing();
+		const server::Viewer now = server.asNow(viewer);
+		const bool acts = definition->options.contains("as");
+		if(acts && !now.whole) return missing();
 		server::WorkCall call;
 		call.definition = definition;
 		call.arguments.assign(definition->parameters.empty() ? 0 : 1, request);
-		call.viewer = definition->options.contains("as") ? server::Server::acting(*definition) : viewer;
+		call.viewer = acts ? server::Server::acting(*definition, now.agent) : viewer;
 		call.trace = trace;
 		server::Work nothing;
 		return server.perform(call, binding_->options().work ? *binding_->options().work : nothing);

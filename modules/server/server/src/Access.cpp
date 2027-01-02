@@ -146,12 +146,25 @@ std::optional<std::set<std::string>> Server::Impl::shownBy(const std::string& mo
 	return fields;
 }
 
+bool Server::Impl::withheld(const Model& model, const std::string& name) const {
+	return !session->asSystem && !session->viewer.agent.empty() && model.privateFields.contains(name);
+}
+
+json Server::Impl::given(const Model& model, const json& record, const std::set<std::string>& fields) const {
+	json kept = json::object();
+	for(const auto& [name, value] : record.items())
+		if(name == "id" || ((fields.contains("*") || fields.contains(name)) && !withheld(model, name)))
+			kept[name] = value;
+	return kept;
+}
+
 void Server::Impl::addRelations(const std::string& model, json& record) {
 	for(const Relation& relation : program->models().at(model).has) {
+		const Model& kind = program->models().at(relation.model);
 		json found = json::array();
 		const json where = {{relation.by, record["id"]}};
 		std::optional<json> may = session->asSystem ? json::object() : whereMay(relation.model);
-		if(may) {
+		if(may && !withheld(kind, relation.by)) {
 			json all = json::array({where});
 			if(!may->empty()) all.push_back(std::move(*may));
 			session->looks.push_back({relation.model, "", where});
@@ -160,11 +173,7 @@ void Server::Impl::addRelations(const std::string& model, json& record) {
 			prepare(relation.model, ends);
 			for(const json& end : ends) {
 				const std::optional<std::set<std::string>> fields = visible(relation.model, end);
-				if(!fields) continue;
-				json kept = json::object();
-				for(const auto& [name, value] : end.items())
-					if(name == "id" || fields->contains("*") || fields->contains(name)) kept[name] = value;
-				found.push_back(std::move(kept));
+				if(fields) found.push_back(given(kind, end, *fields));
 			}
 		}
 		if(relation.many) record[relation.name] = std::move(found);
@@ -177,9 +186,7 @@ json Server::Impl::readable(const std::string& model, const std::string& id) {
 	if(record.is_null()) return nullptr;
 	const std::optional<std::set<std::string>> fields = visible(model, record);
 	if(!fields) return nullptr;
-	json kept = json::object();
-	for(const auto& [name, value] : record.items())
-		if(name == "id" || fields->contains("*") || fields->contains(name)) kept[name] = value;
+	json kept = given(program->models().at(model), record, *fields);
 	addRelations(model, kept);
 	return kept;
 }

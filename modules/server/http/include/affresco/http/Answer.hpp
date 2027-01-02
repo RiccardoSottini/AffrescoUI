@@ -90,6 +90,11 @@ struct Answer {
 /// @return The answer.
 [[nodiscard]] Answer plainAnswer(int status);
 
+/// The same, asking to come back a little later.
+/// @param status The HTTP status.
+/// @return The answer.
+[[nodiscard]] Answer laterAnswer(int status);
+
 /// Why an answer can't be sent: a header of the engine's own, a malformed name, a line break or another control
 /// character in a value, a cookie that isn't one. A program's answer is checked with this before a byte of it leaves.
 /// @param answer The answer.

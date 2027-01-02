@@ -125,6 +125,11 @@ public:
 	/// told so (RefusalKind::SignIn). Nothing is told to them after that in any case; this is for the moment it
 	/// happens.
 	void endGrants();
+	/// From now on a write is answered before everybody who watches is told, where that takes long: the rest waits for
+	/// tellMore(), so that whoever calls meanwhile is served in between. For whoever calls that (Home).
+	void tellLater() noexcept;
+	/// Tells some of those who wait for it. @return Whether others are left.
+	bool tellMore();
 	/// Ends every watch of a connection: it closed, or its viewer signed out. @param connection The connection.
 	void leave(const std::string& connection);
 	/// Takes back a run whose command has an `:undo`, while it may be. Only who ran it may.
@@ -171,8 +176,9 @@ public:
 	/// Puts programs beside its own (Environment::beside). Before the first call that names one. @param beside They.
 	void stand(std::shared_ptr<Beside> beside);
 	/// The viewer a piece of work runs as (`:as owner`). @param definition The worker, job, workflow or route.
+	/// @param agent The agent that called a route, or "": what runs for it reads no private field, whatever its role.
 	/// @return It: that role, and the work's name as its id.
-	[[nodiscard]] static Viewer acting(const Definition& definition);
+	[[nodiscard]] static Viewer acting(const Definition& definition, const std::string& agent = "");
 	/// Runs a body that isn't a command's. It writes no record itself: `(run ...)` runs a command as the viewer;
 	/// `enqueue`, `publish` and `start` are kept for delivery at once.
 	/// @param call What to run.

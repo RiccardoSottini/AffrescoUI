@@ -111,7 +111,7 @@ private:
 		std::uint64_t id = 0;                  ///< Its name for the mailbox.
 		NativeSocket socket;                   ///< It.
 		std::string address;                   ///< The peer's.
-		std::string counted;                   ///< The address it is counted by; empty for the entry's.
+		std::string counted; ///< The address it is counted by; empty for the entry's, until it stays open.
 		Poller::Slot slot = Poller::none;      ///< Its place in the wait.
 		Phase phase = Phase::Reading;          ///< See Phase.
 		bool begun = false;                    ///< A byte of the request came.
@@ -150,6 +150,10 @@ private:
 	/// @param counted Whom it is counted by; empty for the entry.
 	/// @return true if so; it is counted then.
 	bool enter(const std::string& counted);
+	/// Counts one of the entry's connections by whom its request comes from, as it is about to stay open: an entry
+	/// keeps connections of its own, but one that stays is its client's. @param connection It.
+	/// @return Whether its client may have another.
+	bool countLive(Connection& connection);
 	/// Reads what a connection has, and goes on with it.
 	/// @param connection It.
 	void readFrom(Connection& connection);
