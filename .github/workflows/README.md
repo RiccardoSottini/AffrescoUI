@@ -10,7 +10,7 @@ on a pull request, or "Run workflow" on any branch (master before a release, for
 | [`ci.yml`](ci.yml) | Every pull request (opened, pushed to, labelled), every push to `master`, and "Run workflow" | `Changes`, `Linux`, `Quality gate`, `macOS (build only)`, `Windows`; with `full-ci` or "Run workflow" also `Linux (address + undefined sanitizers)`, `Fuzz` and `Benchmarks (callgrind)` (`perf-change` runs the benchmarks too) |
 | [`web.yml`](web.yml) | Pull requests and pushes to `master` that change more than prose (`docs/`, `rfcs/`, Markdown) | `Web (Emscripten, WebGL2)`: the browser build with emsdk at a pinned release ([`web/README.md`](../../web/README.md)), the Kanban's scenarios under Node on its WebAssembly, and the site kept as the `web-site` run artifact (nothing is deployed) |
 | [`gles.yml`](gles.yml) | Pull requests with the `full-ci` label, and "Run workflow" | `Linux (OpenGL ES 3.0, Mesa EGL)`: the gles3 backend's build, unit and window tests, and the rendering check against its own golden images (recorded from the base commit's gles3 build); the summary lists the frames that differ from gl41 |
-| [`long-checks.yml`](long-checks.yml) | "Run workflow"; a `v*` tag runs its fuzzing only | `Fuzz (15 minutes a target)`, `Scaling (large sizes)`, `Benchmarks (last commit)` (the last commit against the one before), `Quality report` |
+| [`long-checks.yml`](long-checks.yml) | "Run workflow"; a `v*` tag runs its fuzzing only | `Fuzz (10 minutes a target)`, `Scaling (large sizes)`, `Benchmarks (last commit)` (the last commit against the one before), `Quality report` |
 | [`release.yml`](release.yml) | A `v*` tag | The release builds, checked on a clean machine of each system. The draft GitHub Release holds four files: the three archives and `SHA256SUMS`, with build-provenance attestations. The web build, docs site, AppImage, filled package recipes and SBOM are built and checked too, and kept as the run's artifacts; the only job that uploads anywhere |
 
 CodeQL's analyses (`Analyze (actions)`, `Analyze (c-cpp)`, `Analyze (python)`) come from the repository's CodeQL
@@ -26,7 +26,7 @@ default setup, a setting, not a workflow here.
 | `macOS (build only)` | Code changes | Apple clang, warnings as errors; unit tests and the templates' scenarios, headless; every application opens ([`open_apps.py`](../../tests/smoke/open_apps.py), Apple's software OpenGL: the runners have no GPU, so no rendering check) |
 | `Windows` | Code changes | MSVC with Ninja and the compile cache, warnings as errors; unit tests, then the templates' scenarios and the CLI's tests side by side, all headless (the runners have no OpenGL 4.1, so `render` isn't checked there). The release builds Windows with Visual Studio's generator |
 | `Linux (address + undefined sanitizers)` | `full-ci`, "Run workflow"; 2 to 3 hours | GCC with ASan and UBSan: unit tests and scenarios, window tests, the rendering check (leaks too) |
-| `Fuzz` | `full-ci`, "Run workflow"; about 40 minutes | Every fuzz target for 60 s, one per core at a time, from the corpus `long-checks.yml` keeps ([`fuzz.sh`](fuzz.sh)), built as `long-checks.yml` builds them (which fuzzes every target 15 minutes, on demand and on a `v*` tag) |
+| `Fuzz` | `full-ci`, "Run workflow"; about 40 minutes | Every fuzz target for 60 s, one per core at a time, from the corpus `long-checks.yml` keeps ([`fuzz.sh`](fuzz.sh)), built as `long-checks.yml` builds them (which fuzzes every target for 10 minutes, on demand and on a `v*` tag) |
 | `Benchmarks (callgrind)` | `perf-change`, `full-ci`, "Run workflow"; about 2 hours 20 until the commit check is fast again | Base and head built the same way on this runner ([`tests/perf/ci.sh`](../../tests/perf/ci.sh)): instructions under callgrind, frame CPU time, allocations, memory, tokens; fails when a workload's instructions grow over 3%, or when an area's cost grows faster with its n than `tests/perf/scaling-baseline.json` allows ([`tests/perf/README.md`](../../tests/perf/README.md), "Scaling") |
 
 No check is required by the `master` ruleset; a pull request is merged when its checks are green.
@@ -38,7 +38,7 @@ again. Every job runs again, not only the one the label decides: a job skipped i
 which counts as passing, and would hide a failure of the older run.
 
 **Before a release**, run `CI` and `OpenGL ES` from "Run workflow" on `master`: the long checks then run on what the
-tag will build, and `Long checks` adds the fuzzing at 15 minutes a target, the scaling and the quality report.
+tag will build, and `Long checks` adds the fuzzing at 10 minutes a target, the scaling and the quality report.
 
 **Less waiting.** A new push cancels the run of the one before (`concurrency`). The compile cache is kept per kind of
 build (`ccache-<kind>-...`); a pull request reads the base branch's and writes its own, never master's. GitHub keeps

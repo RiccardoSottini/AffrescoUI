@@ -349,9 +349,10 @@ Turn parseTurn(Kind kind, const std::string& body) {
 }
 
 std::string redact(std::string text, const std::string& key) {
-	if(!key.empty())
-		for(std::size_t at = text.find(key); at != std::string::npos; at = text.find(key, at))
-			text.replace(at, key.size(), "[hidden]");
+	static constexpr std::string_view hidden = "[hidden]";
+	if(!key.empty()) // on after what was written, which a short key may be a part of
+		for(std::size_t at = text.find(key); at != std::string::npos; at = text.find(key, at + hidden.size()))
+			text.replace(at, key.size(), hidden);
 	// A part of the key echoed back (its first 8 characters, or all of a shorter one) hides the word it is in
 	const std::string prefix = key.substr(0, std::min<std::size_t>(key.size(), 8));
 	std::string out;

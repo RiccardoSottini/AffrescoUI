@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <filesystem>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -33,7 +34,9 @@ affresco::cli::Schema& screenSchema() {
 	static affresco::cli::Schema schema = [] {
 		const affresco::format::Rules rules;
 		affresco::vcs::Repository repository(rules, affresco::fuzz::jsonTemplate());
-		const affresco::format::Runtime runtime(repository, {});
+		const affresco::format::Runtime runtime(
+		    repository,
+		    std::filesystem::path(AFFRESCOUI_FUZZ_TEMPLATE).parent_path()); // its fonts are named from there
 		return affresco::cli::Schema(runtime.schema());
 	}();
 	return schema;
