@@ -375,13 +375,13 @@ Answer inLisp(Workbench& bench, const json& info, const json& value) {
 /// @param info The screen's facts.
 /// @param document The document, with the live state.
 /// @param arguments The call's arguments.
-/// @param depth The depth, if one is given.
+/// @param depth The depth, or -1 if none is given.
 /// @return The answer.
 /// @throws std::runtime_error If the address names nothing.
-Answer readNode(Workbench& bench, json info, const json& document, const json& arguments, std::optional<int> depth) {
+Answer readNode(Workbench& bench, json info, const json& document, const json& arguments, int depth) {
 	const std::string at = plain(member(arguments, "at"));
 	const std::string pointer = locate(document, at).pointer;
-	json node = nodeAt(document, at, depth.value_or(-1));
+	json node = nodeAt(document, at, depth);
 	info["at"] = pointer;
 	if(member(arguments, "notation") != "lisp") {
 		info["node"] = std::move(node);
@@ -421,15 +421,15 @@ Answer readWhole(Workbench& bench, json info, json whole, const json& arguments)
 /// @param reply The host's "document" reply: what each list holds, and the form shown.
 /// @param document The document, with the live state.
 /// @param at Where to start, or "".
-/// @param depth The depth, if one is given.
+/// @param depth The depth, or -1 if none is given.
 /// @return It.
 std::string outlineOf(const BridgeOptions& options, const json& reply, const json& document, const std::string& at,
-                      std::optional<int> depth) {
+                      int depth) {
 	const json& collections = member(reply, "collections");
 	const std::string form = textMember(reply, "form");
-	std::string text = at.empty() && !depth && options.outlineMap
+	std::string text = at.empty() && depth < 0 && options.outlineMap
 	                       ? outlineMap(document, static_cast<std::size_t>(*options.outlineMap), collections, form)
-	                       : outline(document, at, depth.value_or(-1), collections, form);
+	                       : outline(document, at, depth, collections, form);
 	if(text.ends_with('\n')) text.pop_back();
 	return text;
 }
@@ -454,8 +454,7 @@ Answer getScreen(Workbench& bench, const Request& call) {
 	document["state"] = member(answer, "state"); // the live state, once (the file's initial one isn't needed)
 	json info = screenInfo(answer);
 	const json& level = member(arguments, "depth");
-	const std::optional<int> depth =
-	    level.is_number() ? std::optional(wholeWithin(level, 0, 0, std::numeric_limits<int>::max())) : std::nullopt;
+	const int depth = level.is_number() ? wholeWithin(level, 0, 0, std::numeric_limits<int>::max()) : -1;
 	const json& at = member(arguments, "at");
 	if(truthy(member(arguments, "outline")))
 		return said(compact(info) + "\n" +
