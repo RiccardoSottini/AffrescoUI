@@ -101,7 +101,8 @@ telemetry::Definition Watched::find(const std::string& what, Kind& kind) const {
 	const std::string_view word = std::string_view(what).substr(0, space);
 	const std::string_view name =
 	    space == std::string::npos ? std::string_view() : std::string_view(what).substr(space + 1);
-	const auto* const known = std::ranges::find(words, word, &Word::name);
+	// NOLINTNEXTLINE(readability-qualified-auto): an iterator, which only some libraries make a pointer
+	const auto known = std::ranges::find(words, word, &Word::name);
 	if(known == words.end()) {
 		kind = word == "journal" ? Kind::journal : Kind::step;
 		return {};

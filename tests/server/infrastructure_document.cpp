@@ -50,7 +50,7 @@ TEST_CASE("infrastructure: the example's laptop, memory, container and first clo
 		CAPTURE(name);
 		const Infrastructure one = example(name);
 		CHECK(one.name() == name);
-		CHECK(one.document()["format"] == infrastructureFormat);
+		CHECK(one.document()["format"] == json(infrastructureFormat));
 		CHECK(one.resources().size() == 6);
 		CHECK(one.resources().back().name == "telemetry");
 		CHECK(one.warnings().empty());

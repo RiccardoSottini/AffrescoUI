@@ -54,7 +54,8 @@ constexpr auto lookWords = std::to_array<LookWord>({{"read", Look::At::Read, "qu
 
 /// Reads a look. @param said The object. @param word Its `look`. @return It, or what is wrong.
 Step lookIn(const json& said, const std::string& word) {
-	const auto* const known = std::ranges::find(lookWords, std::string_view(word), &LookWord::word);
+	// NOLINTNEXTLINE(readability-qualified-auto): an iterator, which only some libraries make a pointer
+	const auto known = std::ranges::find(lookWords, std::string_view(word), &LookWord::word);
 	if(known == lookWords.end()) return "There is no such look.";
 	const std::optional<std::string> name = textIn(said, known->key);
 	if(!name || name->empty() || name->size() > mostNameBytes)

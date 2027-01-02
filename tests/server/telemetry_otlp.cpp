@@ -9,6 +9,7 @@
 #include <affresco/telemetry/OtlpSink.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <map>
 #include <memory>
 #include <string>
@@ -147,7 +148,7 @@ struct Collector {
 		bench.telemetry.add(sink);
 	}
 	/// How many requests were made to a path. @param path It. @return The number.
-	[[nodiscard]] long made(std::string_view path) const {
+	[[nodiscard]] std::ptrdiff_t made(std::string_view path) const {
 		return std::ranges::count(requests, path, &OtlpSink::Request::path);
 	}
 	/// The last body sent to a path. @param path It. @return It.

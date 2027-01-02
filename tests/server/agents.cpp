@@ -174,7 +174,7 @@ TEST_CASE("agents: records come marked as data, and a run is refused by the rule
 	AgentRoom room;
 	Agent guest(room, "table-7");
 	const json menu = guest.tool("menu", {{"course", "main"}});
-	CHECK(menu["structuredContent"]["note"] == ask::dataNote);
+	CHECK(menu["structuredContent"]["note"] == json(ask::dataNote));
 	CHECK(menu["structuredContent"]["data"].dump().contains("Carbonara"));
 	const json done = guest.tool("placeOrder", carbonara());
 	CHECK_FALSE(done.value("isError", false));
@@ -205,7 +205,7 @@ TEST_CASE("agents: queries are resources, which can be followed") {
 	CHECK(std::ranges::contains(guest.names("resources"), "menu"));
 	const json read = guest.say("resources/read", {{"uri", "app://queries/menu"}});
 	const std::string text = read["result"]["contents"][0]["text"];
-	CHECK(json::parse(text)["note"] == ask::dataNote);
+	CHECK(json::parse(text)["note"] == json(ask::dataNote));
 	CHECK(text.contains("Carbonara"));
 	for(const char* uri :
 	    {"app://queries/nothing", "app://queries/menu/x", "file:///etc/passwd", "app://queries/", ""}) {
