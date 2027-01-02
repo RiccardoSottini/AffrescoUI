@@ -1,4 +1,15 @@
-{:strings {:en {:column.waiting "Waiting"
+{:strings {:en {:pass "The pass · {count, plural, =0 {nothing to cook} one {# line} other {# lines}}"
+                :column.waiting "Waiting"
                 :column.cooking "Cooking"
                 :column.ready "Ready"
-                :minutes "{{count}} min"}}}
+                :empty.waiting "No one is waiting."
+                :empty.cooking "Nothing on the stove."
+                :empty.ready "Nothing to carry."
+                :step.waiting "Start cooking"
+                :step.cooking "It is ready"
+                :step.ready "Carried to the table"
+                :line.label "Table {table}: {count} {dish}"
+                :minutes "{count, plural, =0 {just now} other {# min ago}}"
+                :door.title "The pass"
+                :door.hint "Write the token the owner made for this tablet. It is asked for once."
+                :door.field "This device's token"}}}

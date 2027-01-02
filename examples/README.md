@@ -94,6 +94,10 @@ chat with the connected agents.
 | [Modello](modello/README.md), a 3D modeller | <img src="../.github/media/modello.png" width="200" alt="modello"> <img src="../.github/media/modello-scene.png" width="200" alt="modello, the assistant open"> | `./build/affrescoui_launcher examples/modello/lisp/index.screen.lisp` | a PBR viewport (`scene3d`), gizmos, glTF import and export, every scene edit a revision |
 | [Orrery](orrery/README.md), a planetarium | <img src="../.github/media/orrery.png" width="200" alt="orrery"> <img src="../.github/media/orrery-scene.png" width="200" alt="orrery, a scene"> | `./build/affrescoui_launcher examples/orrery/lisp/index.screen.lisp` | a `scene` node bound to computed values, a sky chart on a `canvas`, a `graph`, a `timeline`, Sinopia's slide sorter installed through an adapter; built only from the public docs |
 
+[Osteria](osteria/README.md), a small restaurant, is a server and its clients: a guest's phone and the kitchen's board on
+the same records, each following the other. It needs its server running, so it isn't in the gallery: its page says how
+to try it.
+
 The technical demos:
 
 - [host](../apps/ui/launcher/README.md): `affrescoui_launcher`, the stock host that runs any screen, with its sockets for the person's client and agents.

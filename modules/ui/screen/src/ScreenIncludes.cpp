@@ -4,6 +4,7 @@
 
 #include "ScreenFiles.hpp"
 #include "ScreenIncludes.hpp"
+#include "ScreenContracts.hpp"
 
 #include "affresco/Screen.hpp"
 #include "affresco/core/Log.hpp"
@@ -257,6 +258,7 @@ void resolveIncludesIn(json& document, const std::filesystem::path& baseDirector
                        std::span<const std::filesystem::path> roots, int depth, detail::SourceMap* sources,
                        const std::string& file, const IncludeChain& chain) {
 	if(sources != nullptr) sources->claimDocument(document, file);
+	detail::readContracts(document, baseDirectory, roots);
 	if(!document.is_object() || !document.contains("include")) return;
 	if(depth > 8) throw ScreenError("AffrescoUI screen: include: nested too deeply (a file includes itself?)");
 	const json includes = takeIncludes(document);

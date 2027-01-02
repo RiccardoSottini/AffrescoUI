@@ -1,0 +1,75 @@
+/// @file
+/// Fuzzes what a server sends to a client (modules/shared/remote): the text of one WebSocket message of the live
+/// binding, and a contract's file, from a server the client doesn't know.
+///
+/// Reading a message throws nothing. A patch fits whole or leaves the answer as it was. A contract is refused with
+/// DocumentError only, and what is read of it answers every question a screen asks.
+
+#include "Fuzz.hpp"
+
+#include <affresco/remote/Contract.hpp>
+#include <affresco/remote/Messages.hpp>
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
+
+namespace {
+
+using namespace affresco::remote;
+using affresco::json;
+using affresco::fuzz::broken;
+
+/// The answer patches are tried on: an order with its lines. @return It.
+json order() {
+	return {{"id", "order_1"},
+	        {"total", 2800},
+	        {"lines", json::array({{{"id", "line_1"}, {"count", 2}}, {{"id", "line_2"}, {"count", 1}}})}};
+}
+
+/// Tries a change on an answer. @param patch The change.
+void change(const json& patch) {
+	json value = order();
+	if(!applyPatch(value, patch) && value != order()) broken("a patch that doesn't fit leaves the answer as it was");
+}
+
+/// Reads a contract, and asks it what a screen asks. @param text The input.
+void contract(std::string_view text) {
+	json document = affresco::fuzz::untrusted(text);
+	if(document.is_discarded()) return;
+	try {
+		const Contract made(std::move(document), "contract");
+		for(const std::string& name : made.names("queries")) {
+			const json* const query = made.query(name);
+			if(query == nullptr) broken("a query that is named is there");
+			static_cast<void>(Contract::missing(*query, nullptr));
+			static_cast<void>(made.shapeOf(*query, nullptr));
+			made.checkPull(*query, json::array({"id"}), "pull");
+		}
+		for(const std::string& name : made.names("commands")) {
+			const json* const command = made.command(name);
+			if(command == nullptr) broken("a command that is named is there");
+			Contract::checkArguments(*command, {{"lines", json::array({{{"dish", "a"}, {"count", 1}}})}}, "with");
+		}
+	} catch(const affresco::DocumentError&) {
+		return; // refused, naming the place
+	}
+}
+
+} // namespace
+
+/// libFuzzer's entry point.
+/// @param data The input. @param size Its size.
+/// @return 0.
+extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
+	const std::string_view text = affresco::fuzz::text(data, size);
+	const Incoming read = readMessage(text);
+	if(const auto* const changed = std::get_if<Changed>(&read)) change(changed->patch);
+	if(const auto* const welcome = std::get_if<Welcome>(&read); welcome != nullptr && !welcome->viewer.is_object())
+		broken("a welcome says who is speaking");
+	contract(text);
+	return 0;
+}

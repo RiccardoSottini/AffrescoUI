@@ -29,6 +29,7 @@ Engine::Engine(DocumentRuntime& runtime, VersionControl& vcs, std::filesystem::p
 		return serviceCalls.services() ? serviceCalls.services()->status() : json::object();
 	});
 	document.addVariable("connections", [this] { return connections.status(); }); // {name: {online, pending, ...}}
+	document.addVariable("connection", [this] { return connections.servers().variable(); }); // {server: {state, ...}}
 	document.addVariable("auth", [this] { // {name: {state, account, expires, ...}}: never a token
 		return identity ? identity->status() : json::object();
 	});

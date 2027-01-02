@@ -37,6 +37,9 @@ constexpr auto themeKeys =
 /// The sections an app's models file may hold.
 constexpr auto modelsKeys = std::to_array<std::string_view>({"$schema", "note", "models", "queries"});
 
+/// The sections an app's file of what it reads from servers may hold.
+constexpr auto queriesKeys = std::to_array<std::string_view>({"$schema", "note", "connections", "queries", "topics"});
+
 /// An app's folder and its manifest.
 struct AppFolder {
 	std::filesystem::path folder; ///< The folder, canonical.
@@ -156,6 +159,11 @@ void includeParts(json& document, const AppFolder& app, const std::filesystem::p
 	if(!app.manifest.models.empty()) {
 		const std::filesystem::path file = inside(app, app.manifest.models, "data.models");
 		checkPart(file, modelsKeys);
+		includes.push_back(file.lexically_relative(base).generic_string());
+	}
+	if(!app.manifest.queries.empty()) {
+		const std::filesystem::path file = inside(app, app.manifest.queries, "data.queries");
+		checkPart(file, queriesKeys);
 		includes.push_back(file.lexically_relative(base).generic_string());
 	}
 	if(!includes.empty()) document["include"] = std::move(includes);
@@ -310,12 +318,35 @@ void adoptOldData(const std::filesystem::path& dataDirectory, const std::filesys
 	}
 }
 
+/// The names of the clients that somebody wrote. @param manifest The app. @return They, for a sentence.
+std::string writtenClients(const format::AppManifest& manifest) {
+	std::string names;
+	for(const format::AppClient& client : manifest.clients)
+		if(!client.entry.empty()) names.append(names.empty() ? "" : ", ").append(client.name);
+	return names;
+}
+
 } // namespace
+
+std::filesystem::path Screen::clientOf(const std::filesystem::path& location, const std::string& name) {
+	const AppFolder app = readFolder(location);
+	const std::vector<format::AppClient>& clients = app.manifest.clients;
+	if(clients.empty() && name.empty()) return location;
+	const auto written = [](const format::AppClient& client) { return !client.entry.empty(); };
+	const auto chosen = std::ranges::find_if(clients, [&](const format::AppClient& client) {
+		return written(client) && (name.empty() || client.name == name);
+	});
+	const std::string which = " (it has " + (clients.empty() ? "none" : writtenClients(app.manifest)) + ")";
+	if(chosen == clients.end()) fail(app.folder.string(), "no client is called '" + name + "'" + which);
+	if(name.empty() && std::ranges::count_if(clients, written) > 1)
+		affresco::log(LogLevel::Info, "AffrescoUI app: opening its client " + chosen->name + which);
+	return inside(app, chosen->entry, "clients." + chosen->name + ".entry").parent_path();
+}
 
 Screen Screen::fromApp(const std::filesystem::path& location, const std::filesystem::path& dataDirectory,
                        History history) {
 	themes::install(); // the kits' components and tokens, before the document is checked against them
-	const AppFolder app = readFolder(location);
+	const AppFolder app = readFolder(clientOf(location, {}));
 	const std::filesystem::path entry = inside(app, app.manifest.entry, "entry");
 	json document;
 	try {

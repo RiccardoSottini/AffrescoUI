@@ -90,6 +90,7 @@
 			"additionalProperties": false,
 			"properties": {
 				"models": { "$ref": "#/$defs/path", "description": "A file of data models and queries, merged into the entry screen." },
+				"queries": { "$ref": "#/$defs/path", "description": "A file of what it reads from servers (connections, queries and topics), merged into the entry screen." },
 				"seed": {
 					"type": "object",
 					"maxProperties": 64,
@@ -121,6 +122,29 @@
 					"description": "Whether someone who hasn't signed in may open it. What they do isn't kept."
 				}
 			}
+		},
+		"server": { "$ref": "#/$defs/path", "description": "Its server's program, which affrescoui serve runs." },
+		"clients": {
+			"type": "object",
+			"maxProperties": 64,
+			"propertyNames": { "$ref": "#/$defs/name" },
+			"additionalProperties": {
+				"type": "object",
+				"additionalProperties": false,
+				"properties": {
+					"entry": { "$ref": "#/$defs/path", "description": "The client's screen, in a folder that is an app of its own." },
+					"from": { "const": "contract", "description": "Nobody wrote it: it is made from the role's contract." },
+					"for": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/name" }, "description": "The roles it is for." },
+					"note": { "type": "string", "maxLength": 300 }
+				}
+			},
+			"description": "The clients of its server, by name."
+		},
+		"infrastructure": {
+			"type": "object",
+			"maxProperties": 64,
+			"additionalProperties": { "$ref": "#/$defs/path" },
+			"description": "The infrastructures its server can run on, by name."
 		}
 	},
 	"$defs": {

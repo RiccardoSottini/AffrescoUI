@@ -169,6 +169,9 @@ asks for a declared server when the app first needs it: the window's own questio
 ([`FirstUse.cpp`](FirstUse.cpp)). What needed it fails with `refused` meanwhile; after a yes the server's connections
 are back, and it is kept in `grants.json` as above. A no holds until the page is left.
 
+An app that is a server and its clients (SCREEN_FORMAT.md, "Servers: a client of one") opens the first client its
+`app.lisp` writes; `--client NAME` opens another. Each client keeps its own sign-in, in the system's secrets.
+
 `--nrepl [PORT]` lets an nREPL client (CIDER, Calva, Conjure) evaluate in an app written as a program, as the person:
 the host listens on 127.0.0.1 (the port given, or one the system picks), prints the port, and writes it to `.nrepl-port`
 in the app's folder, removed when the host ends. Each connection waits until the person says yes in the window's

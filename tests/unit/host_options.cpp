@@ -19,7 +19,7 @@ constexpr const char* usage =
     "usage: affrescoui_launcher [file.screen.json] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] "
     "[--auto-accept] [--plugin changes.json] [--usage] [--folder DIR] [--allow NAME[=PROGRAM ARG...]] [--ask TEXT] "
     "[--apps DIR] [--grant KEY] [--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]] "
-    "[--device-site DIR]\n"
+    "[--device-site DIR] [--client NAME]\n"
     "       affrescoui_launcher --permissions APP\n"
     "       affrescoui_launcher --join LINK\n";
 

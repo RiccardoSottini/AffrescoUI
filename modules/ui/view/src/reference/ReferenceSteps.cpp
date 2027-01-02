@@ -60,7 +60,9 @@ constexpr auto stepTable = std::to_array<KeyReference>({
 	 "`{ \"signIn\": \"api\", \"onDone\": [...], \"onError\": [...] }`: signs in to the provider a connection's "
 	 "`auth` declares (OAuth 2: the browser with PKCE, or a device code), then its requests carry the token. The "
 	 "token never reaches the document or the state: the `auth` variable shows `{state, account, expires}`, and "
-	 "`error` in `onError` is `{code, message}`. A control step",
+	 "`error` in `onError` is `{code, message}`. To a server (a connection with a `contract`) it takes the `code` or "
+	 "the "
+	 "`token` the person typed: `{ \"signIn\": \"osteria\", \"code\": \"{{state.code}}\" }`. A control step",
 	 "outsideSteps"},
     {"signOut", "", R"(`{ "signOut": "api" }`: forgets the sign-in and its kept token; a control step)",
 	 "outsideSteps"},
@@ -237,6 +239,8 @@ constexpr auto stepTable = std::to_array<KeyReference>({
     {"into", "", "", ""},
     {"attachments", "", "", ""},
     {"picks", "", "", ""},
+    {"code", "", "", ""},
+    {"token", "", "", ""},
     {"hint", "", "", ""},
     {"language", "", "", ""},
     {"loading", "", "", ""},

@@ -3,6 +3,7 @@
 /// fields its model declares, and nothing else. Expressions read them as `data.<collection>` and `data.<query>`.
 
 #include "CheckerImpl.hpp"
+#include "ServerSpec.hpp"
 
 #include "affresco/data/Model.hpp"
 
@@ -26,6 +27,10 @@ void Checker::learnData() {
 	if(queries == document_.end() || !queries->is_object()) return;
 	for(const auto& [name, query] : queries->items()) {
 		if(records.contains(name) || !query.is_object()) continue;
+		if(remoteName(query.value("from", json()))) { // a server's: what its contract says it answers
+			fields.emplace_back(name, shapeOfType(remoteShape(document_, query), 0));
+			continue;
+		}
 		const auto from = records.find(query.value("from", std::string()));
 		const bool counts = query.value("count", json(false)) != false;
 		fields.emplace_back(name, counts || from == records.end() ? anything : from->second);

@@ -242,6 +242,11 @@ TEST_CASE("notation: strings are bare words or quoted, and read back the same") 
 		CHECK(lisp(value) == written + "\n");
 		roundTrips(value);
 	}
+	// A word of another place reads as it is, and is written in quotes
+	CHECK(fromLisp("osteria/menu") == "osteria/menu");
+	CHECK(lisp("osteria/menu") == "\"osteria/menu\"\n");
+	CHECK_THROWS(fromLisp("a/b/c"));
+	CHECK_THROWS(fromLisp("a/"));
 	// Keys and ids that aren't plain words are quoted too
 	const json keys = json::parse(R"({"#root/color": 1, "": 2, "true": 3, "a b": 4, "ok": 5})");
 	CHECK(lisp(keys) == "{\"#root/color\" 1 \"\" 2 \"true\" 3 \"a b\" 4 :ok 5}\n");

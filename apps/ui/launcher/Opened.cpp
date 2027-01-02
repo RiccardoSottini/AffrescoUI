@@ -87,12 +87,13 @@ std::filesystem::path launcherFolder() {
 
 } // namespace
 
-Opened locate(const std::string& given) {
+Opened locate(const std::string& given, const std::string& client) {
 	namespace fs = std::filesystem;
 	fs::path path = given.empty() ? launcherFolder() : fs::path(given);
 	if(affresco::notation::isNamedDocument(path, "app")) path = path.parent_path();
 	Opened opened;
 	std::error_code error;
+	if(fs::is_directory(path, error)) path = affresco::Screen::clientOf(path, client);
 	opened.app = fs::is_directory(path, error) || isAppEntry(path);
 	opened.location = opened.app && !fs::is_directory(path, error) ? path.parent_path() : path;
 	affresco::setLogSink([](affresco::LogLevel, std::string_view) {}); // the screen's findings show when it opens

@@ -82,8 +82,8 @@ class Live:
 class Serving:
     """The server, running."""
 
-    def __init__(self, program: str, app: Path, *more: str) -> None:
-        self.process = subprocess.Popen([program, "serve", str(app), "--listen", "127.0.0.1:0", *more],
+    def __init__(self, program: str, app: Path, *more: str, listen: str = "127.0.0.1:0") -> None:
+        self.process = subprocess.Popen([program, "serve", str(app), "--listen", listen, *more],
                                         stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.port = 0
         self.said = ""
@@ -178,6 +178,21 @@ def order(program: str, app: Path, folder: Path) -> None:
     assert "placeOrder" in said, said
 
 
+def open_kitchen(folder: Path) -> Path:
+    """Copies the example into a folder, with a kitchen that never closes and a payment provider's key. @return It."""
+    app = folder / "osteria"
+    shutil.copytree(ROOT / "examples" / "osteria", app)
+    hours = app / "server" / "orders" / "middleware.lisp"
+    text = hours.read_text(encoding="utf-8")
+    always = text.replace(HOURS, "(<= 0 (hour (now)) 23)")
+    assert always != text, "the example's opening hours are written differently now"
+    hours.write_text(always, encoding="utf-8")
+    secrets = app / ".secrets.lisp"
+    secrets.touch(mode=0o600)
+    secrets.write_text('{:paymentsKey "a key"}\n', encoding="utf-8")
+    return app
+
+
 def whom(program: str, app: Path, *more: str) -> str:
     """What the server says, as it starts, of the systems it calls."""
     serving = Serving(program, app, *more)
@@ -212,16 +227,7 @@ def main() -> int:
     program = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory() as made:
         folder = Path(made)
-        app = folder / "osteria"
-        shutil.copytree(ROOT / "examples" / "osteria", app)
-        hours = app / "server" / "orders" / "middleware.lisp"
-        text = hours.read_text(encoding="utf-8")
-        always = text.replace(HOURS, "(<= 0 (hour (now)) 23)")
-        assert always != text, "the example's opening hours are written differently now"
-        hours.write_text(always, encoding="utf-8")
-        secrets = app / ".secrets.lisp"
-        secrets.touch(mode=0o600)
-        secrets.write_text('{:paymentsKey "a key"}\n', encoding="utf-8")
+        app = open_kitchen(folder)
         order(program, app, folder)
         stays(program, app)
     print("an order was placed, paid, kept and traced; and nobody outside was called unasked")

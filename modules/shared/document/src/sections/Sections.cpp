@@ -3,6 +3,7 @@
 
 #include "ProgramRules.hpp"
 #include "SectionRegistry.hpp"
+#include "ServerSpec.hpp"
 #include "ContributionPoints.hpp"
 #include "CommandWords.hpp"
 #include "DataRules.hpp"
@@ -165,6 +166,7 @@ void registerBuiltInSections(SectionRegistry& registry) {
 	registry.add(channelsSection());
 	registry.add(servicesSection());
 	registry.add(connectionsSection());
+	registry.add({"topics", checkTopicsSection}); // a server's events, each run by a command (ServerSpec.hpp)
 	registry.add(persistSection());
 	registry.add(devicesSection());                         // what the app's devices share (Devices.hpp)
 	registry.add({.name = "include", .inDocument = false}); // merged when the file is read (Screen)

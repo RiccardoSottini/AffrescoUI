@@ -2,6 +2,7 @@
 /// The data layer as rules for version control (DataRules.hpp).
 
 #include "DataRules.hpp"
+#include "ServerSpec.hpp"
 
 #include "ProgramRules.hpp"
 
@@ -249,12 +250,14 @@ void checkDataDocument(const json& document) {
 	if(document.contains("data"))
 		expect::fail("data", R"(records live in the store, not in the document: give a model a "seed", or write them )"
 		                     "with insert steps");
+	checkServerUses(document);
 	const json& queries = sectionOf(document, "queries");
 	if(!queries.is_object()) return;
 	const data::Models models = data::parseModels(sectionOf(document, "models"));
 	for(const auto& [name, declaration] : queries.items()) {
 		const std::string where = "queries." + name;
 		if(models.contains(name)) expect::fail(where, "a collection has this name: data." + name + " is its records");
+		if(remoteName(sectionOf(declaration, "from"))) continue; // a server's: checkServerUses()
 		try {
 			(void)data::parseQuery(staticPart(declaration), models, where);
 		} catch(const data::DataError& error) {

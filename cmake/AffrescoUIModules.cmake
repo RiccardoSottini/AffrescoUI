@@ -54,7 +54,8 @@ affrescoui_declare_module(shared channel NEEDS core notation)
 affrescoui_declare_module(shared net NEEDS core)
 affrescoui_declare_module(shared telemetry NEEDS core)
 affrescoui_declare_module(shared mcp NEEDS core channel)
-affrescoui_declare_module(shared document NEEDS core data lisp notation) # a built document, with no window
+affrescoui_declare_module(shared remote NEEDS core) # a server, from its client's side: its contract, the live connection
+affrescoui_declare_module(shared document NEEDS core data lisp notation remote) # a built document, with no window
 
 affrescoui_declare_module(ui audio NEEDS core)
 affrescoui_declare_module(ui render NEEDS core)

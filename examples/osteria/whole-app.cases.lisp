@@ -17,7 +17,7 @@
               :steps [{:as "pass" :click "#lineCard"}
                       {:as "pass" :click "#lineCard"}
                       {:as "ana" :expect {"#lineState" {:text "Ready"}}}
-                      {:as "ana" :expect {"#ready" {:text "Carbonara is ready"}}}]}
+                      {:as "ana" :expect {"#noticeText" {:text "Carbonara is ready"}}}]}
              {:name "a change to the whole app lands on every device, and comes back"
               :steps [{:as "assistant"
                        :revision "edits.json#proposed: allergens on dishes, and a filter for guests (the whole app, one revision)"}

@@ -32,10 +32,11 @@ constexpr std::array<Command, 8> screenCommands() {
 	return {{
 	    {"run",
 		 "<file> [--print] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] [--plugin changes.json]... "
-		 "[--nrepl [PORT]]",
+		 "[--nrepl [PORT]] [--client NAME] [--server ADDRESS]",
 		 "Show a screen or an app (its folder, its manifest or its entry) and let peers change it, like "
 		 "affrescoui_launcher; a Lisp program of its own, or --print, prints the tree it builds; --nrepl lets an "
-		 "nREPL client evaluate into an app written as a program, on 127.0.0.1, once the person says yes in the app",
+		 "nREPL client evaluate into an app written as a program, on 127.0.0.1, once the person says yes in the app; "
+		 "--client chooses among the clients of an app with a server, and --server is where that server is",
 		 runScreen},
 	    {"repl", "", "Read Lisp forms and print their values", lispRepl},
 	    {"lisp-binding", "<text>... | --prove <file or folder>... [--verbose] | --batch",

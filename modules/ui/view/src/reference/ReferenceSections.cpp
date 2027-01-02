@@ -178,9 +178,24 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
     {"queries", R"json({"type": "object", "maxProperties": 256,
 		"description": "Named queries of the records, read as data.<name>",
 		"additionalProperties": {"type": "object", "required": ["from"], "properties": {
-		"from": {"type": "string"}, "where": {}, "sort": {}, "limit": {}, "offset": {}, "count": {}, "note": {}},
+		"from": {"type": "string"}, "where": {}, "sort": {}, "limit": {}, "offset": {}, "count": {},
+		"with": {"type": "object"}, "pull": {"type": "array"}, "note": {}},
 		"additionalProperties": false}})json",
-	 "`name → { \"from\", \"where\", \"sort\", \"limit\" }`: records read as `data.<name>`.", "sections"},
+	 "`name → { \"from\", \"where\", \"sort\", \"limit\" }`: records read as `data.<name>`. A server's query is "
+	 "`{ \"from\": \"osteria/menu\", \"with\": {\"course\": \"{{state.course}}\"}, \"pull\": [\"name\", \"price\"] }`: "
+	 "kept up "
+	 "to date by its connection; `with` are its arguments (one that is needed and null makes it wait), `pull` the part "
+	 "of the answer wanted.",
+	 "sections"},
+    {"topics", R"json({"type": "object", "maxProperties": 64,
+		"description": "What the screen does when a server says that something happened (RFC 0009)",
+		"additionalProperties": {"type": "object", "required": ["from", "run"], "properties": {
+		"from": {"type": "string"}, "run": {"type": "string"}, "with": {"type": "object"}, "note": {}},
+		"additionalProperties": false}})json",
+	 "`{\"ready\": {\"from\": \"osteria/lineReady\", \"run\": \"dishIsReady\", \"with\": {\"dish\": "
+	 "\"{{event.dish}}\"}}}`: a "
+	 "server's topic runs one of the screen's own commands; `event` is what the server says.",
+	 "sections"},
     {"computed", R"json({"type": "object", "description": "Values derived from the state, read as computed.name"})json",
 	 "`name → expression`: values derived from the state, read as `computed.name` (see Values).", "sections"},
     {"watch", R"json({"type": "object", "additionalProperties": {"$ref": "#/$defs/v2/handler"},
@@ -233,8 +248,10 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
 	 "capabilities"},
     {"connections", R"json({"type": "object", "maxProperties": 64,
 		"description": "Servers the screen talks to over HTTP or WebSocket (RFC 0003), and what it may ask them. Revisions can't change it.",
-		"additionalProperties": {"type": "object", "required": ["url"], "additionalProperties": false,
-		"properties": {"url": {"type": "string"}, "auth": {"anyOf": [{"type": "string"},
+		"additionalProperties": {"type": "object", "anyOf": [{"required": ["url"]}, {"required": ["server", "contract"]}],
+		"additionalProperties": false, "properties": {"url": {"type": "string"},
+		"server": {"type": "string"}, "contract": {"anyOf": [{"type": "string"}, {"type": "object"}]},
+		"client": {"type": "string"}, "auth": {"anyOf": [{"type": "string"},
 		{"type": "object", "required": ["tokenUrl", "clientId"], "additionalProperties": false, "properties": {
 		"flow": {"enum": ["browser", "device"]}, "signInUrl": {"type": "string"}, "deviceUrl": {"type": "string"},
 		"tokenUrl": {"type": "string"}, "clientId": {"type": "string"}, "issuer": {"type": "string"},
@@ -260,7 +277,12 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
 	 "`connections.<name>` is `{online, pending, state, error}`. `auth` signs its requests in: an object declares an "
 	 "OAuth 2 provider (`flow` `browser` or `device`, `signInUrl` or `deviceUrl`, `tokenUrl`, `clientId`, `scopes`), "
 	 "a string names another connection's; the `signIn` step signs in, the host adds the token, and `auth.<name>` is "
-	 "`{state, account, expires, error}`, never a token. A capability: revisions use its operations, never add them.",
+	 "`{state, account, expires, error}`, never a token. A server written with AffrescoUI (RFC 0009) is `{\"server\": "
+	 "\"https://osteria.example\", \"contract\": \"guest.contract.lisp\"}`: one live connection, whose queries, "
+	 "commands and "
+	 "topics are the contract's; `connection.<name>` is `{state, signedOut, viewer, waiting, error, refusal, refused, "
+	 "undo, may}`, with `state` `live`, `behind` or `offline`. A capability: revisions use its operations, never add "
+	 "them.",
 	 "capabilities"},
     {"persist", R"json({"type": "array", "items": {"type": "string", "pattern": "^state\\."},
 		"description": "State paths kept on disk. Revisions can't change it."})json",

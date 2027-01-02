@@ -1,39 +1,61 @@
 ;;; index.screen.lisp --- the pass: tonight's lines, waiting, cooking and ready
 ;;;
-;;; Three columns on a tablet lying on its side. A touch moves a line one step forward; the server decides whether
-;;; it may. Lenses can turn the board into a list by table for a cook who prefers it: that change is theirs alone.
+;;; Three columns on a tablet lying on its side, one at a time on a phone. A touch moves a line one step forward; the
+;;; server decides whether it may. Lenses can turn the board into a list by table for a cook who prefers it: that
+;;; change is theirs alone.
 
 (ns osteria.kitchen.index
-  (:require "locales/en.lisp"
-            "locales/it.lisp"))
-
-(defcomputed waiting (filter #(= (:state %) "waiting") data.board))
-
-(defcomputed cooking (filter #(= (:state %) "cooking") data.board))
-
-(defcomputed ready (filter #(= (:state %) "ready") data.board))
-
-(defview line-card "One line: its table, how many, the dish and the guest's note. A touch moves it forward." [line]
-  `(node#lineCard :height 72 :radius 10 :padding 12 :color @color.surface
-     :onClick ~(handler advance line.id)
-     (label#cardTable :font title :text ~(str line.order.table))
-     (label#cardDish :anchors {:left 56 :top 10} :text ~(str line.count " × " line.dish.name))
-     (label#cardNote :anchors {:left 56 :top 36} :when ~(some? line.note) :text ~line.note :textColor @color.muted)))
-
-(defview column "A column of the pass: its title and its lines, oldest at the top." [title lines]
-  `(stack#column :grow 1 :gap 8 :padding 8 :scroll vertical :morph "all"
-     (label#columnTitle :text ~(t title) :font heading)
-     ~(repeat [line lines]
-        (line-card line))))
-
-(defn advance "Asks the server to move a line one step forward." [line]
-  (request "osteria.moveLine" :with {:line line}))
+  (:require "../shared/locales/en.lisp"
+            "../shared/locales/it.lisp"
+            "locales/en.lisp"
+            "locales/it.lisp"
+            "../shared/look.lisp"
+            "../shared/door.lisp"
+            osteria.kitchen.pass))
 
 (defscreen main "The pass: three columns of tonight's lines."
-  :window {:title "Osteria: the pass" :width 1180 :height 820 :minWidth 720 :minHeight 480}
-  :strings {:default en :locale ~window.locale}
+  :window {:title ~(t "app")
+           :width 1180
+           :height 820
+           :minWidth 320
+           :minHeight 480
+           :focusRing {:color @color.accent :width 2 :offset 2}}
+  :strings {:default en
+            :locale ~(if (= state.locale :system) "" state.locale)
+            :keep ["Osteria"]}
+  :fonts {:default {:file "../../../shared/fonts/Roboto-Regular.ttf" :size 16 :fallback [icons]}
+          :small {:file "../../../shared/fonts/Roboto-Regular.ttf" :size 14 :fallback [iconsSmall]}
+          :strong {:file "../../../shared/fonts/Roboto-Regular.ttf" :size 18 :bold true :fallback [icons]}
+          :heading {:file "../../../shared/fonts/Roboto-Regular.ttf" :size 18 :bold true :fallback [icons]}
+          :title {:file "../../../shared/fonts/Roboto-Regular.ttf" :size 21 :bold true :fallback [icons]}
+          :icons {:file "../../../shared/fonts/Lucide.ttf" :size 20}
+          :iconsSmall {:file "../../../shared/fonts/Lucide.ttf" :size 14}
+          :hero {:file "../../../shared/fonts/Lucide.ttf" :size 40}}
+  :theme ~(if (= state.theme :system) window.colorScheme state.theme)
+  :persist [state.theme state.locale]
+  :devices {:own [state.shown]}
   :permissions {:allow [user] :ask ["agent(/actions)" "agent(/program)"] :reviewers [user]}
-  (row#pass :color @color.bg :gap 8
-    ~(column "column.waiting" 'computed.waiting)
-    ~(column "column.cooking" 'computed.cooking)
-    ~(column "column.ready" 'computed.ready)))
+  (node#root :color @color.bg
+    ~(header)
+    (column#pass :anchors {:left 20 :right 20 :top "#header.bottom + 16" :bottom 20} :gap 12 :alignItems stretch
+      ~(cut-off)
+      (row#board :grow 1 :gap 16 :alignItems stretch
+        ~(repeat [stage stages] (pass-column stage))))
+    ~(clock)
+    ~(door)
+    ~(notice-bar 24)))
+
+(defform phone "A phone: one column at a time, and a tab for each with how many lines it holds."
+  :when (or (< window.width 760) (= window.device "phone"))
+  (node#root :color @color.bg
+    ~(header)
+    (column#pass :anchors {:left 14 :right 14 :top "#header.bottom + 10" :bottom ~(+ computed.safe.bottom 8)}
+      :gap 10
+      :alignItems stretch
+      ~(cut-off)
+      ~(column-tabs)
+      (column#column :grow 1 :alignItems stretch
+        ~(column-lines 'state.shown)))
+    ~(clock)
+    ~(door)
+    ~(notice-bar 24)))

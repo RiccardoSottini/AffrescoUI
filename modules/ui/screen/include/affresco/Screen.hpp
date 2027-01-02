@@ -200,6 +200,13 @@ public:
 	[[nodiscard]] static Screen fromFile(const std::filesystem::path& path, const std::filesystem::path& dataDirectory,
 	                                     History history = History::OnDisk);
 
+	/// The folder of one client of an app that has several (its "clients", RFC 0009): an app of its own, for fromApp().
+	/// @param location The app's folder, or its manifest.
+	/// @param name The client's name; "" for the first one that somebody wrote.
+	/// @return The client's folder; @p location if the app names no clients and none was asked for.
+	/// @throws ScreenError If the manifest can't be read, or it has no such client.
+	[[nodiscard]] static std::filesystem::path clientOf(const std::filesystem::path& location, const std::string& name);
+
 	/// Loads an app (SCREEN_FORMAT.md, "Apps: app.json"): a folder with an app.json, or that file. Its entry
 	/// screen is read with the app's own kits and themes and its data models merged in (the screen's own entries win),
 	/// each seed file given to its model, and its data kept in appDataDirectory() (moved there, the first time, from
@@ -416,6 +423,11 @@ public:
 	/// dropped.
 	/// @return The network, owned by the Screen.
 	[[nodiscard]] net::Client& network();
+
+	/// Uses another address for the server the screen is a client of (RFC 0009), in place of the one its connection
+	/// writes: a copy on this machine, say. The network must allow it. Call it before the window is made.
+	/// @param address "http://127.0.0.1:7420"; "" for the document's own.
+	void setServerAddress(std::string address);
 
 	/// Sets how the connections' "auth" signs in (net::SignInOptions): where refresh tokens are kept and how
 	/// the browser opens. Without a call, network() signs in with tokens kept in memory, for this run only; an

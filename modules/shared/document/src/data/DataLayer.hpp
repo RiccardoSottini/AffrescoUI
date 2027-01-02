@@ -6,6 +6,7 @@
 /// declared query's results), and who the write steps write as.
 
 #include "Reads.hpp"
+#include "Servers.hpp"
 #include "Tracker.hpp"
 
 #include "affresco/core/Json.hpp"
@@ -89,6 +90,12 @@ public:
 	/// @return `{"collections": {...}, "queries": [...]}`.
 	[[nodiscard]] json outline() const;
 
+	/// A server's query answers something else (Servers): what `data` shows under its name is replaced.
+	/// @param name The query.
+	void remoteChanged(const std::string& name);
+	/// The connections to servers were opened or closed: their queries are asked again.
+	void serversChanged();
+
 	/// Who the write steps write as: while code by an author who isn't the person leads to them (a program's
 	/// function, a peer's run, or what either scheduled), the first such author of the step authority; else what
 	/// setAuthor() set, "app" (the person using the app) unless the host says otherwise.
@@ -169,6 +176,14 @@ private:
 	/// @param changed The collections read again.
 	void runQuery(const std::string& name, const json& declaration, bool rebuilt,
 	              const std::set<std::string, std::less<>>& changed);
+	/// Shows what a server's query answers, asking for it if it asks something else than before.
+	/// @param name The query.
+	/// @param declaration Its evaluated declaration.
+	/// @param rebuilt Every collection was read again: nothing is marked.
+	void readRemote(const std::string& name, const json& declaration, bool rebuilt);
+	/// Puts what a server's query answers under its name, if it is another. @param name The query. @param reading It.
+	/// @param rebuilt See readRemote().
+	void showRemote(const std::string& name, const Servers::Reading& reading, bool rebuilt);
 	/// Marks the place of a collection's records or of a query's results, for what reads them.
 	/// @param name The collection or query.
 	void markChanged(std::string_view name);

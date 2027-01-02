@@ -66,6 +66,11 @@ public:
 	/// Takes a server's refusal of the token (401): refreshes once, else signs out.
 	/// @param name The provider's name.
 	void refused(const std::string& name) override;
+	/// Keeps the session a server gave, in the SecretStore. @param server The server's address. @param session It; ""
+	/// to forget it.
+	void keep(const std::string& server, const std::string& session) override;
+	/// The session kept for a server. @param server The server's address. @return It, or nullopt.
+	[[nodiscard]] std::optional<std::string> kept(const std::string& server) const override;
 	/// Every provider's state, as the "auth" variable shows it; never a token.
 	[[nodiscard]] json status() const override;
 	/// Sets what runs, on the main thread, after a sign-in's state changes.

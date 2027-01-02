@@ -9,6 +9,7 @@
 #include "affresco/core/Services.hpp"
 
 #include "ConnectionSpec.hpp"
+#include "Servers.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -42,7 +43,7 @@ public:
 
 	/// The connections of an engine.
 	/// @param engine The runtime; outlives this object.
-	explicit Connections(Engine& engine) : engine_(engine) {}
+	explicit Connections(Engine& engine) : engine_(engine), servers_(engine) {}
 	Connections(const Connections&) = delete;
 	Connections& operator=(const Connections&) = delete;
 	Connections(Connections&&) = delete;
@@ -53,12 +54,23 @@ public:
 	/// Sets the network the requests go through (Screen::network()); the connections load again.
 	/// @param network The network, which must outlive the runtime; nullptr for none (every connection is refused).
 	void setNetwork(network::Network* network);
+	/// Uses another address for the servers (Runtime::setServerAddress()). @param address It, or "" for the document's.
+	void setServerAddress(std::string address) { serverAddress_ = std::move(address); }
 	/// Takes back the connections refused whose origin the host allows now; their sockets open.
 	void readmit();
 	/// Whether the screen declares a connection.
 	/// @param name Its name.
 	/// @return Whether it does.
 	[[nodiscard]] bool declares(std::string_view name) const { return connections_.contains(name); }
+	/// A connection the screen declares. @param name Its name. @return It, or nullptr. Valid until the next load().
+	[[nodiscard]] const ConnectionSpec* specOf(std::string_view name) const {
+		const auto found = connections_.find(name);
+		return found == connections_.end() ? nullptr : &found->second.spec;
+	}
+	/// The live connections to servers (RFC 0009). @return They.
+	[[nodiscard]] Servers& servers() noexcept { return servers_; }
+	/// As above. @return They.
+	[[nodiscard]] const Servers& servers() const noexcept { return servers_; }
 	/// Cancels every request (their calls fail with "cancelled"), closes every socket and forgets the
 	/// connections.
 	void closeAll();
@@ -166,7 +178,7 @@ private:
 	/// Forgets a request (after its handler returns, never inside it), and counts it done.
 	/// @param number Its number.
 	void end(std::uint64_t number);
-	/// Opens a connection's WebSocket.
+	/// Opens a connection's WebSocket, or the live connection to its server.
 	/// @param live The connection.
 	void open(Live& live);
 	/// The handlers of a connection's WebSocket: its "open" action, its messages' actions, and its closing.
@@ -195,9 +207,11 @@ private:
 
 	Engine& engine_;                                             ///< The runtime.
 	network::Network* network_ = nullptr;                        ///< See setNetwork().
+	Servers servers_;                                            ///< See servers().
 	std::map<std::string, Live, std::less<>> connections_;       ///< The connections, by name.
 	std::map<std::uint64_t, Running> running_;                   ///< The requests running, by number.
 	std::vector<std::unique_ptr<network::Transfer>> retired_;    ///< See retire().
+	std::string serverAddress_;                                  ///< See setServerAddress().
 	std::optional<json> section_;                                ///< The section loaded last.
 	std::function<void()> onStatus_;                             ///< See onStatus().
 	std::uint64_t next_ = 1;                                     ///< The next request's number.

@@ -162,6 +162,29 @@ std::vector<Problem> problemsOf(const std::filesystem::path& path) {
 	return problems;
 }
 
+std::vector<Problem> appProblems(const std::filesystem::path& manifest);
+
+/// Checks the written clients of an app that is a server and its clients, each as an app of its own and against its
+/// contract. The server is checked by `affrescoui contract` and `serve`.
+/// @param folder The app's folder. @param app Its manifest.
+/// @return What was found, each place beginning with its client's name.
+std::vector<Problem> clientProblems(const std::filesystem::path& folder, const format::AppManifest& app) {
+	std::vector<Problem> problems;
+	for(const format::AppClient& client : app.clients) {
+		if(client.entry.empty()) continue; // made from its contract
+		const std::string place = "clients." + client.name;
+		try {
+			for(Problem& problem : appProblems(notation::namedDocument(Screen::clientOf(folder, client.name), "app"))) {
+				problem.place = place + (problem.place.empty() ? "" : ": " + problem.place);
+				problems.push_back(std::move(problem));
+			}
+		} catch(const DocumentError& error) {
+			problems.push_back({"format", place, error.what()});
+		}
+	}
+	return problems;
+}
+
 /// Checks an app (SCREEN_FORMAT.md, "Apps: app.json"): its manifest, its entry screen against the schema, the
 /// app loaded as the host loads it (themes, models and seeds merged in, nothing kept on disk), the checker, and every
 /// capability the screen uses that the manifest doesn't declare.
@@ -176,6 +199,7 @@ std::vector<Problem> appProblems(const std::filesystem::path& manifest) {
 		problems.push_back({"format", "", error.what()});
 		return problems;
 	}
+	if(!app.clients.empty()) return clientProblems(manifest.parent_path(), app);
 	const std::filesystem::path entry = manifest.parent_path() / app.entry;
 	try {
 		Schema schema(json::parse(embeddedSchema()));

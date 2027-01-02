@@ -120,10 +120,11 @@ void Programs::definePrimitives(lisp::Interpreter& interpreter) {
 		                             return readPath(in, arguments);
 	                             }});
 	// The expressions' bare variables, which a step's name (`preview`) would otherwise hide from code
-	for(const char* name : {"state", "event",    "window",       "revision",  "proposals",   "history",  "preview",
-	                        "mode",  "theme",    "locale",       "screen",    "context",     "commands", "keybindings",
-	                        "menus", "settings", "settingsList", "services",  "connections", "auth",     "requests",
-	                        "peers", "windows",  "runs",         "runGrants", "data",        "form",     "listening"})
+	for(const char* name :
+	    {"state",        "event",     "window",      "revision",   "proposals", "history",     "preview", "mode",
+	     "theme",        "locale",    "screen",      "context",    "commands",  "keybindings", "menus",   "settings",
+	     "settingsList", "services",  "connections", "connection", "auth",      "requests",    "peers",   "windows",
+	     "runs",         "runGrants", "data",        "form",       "listening"})
 		interpreter.addAppVariable(name);
 	defineSteps(interpreter);
 	defineFunctions(interpreter);

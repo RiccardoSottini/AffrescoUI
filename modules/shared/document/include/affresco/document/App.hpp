@@ -68,6 +68,14 @@ struct AppWeb {
 	bool operator==(const AppWeb&) const = default;
 };
 
+/// A client of an app that has a server (RFC 0009): one of "clients".
+struct AppClient {
+	std::string name;               ///< Its name ("guest").
+	std::string entry;              ///< Its screen, a file in the app's folder; "" for one made from the contract.
+	std::vector<std::string> roles; ///< The roles it is for.
+	std::string note;               ///< One line about it, or "".
+};
+
 /// An app's manifest, as parseApp() read it.
 struct AppManifest {
 	std::string id;                                        ///< Its id: [a-z0-9-], at most 64; its data is kept by it.
@@ -79,14 +87,18 @@ struct AppManifest {
 	std::vector<std::string> themes;                       ///< Its own kits and themes: files merged into the screen.
 	std::vector<AppCapability> capabilities;               ///< What it asks the person for.
 	std::string models;                                    ///< A file of data models merged into the screen, or "".
+	std::string queries;                                   ///< A file of what it reads from servers, or "".
 	std::vector<std::pair<std::string, std::string>> seed; ///< Collection → its first records' file (JSON or CSV).
 	std::vector<std::string> assets;                       ///< Its other files and folders, shipped with it.
 	AppWeb web{};                                          ///< How a server serves it.
+	std::string server;                                    ///< Its server's program, a file in its folder, or "".
+	std::vector<AppClient> clients;                        ///< Its clients, each an app in a folder of its own.
 };
 
 /// Reads and checks an app's manifest: `{"format": "affrescoui-app", "version": 1, "id", "name",
-/// "description", "icon", "release", "entry", "themes", "capabilities", "data": {"models", "seed"}, "assets", "web"}`,
-/// every path relative and inside the app's folder, every capability with a reason, the release three numbers.
+/// "description", "icon", "release", "entry", "themes", "capabilities", "data": {"models", "queries", "seed"},
+/// "assets", "web", "server", "clients", "infrastructure"}`, every path relative and inside the app's folder, every
+/// capability with a reason, the release three numbers.
 /// @param manifest The manifest.
 /// @return What it says.
 /// @throws DocumentError "AffrescoUI app: <place>: <problem>" if it isn't one.

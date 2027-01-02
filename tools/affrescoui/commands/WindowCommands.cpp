@@ -12,6 +12,8 @@
 #include <affresco/affresco.hpp>
 #include <affresco/automation/Scenarios.hpp> // unconnectedScreen()
 #include <affresco/core/Portable.hpp>        // environmentVariable()
+#include <affresco/net/SignIn.hpp>
+#include <affresco/net/Url.hpp>
 #include <affresco/notation/Notation.hpp>
 
 #include "Png.hpp" // the library's PNG encoder (modules/ui/screen/src)
@@ -99,6 +101,8 @@ struct RunOptions {
 	std::filesystem::path data = Screen::defaultDataDirectory();              ///< The history and "persist" state.
 	std::optional<Mode> mode;                                                 ///< For this run only, if given.
 	std::vector<std::string> plugins;                                         ///< Change sets to apply once.
+	std::string client;           ///< Which client of an app that has several (--client), or "".
+	std::string server;           ///< Another address for its server (--server), or "" for its own.
 	bool print = false;           ///< Print a Lisp file's built tree instead of showing it.
 	bool editor = false;          ///< Let nREPL clients connect (--nrepl), each once the person says yes.
 	std::uint16_t editorPort = 0; ///< Their port on 127.0.0.1 (--nrepl PORT); 0 for any free one.
@@ -112,6 +116,19 @@ std::optional<std::uint16_t> portOf(std::string_view text) {
 	const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), port);
 	if(text.empty() || error != std::errc() || end != text.data() + text.size() || port > 65535U) return std::nullopt;
 	return static_cast<std::uint16_t>(port);
+}
+
+/// Takes an option of `run` that has a value.
+/// @param options Receives it. @param arg The option. @param value What follows it.
+/// @throws UsageError If there is no such option.
+void giveOption(RunOptions& options, std::string_view arg, std::string_view value) {
+	if(arg == "--socket") options.socketDirectory = value;
+	else if(arg == "--data") options.data = value;
+	else if(arg == "--mode") options.mode = modeOf(std::string(value));
+	else if(arg == "--client") options.client = value;
+	else if(arg == "--server") options.server = value;
+	else if(arg == "--plugin") options.plugins.emplace_back(value);
+	else throw UsageError("unknown option " + std::string(arg));
 }
 
 /// Reads `run`'s command line. Options repeat (--plugin), so Arguments doesn't read it.
@@ -140,12 +157,7 @@ RunOptions runOptions(std::span<const std::string_view> args) {
 			continue;
 		}
 		if(i + 1 >= args.size()) throw UsageError(std::string(arg) + " needs a value, or isn't an option of run");
-		const std::string_view value = args[++i];
-		if(arg == "--socket") options.socketDirectory = value;
-		else if(arg == "--data") options.data = value;
-		else if(arg == "--mode") options.mode = modeOf(std::string(value));
-		else if(arg == "--plugin") options.plugins.emplace_back(value);
-		else throw UsageError("unknown option " + std::string(arg));
+		giveOption(options, arg, args[++i]);
 	}
 	if(options.file.empty()) throw UsageError("expected one screen file");
 	return options;
@@ -185,11 +197,45 @@ std::unique_ptr<EditorPort> listenForEditors(Screen& screen, Application& app, c
 }
 #endif
 
+/// Lets a client of a server (RFC 0009) reach it: a server on this machine, or the one --server names. Any other asks
+/// the person first, which the Launcher does. Its session is kept with the system's secrets.
+/// @param screen The screen, before its window is made.
+/// @param server --server, or "".
+/// @throws UsageError If --server isn't an address.
+void reachServers(Screen& screen, const std::string& server) {
+	const json connections = json::parse(screen.documentJson()).value("connections", json::object());
+	const bool client = std::ranges::any_of(connections, [](const json& one) { return one.contains("server"); });
+	if(!client) {
+		if(!server.empty()) throw UsageError("--server: this app has no server");
+		return;
+	}
+	if(!environmentVariable("AFFRESCOUI_HIDDEN")) { // a check leaves nothing in the person's keychain
+		net::SignInOptions kept;
+		kept.store = net::systemSecretStore("AffrescoUI");
+		if(const format::AppManifest* app = screen.app()) kept.application = app->id; // two clients are two sign-ins
+		screen.setSignInOptions(std::move(kept));
+	}
+	if(!server.empty()) {
+		if(const std::optional<std::string> error = screen.network().allow(server))
+			throw UsageError("--server: " + *error);
+		screen.setServerAddress(server);
+		return;
+	}
+	for(const json& one : connections) {
+		const std::optional<net::Url> url = net::parseUrl(one.value("server", std::string()));
+		if(url && net::isLoopback(url->host)) static_cast<void>(screen.network().allow(url->origin()));
+		else if(url)
+			std::cerr << "affrescoui run: " << url->origin() << " isn't this machine: --server " << url->origin()
+			          << " lets the app reach it\n";
+	}
+}
+
 } // namespace
 
 Exit runScreen(std::span<const std::string_view> args) {
 	const RunOptions options = runOptions(args);
-	const std::optional<std::filesystem::path> location = appLocation(options.file);
+	std::optional<std::filesystem::path> location = appLocation(options.file);
+	if(location) location = Screen::clientOf(*location, options.client);
 	if(location && options.print) { // the app's document, as the host loads it: its program built, its files merged
 		const Screen loaded = Screen::fromApp(*location, {}, Screen::History::InMemory);
 		std::cout << printText(parseText(loaded.documentJson())) << std::flush;
@@ -201,6 +247,7 @@ Exit runScreen(std::span<const std::string_view> args) {
 	Screen screen = location ? Screen::fromApp(*location, options.data) : Screen::fromFile(options.file, options.data);
 	registerApplicationTypes(screen);
 	if(options.mode) screen.setModeForThisRun(*options.mode);
+	reachServers(screen, options.server);
 	screen.setSocketDirectory(options.socketDirectory); // its channels reach this program's sockets only
 	screen.confineChannels(true);
 	screen.createWindow(app);

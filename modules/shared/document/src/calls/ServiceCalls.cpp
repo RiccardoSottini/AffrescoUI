@@ -207,6 +207,7 @@ void ServiceCalls::load() {
 	const json& document = engine_.versions.document();
 	for(const std::string& refused : engine_.connections.load(document.value("connections", json())))
 		engine_.reportRefused("AffrescoUI screen: connections: " + refused); // nothing when the section didn't change
+	engine_.connections.servers().follow(document);
 	if(!services_) return;
 	const json section = document.contains("services") ? document["services"] : json();
 	if(loaded_ && *loaded_ == section) return;
@@ -272,7 +273,8 @@ bool ServiceCalls::start(const Running& s, bool stream) {
 		          nullptr);
 	else launch(number, name, stream, connection, marked, *job);
 	const auto started = pending_.find(number); // a service may have ended it already
-	if(!stream && engine_.loop && started != pending_.end())
+	const bool patient = connection && !s.step.contains("timeout") && engine_.connections.servers().waitsFor(name);
+	if(!stream && !patient && engine_.loop && started != pending_.end())
 		started->second.timeout = engine_.scheduler.once(timeout, [this, number, alive = std::weak_ptr<bool>(alive_)] {
 			if(alive.lock()) failCall(number, errorOf("timeout", "the call took too long"));
 		});

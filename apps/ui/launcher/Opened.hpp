@@ -25,8 +25,9 @@ struct Opened {
 /// screen that is its folder's app's entry (both opened as the app), or a bare screen, whose manifest declares what it
 /// uses. With nothing given, the Launcher.
 /// @param given The command line's file, or "".
+/// @param client Which client of an app that has several (RFC 0009), or "" for the first.
 /// @return What to open.
 /// @throws affresco::ScreenError If it can't be read.
-[[nodiscard]] Opened locate(const std::string& given);
+[[nodiscard]] Opened locate(const std::string& given, const std::string& client = {});
 
 } // namespace host

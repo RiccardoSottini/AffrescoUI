@@ -225,13 +225,16 @@ const json* DataLayer::currentRecords(std::string_view collection) const {
 
 void DataLayer::runQueries(bool rebuilt, const std::set<std::string, std::less<>>& changed) {
 	const data::Store& store = this->store();
+	std::set<std::string, std::less<>> remote; // the queries a server answers
 	queryReads_.clear();
 	const json& queries = sectionOf(engine_.versions.document(), "queries");
 	if(queries.is_object())
 		for(const auto& [name, declaration] : queries.items()) {
 			if(store.models().contains(name)) continue; // a collection's name: refused by the rules
+			if(remoteName(declaration.is_object() ? declaration.value("from", json()) : json())) remote.insert(name);
 			runQuery(name, declaration, rebuilt, changed);
 		}
+	engine_.connections.servers().keepOnly(remote);
 	engine_.tracker.setReads(queriesId_, queriesReads(queryReads_, store)); // they run again when one changes
 }
 
@@ -247,6 +250,11 @@ void DataLayer::runQuery(const std::string& name, const json& declaration, bool 
 		return;
 	}
 	const json& from = arguments.is_object() ? sectionOf(arguments, "from") : arguments;
+	if(remoteName(from) && arguments.is_object()) {
+		readRemote(name, arguments, rebuilt);
+		queryArguments_[name] = std::move(arguments);
+		return;
+	}
 	const bool recordsMoved = !from.is_string() || changed.contains(from.get_ref<const std::string&>());
 	const auto last = queryArguments_.find(name);
 	if(last != queryArguments_.end() && last->second == arguments && !recordsMoved) return; // the same
@@ -255,6 +263,36 @@ void DataLayer::runQuery(const std::string& name, const json& declaration, bool 
 	const bool differs = bringUpToDate(name, arguments, "queries." + name);
 	if(differs && !rebuilt) markChanged(name);
 	queryArguments_[name] = std::move(arguments);
+}
+
+void DataLayer::readRemote(const std::string& name, const json& declaration, bool rebuilt) {
+	try {
+		showRemote(name, engine_.connections.servers().read(name, declaration), rebuilt);
+	} catch(const DocumentError& error) {
+		engine_.report(error.what());
+	}
+}
+
+void DataLayer::showRemote(const std::string& name, const Servers::Reading& reading, bool rebuilt) {
+	const auto read = asOf_.find(name);
+	if(read != asOf_.end() && read->second == reading.version && value_.contains(name)) return;
+	asOf_[name] = reading.version;
+	value_[name] = *reading.value;
+	if(!rebuilt) markChanged(name);
+}
+
+void DataLayer::remoteChanged(const std::string& name) {
+	if(!queryArguments_.contains(name)) return; // read when the values are next built
+	showRemote(name, engine_.connections.servers().reading(name), false);
+	engine_.requestStateUpdate();
+}
+
+void DataLayer::serversChanged() {
+	for(const auto& [name, arguments] : queryArguments_)
+		if(arguments.is_object() && remoteName(sectionOf(arguments, "from"))) {
+			readRemote(name, arguments, false);
+			engine_.requestStateUpdate();
+		}
 }
 
 bool DataLayer::bringUpToDate(const std::string& name, const json& query, const std::string& where) {

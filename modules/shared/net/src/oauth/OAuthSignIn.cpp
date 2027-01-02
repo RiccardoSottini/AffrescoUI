@@ -139,6 +139,15 @@ void SignIn::signOut(const std::string& name) {
 	finish(entry, "signed out");
 }
 
+void SignIn::keep(const std::string& server, const std::string& session) {
+	if(session.empty()) options_.store->erase(key(server));
+	else if(!options_.store->write(key(server), session))
+		log(LogLevel::Warning, "AffrescoUI sign-in: the session of '" + server + "' couldn't be kept in the " +
+		                           options_.store->name() + " secret store");
+}
+
+std::optional<std::string> SignIn::kept(const std::string& server) const { return options_.store->read(key(server)); }
+
 std::optional<std::string> SignIn::bearer(const std::string& name) const {
 	const auto found = entries_.find(name);
 	if(found == entries_.end() || found->second->accessToken.empty()) return std::nullopt;

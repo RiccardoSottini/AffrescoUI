@@ -1,4 +1,15 @@
-{:strings {:it {:column.waiting "In attesa"
-                :column.cooking "In preparazione"
+{:strings {:it {:pass "Il pass · {count, plural, =0 {niente da cucinare} one {# riga} other {# righe}}"
+                :column.waiting "In attesa"
+                :column.cooking "Sul fuoco"
                 :column.ready "Pronti"
-                :minutes "{{count}} min"}}}
+                :empty.waiting "Nessuno aspetta."
+                :empty.cooking "Niente sul fuoco."
+                :empty.ready "Niente da portare."
+                :step.waiting "Comincia a cucinare"
+                :step.cooking "È pronto"
+                :step.ready "Portato al tavolo"
+                :line.label "Tavolo {table}: {count} {dish}"
+                :minutes "{count, plural, =0 {adesso} other {# min fa}}"
+                :door.title "Il pass"
+                :door.hint "Scrivi il codice che il proprietario ha fatto per questo tablet. Si chiede una volta sola."
+                :door.field "Il codice di questo dispositivo"}}}

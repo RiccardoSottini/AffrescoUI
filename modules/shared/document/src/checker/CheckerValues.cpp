@@ -23,9 +23,10 @@ namespace {
 constexpr auto fixedVariables = std::to_array<std::string_view>({"window", "revision", "event"});
 /// Variables every expression may read that a local can hide, whose contents the checker doesn't follow.
 constexpr auto screenVariables = std::to_array<std::string_view>(
-    {"nodes",       "proposals", "history",  "preview",     "mode",    "theme",    "locale",       "screen",
-	 "form",        "context",   "commands", "keybindings", "menus",   "settings", "settingsList", "services",
-	 "connections", "auth",      "requests", "peers",       "windows", "runs",     "runGrants",    "listening"});
+    {"nodes",        "proposals", "history",     "preview",    "mode",        "theme",    "locale",
+	 "screen",       "form",      "context",     "commands",   "keybindings", "menus",    "settings",
+	 "settingsList", "services",  "connections", "connection", "auth",        "requests", "peers",
+	 "windows",      "runs",      "runGrants",   "listening"});
 
 /// List functions whose second argument sees each item as `it` (ExpressionFunctionsItems.cpp), and the folds' as
 /// well as `acc` (ExpressionFunctionsFold.cpp).

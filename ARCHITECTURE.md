@@ -90,6 +90,7 @@ flowchart TB
 | [`imaging`](modules/ui/imaging/README.md) | `affrescoui::imaging` | Layered images on tiles, composited on the CPU or the GPU | | `render` |
 | [`scene3d`](modules/ui/scene3d/README.md) | `affrescoui::scene3d` | 3D scenes: meshes, materials, animation, glTF files and their renderer | | `render` |
 | [`data`](modules/shared/data/README.md) | `affrescoui::data` | The records: typed models, a SQLite store per app, queries, the journal, migrations, CSV import | | |
+| [`remote`](modules/shared/remote/README.md) | `affrescoui::remote` | A client of a server: the contract it is offered, what it uses of it, and one connection that watches, runs commands and comes back | | `core` |
 | [`telemetry`](modules/shared/telemetry/README.md) | `affrescoui::telemetry` | What a server says about itself, from its program's names: spans, trace ids, measurements, log lines, and the sinks they leave through | | |
 | [`vcs`](modules/shared/vcs/README.md) | `affrescoui::vcs` | Version control of any JSON document | `VersionControl` (`Repository`) | `DocumentRules` |
 | [`channel`](modules/shared/channel/README.md) | `affrescoui::channel` | Transports and the live protocol | `Channel` | `Executor`, `VersionControl`, `ScreenImages`, `notation` |

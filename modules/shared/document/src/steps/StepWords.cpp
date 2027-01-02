@@ -42,7 +42,7 @@ std::vector<StepWords> documentSteps() {
 		           {"respond", {"error"}, true}},
 		 .fromInterface = false},
 	    {.name = "auth",
-		 .steps = {{"signIn", {"onDone", "onError"}, true}, {"signOut", {}, true}},
+		 .steps = {{"signIn", {"code", "token", "onDone", "onError"}, true}, {"signOut", {}, true}},
 		 .fromInterface = false},
 	    {.name = "assistant",
 		 .steps = {{"ask", {"into", "options", "attachments", "picks"}, true}, {"cancelAsk", {}, true}},

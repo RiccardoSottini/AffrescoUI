@@ -3,6 +3,7 @@ add_library(affrescoui
 	# The screen itself (its modules and peers, its channels, its version control), and the PNG encoder other modules
 	# share
 	src/Screen.cpp
+	src/ScreenContracts.cpp
 	src/ScreenIncludes.cpp
 	src/ScreenImpl.cpp
 	src/ScreenChannels.cpp

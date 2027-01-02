@@ -25,6 +25,7 @@ name of the library.
 | `(letfn [(f [a] ...) ...] body...)` | Local functions that may call themselves and each other | No |
 | `(doto x (f a) g)` | Calls each step with `x` as its first argument, then gives `x` | No |
 | `(comment ...)` | Nothing is run; gives nil | Yes |
+| `(may? server/command)` | Whether that server offers its command to whoever has signed in (not of Clojure; LISP.md, "A client of a server") | Yes |
 | `(assert x message?)` | An error, `Assert failed` (with a literal text: `Assert failed: text`), when `x` is false or nil | No |
 | `(defn- name ...)`, `(defonce name value)` | `defn` and `def`: a program has no namespaces to keep a name private in, and nothing is loaded twice | Top-level only |
 

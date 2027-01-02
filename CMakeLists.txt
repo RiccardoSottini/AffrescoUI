@@ -185,6 +185,7 @@ endif()
 #   channel  communication: process/stdio channels, the live protocol                core, notation
 #   mcp      the Model Context Protocol: a server of tools and resources, an app's    core, channel
 #   net      network: HTTP(S), SSE and WebSocket over libcurl                        core
+#   remote   a client of a server: its contract, and its live connection             core   (modules/shared)
 #   services services: folders, programs and JSON-RPC servers a screen calls         core
 #   audio    audio: an output that mixes files, bytes, streams and generators       core   (AFFRESCOUI_AUDIO)
 #   speech   speech: the person's words as text, recognised on their computer        core, net, audio
@@ -318,6 +319,9 @@ if(AFFRESCOUI_BUILD_TESTS AND AFFRESCOUI_BOTH_SIDES) # today's tests use all of 
 	add_subdirectory(tests/render) # the rendering check
 	add_subdirectory(tests/toolbox) # the Toolbox sweep: every tool in every example app
 	add_subdirectory(tests/unit)   # the unit tests and the window tests
+	if(Python3_FOUND AND NOT WIN32 AND NOT AFFRESCOUI_PLATFORM STREQUAL "sdl")
+		add_subdirectory(tests/clients) # Osteria's clients in hidden windows, against affrescoui serve
+	endif()
 	add_subdirectory(tests/document) # the document on its own, with nothing that draws
 	add_subdirectory(tests/conformance) # the language against the Clojure test suite, and the everyday probes
 	target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::imaging) # tests/unit/imaging_*.cpp

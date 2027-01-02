@@ -18,9 +18,9 @@ namespace affresco::format {
 namespace {
 
 /// The keys a manifest may have.
-constexpr auto manifestKeys =
-    std::to_array<std::string_view>({"$schema", "format", "version", "note", "id", "name", "description", "icon",
-	                                 "release", "entry", "themes", "capabilities", "data", "assets", "web"});
+constexpr auto manifestKeys = std::to_array<std::string_view>(
+    {"$schema", "format", "version", "note", "id", "name", "description", "icon", "release", "entry", "themes",
+	 "capabilities", "data", "assets", "web", "server", "clients", "infrastructure"});
 
 /// The kinds of capability, as "capabilities" names them.
 constexpr auto capabilityKeys = std::to_array<std::string_view>(
@@ -199,13 +199,14 @@ std::vector<AppCapability> readCapabilities(const json& section) {
 	return read;
 }
 
-/// Reads "data": the models file and the seed files.
+/// Reads "data": the models file, the file of what it reads from servers, and the seed files.
 /// @param section The section.
 /// @param manifest Receives them.
 void readData(const json& section, AppManifest& manifest) {
-	members(section, "data", 2);
+	members(section, "data", 3);
 	for(const auto& [key, value] : section.items())
-		if(key != "models" && key != "seed") fail("data", "unknown key '" + key + "'");
+		if(key != "models" && key != "queries" && key != "seed") fail("data", "unknown key '" + key + "'");
+	if(section.contains("queries")) manifest.queries = path(section["queries"], "data.queries");
 	if(section.contains("models")) manifest.models = path(section["models"], "data.models");
 	if(!section.contains("seed")) return;
 	for(const auto& [collection, file] : members(section["seed"], "data.seed", maxEntries).items()) {
@@ -243,6 +244,38 @@ std::vector<std::string> paths(const json& value, const std::string& place, std:
 	read.reserve(value.size());
 	for(std::size_t i = 0; i < value.size(); ++i) read.push_back(path(value[i], place + "[" + std::to_string(i) + "]"));
 	return read;
+}
+
+/// Reads one of an app's clients.
+/// @param name Its name. @param client What the manifest says of it.
+/// @return It.
+AppClient readClient(const std::string& name, const json& client) {
+	const std::string place = "clients." + name;
+	if(!plainName(name)) fail("clients", "'" + name + "' is not a client's name");
+	for(const auto& [key, value] : members(client, place, 4).items())
+		if(key != "entry" && key != "from" && key != "for" && key != "note") fail(place, "unknown key '" + key + "'");
+	if(client.contains("entry") == client.contains("from"))
+		fail(place, R"(expected an "entry", or "from": "contract" for one made from the contract)");
+	if(client.contains("from") && client["from"] != "contract") fail(place + ".from", "expected \"contract\"");
+	AppClient made{.name = name, .entry = {}, .roles = {}, .note = {}};
+	if(client.contains("entry")) made.entry = path(client["entry"], place + ".entry");
+	if(client.contains("for")) made.roles = paths(client["for"], place + ".for", maxEntries);
+	if(client.contains("note")) made.note = text(client["note"], place + ".note", maxTextLength);
+	return made;
+}
+
+/// Reads "server", "clients" and "infrastructure": an app with a server of its own (RFC 0009).
+/// @param manifest The manifest.
+/// @param read Receives the server and the clients. Its infrastructure is for `affrescoui infra`: only its shape is
+/// checked.
+void readClients(const json& manifest, AppManifest& read) {
+	if(manifest.contains("server")) read.server = path(manifest["server"], "server");
+	if(manifest.contains("infrastructure"))
+		for(const auto& [name, file] : members(manifest["infrastructure"], "infrastructure", maxEntries).items())
+			static_cast<void>(path(file, "infrastructure." + name));
+	if(!manifest.contains("clients")) return;
+	for(const auto& [name, client] : members(manifest["clients"], "clients", maxEntries).items())
+		read.clients.push_back(readClient(name, client));
 }
 
 /// Reads the manifest's release, if it has one: three numbers, as a feature's (parseRelease()).
@@ -385,6 +418,7 @@ void addConnections(std::vector<AppCapability>& used, const json& document) {
 	for(const json& connection : *connections) {
 		if(!connection.is_object()) continue;
 		addOrigin(used, connection.value("url", json()));
+		addOrigin(used, connection.value("server", json()));
 		if(const auto auth = connection.find("auth"); auth != connection.end() && auth->is_object())
 			for(const json& value : *auth) addOrigin(used, value);
 	}
@@ -467,6 +501,7 @@ AppManifest parseApp(const json& manifest) {
 			read.assets.push_back(assetPath(manifest["assets"][i], "assets[" + std::to_string(i) + "]"));
 	}
 	if(manifest.contains("web")) read.web = readWeb(manifest["web"]);
+	readClients(manifest, read);
 	return read;
 }
 

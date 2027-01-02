@@ -254,6 +254,15 @@ target_sources(affrescoui_document PRIVATE
 	src/sections/Sections.cpp
 	src/sections/SettingsSection.cpp)
 target_include_directories(affrescoui_document PRIVATE src/sections)
+# src/servers/: a client of a server (RFC 0009): its contract, the queries, topics and commands it uses, and the live
+# connection (README.md)
+target_sources(affrescoui_document PRIVATE
+	src/servers/Requests.cpp
+	src/servers/ServerCalls.cpp
+	src/servers/ServerSpec.cpp
+	src/servers/Servers.cpp)
+target_include_directories(affrescoui_document PRIVATE src/servers)
+target_link_libraries(affrescoui_document PRIVATE affrescoui::remote)
 # src/shapes/: what a collection holds (Shapes.hpp): the roles registry, the check of the node key "shape", fields,
 # groups, and the data record behind an item
 target_sources(affrescoui_document PRIVATE

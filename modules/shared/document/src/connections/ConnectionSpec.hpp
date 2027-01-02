@@ -9,9 +9,11 @@
 #include "affresco/core/Json.hpp"
 #include "affresco/core/Network.hpp"
 #include "affresco/core/Services.hpp"
+#include "affresco/remote/Contract.hpp"
 
 #include <cstddef>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -29,6 +31,7 @@ struct Operation {
 	std::string name;           ///< Its name in the connection.
 	bool message = false;       ///< A WebSocket message: `value` is sent as one text frame.
 	std::string method = "GET"; ///< The HTTP method.
+	std::string about{};        ///< A server's: its sentence, which the contract gives; else "".
 	std::string path;           ///< Appended to the URL; `{name}` takes a `with` value, one segment.
 	json query;                 ///< Name -> value, evaluated with `with`; or null.
 	json value;                 ///< The body, or the message; evaluated with `with`; null for none.
@@ -58,6 +61,8 @@ struct ConnectionSpec {
 	int reconnect = 0;                      ///< WebSocket: the wait before connecting again after a drop (0: never).
 	std::map<std::string, Operation, std::less<>> operations; ///< Its operations or messages, by name.
 	std::optional<identity::Provider> provider;               ///< Its own sign-in ("auth" as an object), or none.
+	std::shared_ptr<const remote::Contract> contract; ///< A server's ("server", RFC 0009): what it offers; else none.
+	std::string client;                               ///< A server's: which client of the app this is.
 	std::string authName; ///< The sign-in its requests carry: its own name, another connection's, or empty.
 };
 

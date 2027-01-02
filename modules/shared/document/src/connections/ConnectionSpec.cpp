@@ -4,6 +4,7 @@
 #include "ConnectionSpec.hpp"
 #include "ConnectionAuth.hpp"
 #include "SectionRegistry.hpp"
+#include "ServerSpec.hpp"
 #include "NodeKeys.hpp"
 
 #include <string>
@@ -293,6 +294,7 @@ ConnectionSpec readConnection(const json& definition, const std::string& name, c
 	static constexpr std::array<std::string_view, 9> keys = {"url",        "auth",     "headers",   "timeout", "retry",
 	                                                         "operations", "messages", "reconnect", "note"};
 	expect::object(definition, at);
+	if(definition.contains("server")) return readServerConnection(definition, name, at); // a contract, not operations
 	for(const auto& [key, item] : definition.items()) knownKey(key, keys, at);
 	ConnectionSpec connection;
 	connection.name = name;
@@ -340,7 +342,8 @@ services::MethodSpec Operation::spec() const {
 	out.name = name;
 	out.effect = effect;
 	out.streams = stream != network::Stream::None;
-	out.about = message ? std::string("a WebSocket message") : method + " " + path;
+	if(!about.empty() || path.empty()) out.about = message ? "a WebSocket message" : about; // a server's sentence
+	else out.about = method + " " + path;
 	out.names = addressNames(path, query);
 	return out;
 }

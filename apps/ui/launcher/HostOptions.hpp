@@ -18,6 +18,7 @@ namespace host {
 /// What the command line asks for.
 struct Options {
 	std::string file; ///< The screen file; "" for the Launcher.
+	std::string client; ///< Which client of an app that has several (--client), or "" for the first.
 	std::filesystem::path socketDir = affresco::Screen::defaultSocketDirectory(); ///< Where peers connect.
 	std::filesystem::path dataDir = affresco::Screen::defaultDataDirectory();     ///< Where the history is kept.
 	/// For this run only: without --mode, the one a reviewer last chose, which the screen's history keeps.

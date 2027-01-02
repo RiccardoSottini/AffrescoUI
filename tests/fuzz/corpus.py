@@ -1034,6 +1034,26 @@ def contract_seeds():
     return [path.read_text(encoding="utf-8") for path in sorted(folder.glob("*.contract.lisp"))]
 
 
+def remote_message_seeds():
+    """What a server says in the recorded exchanges (tests/exchanges/live), a patch that fits the target's answer, and
+    a small contract."""
+    exchanges = sorted((ROOT / "tests" / "exchanges" / "live").glob("*.jsonl"))
+    said = [line for path in exchanges for line in path.read_text(encoding="utf-8").splitlines()
+            if json.loads(line).get("from") == "server"]
+    patch = [{"op": "replace", "path": "/lines/0/count", "value": 3}, {"op": "remove", "path": "/lines/1"},
+             {"op": "add", "path": "/lines/-", "value": {"id": "line_3"}}]
+    dish = {"one": "dish", "fields": {"name": {"type": "string", "required": True}, "price": {"type": "integer"}}}
+    line = {"type": "object", "fields": {"dish": {"type": "reference", "to": "dishes", "required": True},
+                                         "count": {"type": "integer", "minimum": 1}}}
+    contract = {"format": "affrescoui-contract", "version": 1, "server": "s", "role": "guest", "commit": "a",
+                "models": {"dishes": dish},
+                "queries": {"menu": {"arguments": {"course": {"type": "string"}},
+                                     "returns": {"type": "list", "of": "dish"}, "pull": ["name", "price"]}},
+                "commands": {"place": {"arguments": {"lines": {"type": "list", "of": line}}, "returns": "dish"}},
+                "topics": {"ready": {"fields": {"dish": {"type": "string"}}}}}
+    return [*said, json.dumps({"type": "change", "id": 1, "version": 2, "patch": patch}), json.dumps(contract)]
+
+
 def graphql_seeds():
     """GraphQL documents for the small server of graphql.cpp, with their variables after a line of dashes; and the
     example's (rfcs/prototypes), which its schema refuses."""
@@ -1679,6 +1699,9 @@ def network_words():
                        ":pull ", '"with"', '"name"', '"pull"', "guest"],
             "contract": [":models ", ":queries ", ":commands ", ":topics ", ":rules ", ":fields ", ":arguments ", ":about ",
                          ":returns ", ":pull ", ":refuses ", ":outside ", ":undo ", "(reference :to ", "(string "],
+            "remote_message": ['"type"', '"welcome"', '"result"', '"change"', '"event"', '"done"', '"refused"', '"moving"',
+                               '"id"', '"version"', '"value"', '"patch"', '"op"', '"path"', '"/lines/0"', '"viewer"',
+                               '"wants"', '"undo"', '"models"', '"queries"', '"commands"', '"arguments"', '"returns"'],
             "api_request": ["pull=", "text=", "count=", "lines=", "&", "=", "(", ")", ",", "%5B", "%7D", "\n", "true",
                             '{"', '":', '"count"', '"lines"', "-c1"],
             "websocket": ["\x81", "\x01", "\x80", "\x88", "\x89", "\x8a", "\x7e", "\x7f", "\x03\xe8"],
@@ -1840,6 +1863,7 @@ def screen_targets(words):
             ("device_link", device_link_seeds()),
             ("web_request", web_request_seeds()), ("html_view", html_view_seeds()),
             ("server", server_seeds()), ("contract", contract_seeds()),
+            ("remote_message", remote_message_seeds()),
             ("api_request", api_request_seeds()), ("server_work", server_work_seeds())]],
         ("graphql", graphql_seeds(), GRAPHQL_WORDS),
         ("bencode", bencode_seeds(), EDITOR_WORDS),

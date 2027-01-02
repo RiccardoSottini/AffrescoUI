@@ -93,6 +93,10 @@ void DocumentRuntime::setNetwork(network::Network* network) {
 	engine_->requestStateUpdate();
 }
 
+void DocumentRuntime::setServerAddress(std::string address) {
+	engine_->connections.setServerAddress(std::move(address));
+}
+
 void DocumentRuntime::setLocale(std::string tag) {
 	engine_->document.setHostLocale(std::move(tag));
 	engine_->document.markGlobalChanged("locale"); // the locale is chosen again, and a new one updates everything
@@ -110,6 +114,7 @@ void DocumentRuntime::setIdentity(identity::Identity* identity) {
 			engine->requestStateUpdate();
 		});
 	engine_->connections.declareSignIns();
+	engine_->connections.servers().identityChanged();
 	engine_->document.markVariableChanged("auth");
 	engine_->document.markVariableChanged("connections");
 	engine_->requestStateUpdate();

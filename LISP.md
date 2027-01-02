@@ -249,6 +249,25 @@ A form for it is a view of the same state, written for a thumb: a narrow desktop
 A tap is a click, and a long press is a right click or picks up what can be dragged ([Touch](SCREEN_FORMAT.md#touch)).
 `examples/flow/lisp/compact.lisp` is a whole form of this kind.
 
+**A client of a server.** An app can be the client of a server, itself a program
+([Servers](SCREEN_FORMAT.md#servers-a-client-of-one)). Its records are read as local ones are, and what a server offers
+comes from its contract, so nothing of it is written out:
+
+```clojure
+{:connections {:osteria {:server "https://osteria.example" :contract "guest.contract.lisp"}}
+ :queries {:menu {:from osteria/menu :with {:course ~state.course}}}
+ :topics {:ready {:from osteria/lineReady :run dishIsReady :with {:dish ~event.dish}}}}
+```
+
+`(request "osteria.placeOrder" :with {...} :onError say-refused)` runs a command, and `(:message error)` is the sentence
+of the rule that refused it. `(may? osteria/placeOrder)` says whether the contract offers it to whoever has signed in:
+
+```clojure
+(label#send :when ~(may? osteria/placeOrder) :text ~(t "send") :onClick sendOrder)
+```
+
+`examples/osteria/clients` holds two whole clients of one server.
+
 ## Running
 
 | Topic | The rule |

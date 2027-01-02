@@ -433,7 +433,7 @@ private:
 		std::optional<Options> options = host::parseArguments(static_cast<int>(argv.size()), argv.data(), usage);
 		if(!options || options->file.empty()) throw std::runtime_error("not an app to open");
 		options->deviceSite = deviceSite_;
-		Opened opened = host::locate(options->file);
+		Opened opened = host::locate(options->file, options->client);
 		application_.post([this, opened = std::move(opened), options = *options] {
 			try {
 				open(opened, options);
@@ -511,7 +511,7 @@ int run(const Options& options) {
 		return app.run();
 	}
 #endif
-	const Opened opened = host::locate(options.file);
+	const Opened opened = host::locate(options.file, options.client);
 #ifdef __EMSCRIPTEN__
 	affresco::Application app(affresco::html::applicationOptions());
 	const affresco::html::PageView page(app); // the page's elements, where it asked for them (web/view.js)

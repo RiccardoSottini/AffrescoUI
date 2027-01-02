@@ -310,12 +310,21 @@ private:
 			lexer_.fail(item.offset, "the key \"" + written + "\" twice: a key has one value");
 	}
 
+	/// Whether a word is one of another place: `osteria/menu`, two plain words with a slash between.
+	/// @param text The word.
+	/// @return true if it is.
+	[[nodiscard]] static bool isWordOf(std::string_view text) {
+		const std::size_t slash = text.find('/');
+		return slash != std::string_view::npos && isPlainWord(text.substr(0, slash)) &&
+		       isPlainWord(text.substr(slash + 1));
+	}
+
 	/// Reads a bare word: true, false, nil, a number or a string.
 	/// @param token The word.
 	/// @return Its value.
 	/// @throws NotationError If it is none of these.
 	[[nodiscard]] json word(const Token& token) const {
-		if(isPlainWord(token.text)) return std::string(token.text);
+		if(isPlainWord(token.text) || isWordOf(token.text)) return std::string(token.text);
 		if(std::optional<json> constant = lexer_.constant(token)) return *std::move(constant);
 		lexer_.fail(token.offset, "unexpected " + Lexer::shown(token) +
 		                              ": not a word, a number, true, false or nil (a string "

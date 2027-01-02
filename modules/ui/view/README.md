@@ -369,6 +369,9 @@ Sculpt. `src/filter/ItemFilter.cpp` narrows a collection's items to those whose 
   the bearer header to each request; without one, a request fails with `signedOut`. The `signIn` and `signOut` steps
   are control steps, and the `auth` variable is each provider's `{state, account, expires, ...}`, never a token
   (`src/connections/ConnectionAuth.*`, `src/connections/AuthSteps.cpp`, `tests/unit/auth.cpp`).
+- **A client of a server** (`src/servers/README.md`): a connection with a `server` and its `contract` is one live wire
+  for every query with `from: "x/query"`, every command requested and every topic heard. What it sends is data, and
+  what the contract doesn't offer is found before the screen runs.
 - **Image files come only from allowed folders:** the screen's own (its base directory) and those the host allows
   (`allowImageDirectory`). An `image` node's `file` elsewhere is a `DocumentError` naming its place, so a revision
   naming one is refused. A screen loaded from a string without a base directory allows none.

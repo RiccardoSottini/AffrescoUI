@@ -129,6 +129,10 @@ public:
 	/// @param network The network (outlives the runtime, or is replaced first), or nullptr: every connection is
 	/// refused.
 	virtual void setNetwork(network::Network* network);
+	/// Uses another address for the servers the document is a client of (RFC 0009), from the next time the connections
+	/// load.
+	/// @param address The address, or "" for the document's own.
+	void setServerAddress(std::string address);
 	/// Sets the sign-in the connections' "auth" use (net::SignIn): it is told the providers the document
 	/// declares, adds the bearer token to their requests, and shows its states as the "auth" variable.
 	/// @param identity The sign-in (outlives the runtime, or is replaced first), or nullptr: no connection with "auth"

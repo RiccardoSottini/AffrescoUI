@@ -79,7 +79,8 @@ Every part of the format follows these, and so should every extension:
 | `program` | `file → { definition → text }`: a program, each top-level form its exact text with its comments, addressed `/program/<file>/<definition>`. It builds the sections it defines (see The Lisp language). |
 | `stateTypes` | `key → type`: what each state key holds, written as JSON Schema (see Typed state). |
 | `models` | `collection → { "version", "fields", "seed", "migrations" }`: the records' models (see Data). |
-| `queries` | `name → { "from", "where", "sort", "limit" }`: records read as `data.<name>`. |
+| `queries` | `name → { "from", "where", "sort", "limit" }`: records read as `data.<name>`. A server's query is `{ "from": "osteria/menu", "with": {"course": "{{state.course}}"}, "pull": ["name", "price"] }`: kept up to date by its connection; `with` are its arguments (one that is needed and null makes it wait), `pull` the part of the answer wanted. |
+| `topics` | `{"ready": {"from": "osteria/lineReady", "run": "dishIsReady", "with": {"dish": "{{event.dish}}"}}}`: a server's topic runs one of the screen's own commands; `event` is what the server says. |
 | `computed` | `name → expression`: values derived from the state, read as `computed.name` (see Values). |
 | `watch` | `"state.path" → handler`: runs after an update in which that value changed (`event.value`, `event.previous`). |
 | `actions` | `name → steps`, run by handlers, `run` steps, shortcuts and channels; or a command `{ "title", "category", "icon", "enablement", "description", "do" }`, listed by the `commands` variable (see Commands and keybindings). |
@@ -100,7 +101,7 @@ The sections the host grants and revisions can't widen, and the installed featur
 |---|---|
 | `channels` | Programs the screen talks to (see Channels). A capability: revisions can't change it. |
 | `services` | `{"files": {"provider": "fs", "root": "workspace"}}`: services that `invoke` and `subscribe` steps talk to, read by the application's providers (`jsonrpc`, `process`, `fs`); their status is the `services` variable. A capability: revisions can't change it. |
-| `connections` | `{"api": {"url": "https://api.example.com/v1", "operations": {"getProject": {"path": "/projects/{id}"}}}}`: servers that `request` and `subscribe` steps talk to, each request built from its declared operation (method, `path` with `{name}` segments from `with`, `query`, `body`, `headers`, `effect`, `stream`, `result`, `timeout`, `mock`); a `ws://`/`wss://` connection has `messages` and runs the actions `name:open`, `name:<type>`, `name:error`, `name:closed`. The host allows the origins (`network.allow`). `connections.<name>` is `{online, pending, state, error}`. `auth` signs its requests in: an object declares an OAuth 2 provider (`flow` `browser` or `device`, `signInUrl` or `deviceUrl`, `tokenUrl`, `clientId`, `scopes`), a string names another connection's; the `signIn` step signs in, the host adds the token, and `auth.<name>` is `{state, account, expires, error}`, never a token. A capability: revisions use its operations, never add them. |
+| `connections` | `{"api": {"url": "https://api.example.com/v1", "operations": {"getProject": {"path": "/projects/{id}"}}}}`: servers that `request` and `subscribe` steps talk to, each request built from its declared operation (method, `path` with `{name}` segments from `with`, `query`, `body`, `headers`, `effect`, `stream`, `result`, `timeout`, `mock`); a `ws://`/`wss://` connection has `messages` and runs the actions `name:open`, `name:<type>`, `name:error`, `name:closed`. The host allows the origins (`network.allow`). `connections.<name>` is `{online, pending, state, error}`. `auth` signs its requests in: an object declares an OAuth 2 provider (`flow` `browser` or `device`, `signInUrl` or `deviceUrl`, `tokenUrl`, `clientId`, `scopes`), a string names another connection's; the `signIn` step signs in, the host adds the token, and `auth.<name>` is `{state, account, expires, error}`, never a token. A server written with AffrescoUI (RFC 0009) is `{"server": "https://osteria.example", "contract": "guest.contract.lisp"}`: one live connection, whose queries, commands and topics are the contract's; `connection.<name>` is `{state, signedOut, viewer, waiting, error, refusal, refused, undo, may}`, with `state` `live`, `behind` or `offline`. A capability: revisions use its operations, never add them. |
 | `persist` | `["state.habits", ...]`: state paths kept on disk across restarts. A capability: revisions can't change it. |
 | `devices` | `{"own": ["state.filter"], "shared": ["state.board"]}`: which state places every device the app is open on shares. Without it the records and the `persist` places are shared, and every other place is each device's own. `numbered` lists the models whose records the app numbers by their ids (`FLO-21`): one made on two devices at once is two. A capability: revisions can't change it. |
 | `permissions` | Who may change the running screen (see [Version control](VERSION_CONTROL.md)). Revisions can't change it. |
@@ -1462,7 +1463,7 @@ Native functions, services and servers, sign-in, files, terminals, peers, the ag
 | `request` | `{ "request": "api.getProject", "with": {"id": "{{state.id}}"}, "into": "state.project", "loading": "state.busy" }`: an operation (or a WebSocket message) of a declared connection, built from its declaration; the keys of `invoke`, with `error` as `{code, message, status, body}`. In a preview only a read without a `mock` reaches the server: the others answer with their mock, or fail with `preview` |
 | `subscribe` | `{ "subscribe": "build.output", "append": "state.log", "keep": 500, "id": "build" }`: a stream of a declared service or connection until `cancel` or its node goes; `do` runs once per event, with it as `event` |
 | `respond` | `{ "respond": "{{state.answer}}" }` or `{ "respond": null, "error": "no" }`: answers the service request that ran the action `service:method` (its `request`); a control step |
-| `signIn` | `{ "signIn": "api", "onDone": [...], "onError": [...] }`: signs in to the provider a connection's `auth` declares (OAuth 2: the browser with PKCE, or a device code), then its requests carry the token. The token never reaches the document or the state: the `auth` variable shows `{state, account, expires}`, and `error` in `onError` is `{code, message}`. A control step |
+| `signIn` | `{ "signIn": "api", "onDone": [...], "onError": [...] }`: signs in to the provider a connection's `auth` declares (OAuth 2: the browser with PKCE, or a device code), then its requests carry the token. The token never reaches the document or the state: the `auth` variable shows `{state, account, expires}`, and `error` in `onError` is `{code, message}`. To a server (a connection with a `contract`) it takes the `code` or the `token` the person typed: `{ "signIn": "osteria", "code": "{{state.code}}" }`. A control step |
 | `signOut` | `{ "signOut": "api" }`: forgets the sign-in and its kept token; a control step |
 | `chooseFolder` | `{ "chooseFolder": "workspace", "onDone": [...] }`: after the event, the person chooses the folder a root names in the OS's dialog (if the host lets them); its services start again on it. `result` is `{name}` (never where it is), `error` `{code, message}`, a cancel runs nothing. A control step |
 | `saveFile` | `{ "saveFile": "{{state.deck}}", "name": "{{state.deck.title}}.json", "onDone": [...] }`: after the event, writes the value as a JSON file (at most 16 MB) where the person chooses in the OS's save dialog. `result` is `{name, bytes}` (never where it is), `error` `{code, message}`, a cancel runs nothing. A control step |
@@ -2710,6 +2711,51 @@ it puts the archived records back and archives what was written since that the o
 
 `get_models` (the MCP server) gives each collection's model and count, never a record. Limits: SECURITY.md, "Limits".
 
+## Servers: a client of one
+
+A screen can be a client of a server written with AffrescoUI: the records and the rules live there, and the screen reads
+and asks. The server's **contract**, a file made from its program for one role (`affrescoui contract`), says which queries,
+commands and topics there are, so the screen writes none of them out.
+
+```json
+{
+  "connections": { "osteria": { "server": "https://osteria.example", "contract": "guest.contract.lisp" } },
+  "queries": {
+    "menu": { "from": "osteria/menu", "with": { "course": "{{state.course}}" } },
+    "order": { "from": "osteria/tableOrder", "pull": ["state", "total", { "lines": ["count", { "dish": ["name"] }] }] }
+  },
+  "topics": { "ready": { "from": "osteria/lineReady", "run": "dishIsReady", "with": { "dish": "{{event.dish}}" } } }
+}
+```
+
+- **Records.** `data.menu` is read as a local query is. It is `[]` (or null, for one record) until the first answer, then
+  it follows every change: only what changed is sent and drawn again. A query whose needed argument is null isn't asked.
+- **Commands.** `{ "request": "osteria.placeOrder", "with": {...} }` runs one. Its `onDone` has the `result`, its `onError`
+  the `error`: `{code, message}`, the message being the sentence of the rule that refused. An argument that is null is left
+  out. `{ "request": "osteria.undo" }` takes back the last command that says it can be.
+- **Topics.** When the server says that something happened, a command of the screen's own runs. What it means here is
+  the screen's to say.
+- **The connection** is one WebSocket, `connection.<name>` in expressions:
+
+  | Field | What it says |
+  |---|---|
+  | `state` | `live`; `behind` while it connects or catches up; `offline` when the server can't be reached. The last answers stay |
+  | `signedOut` | It needs a code or a token before it goes on |
+  | `viewer` | Who the server says this is: `{id, roles, ...}` |
+  | `waiting` | How many commands wait for an answer. Those given offline wait in order, in memory, and each is done once |
+  | `error` | Why the server refused the connection: `{kind, message}`, or null |
+  | `refusal` | What it refused last of a command: `{command, kind, message, rule}`, or null |
+  | `refused` | The queries it refused, by name |
+  | `undo` | The last command that can be taken back, or null |
+  | `may` | `{command: true}`: what the contract offers the viewer's role. In Lisp, `(may? osteria/placeOrder)` |
+
+- **Signing in.** `{ "signIn": "osteria", "code": "{{state.code}}" }`, or `"token"`; `signOut` ends it. The host keeps the
+  session with the system's secrets: neither the document nor the state sees it.
+- **Checked before it runs.** `affrescoui check` compares the screen with the contract, and names a query, a field, an
+  argument, a topic or a command the server doesn't offer.
+- What a server sends is data: a text with `{{` in it is a text. A `contract` file is the app's own, or in the folder of
+  the app that has this one as a client. The host must allow the server's address, as any connection's.
+
 ## Apps: app.json
 
 An app is a folder of files that a stock host runs, with nothing compiled for it: screens, its own kits and themes,
@@ -2763,6 +2809,12 @@ without `app.json` reads `app.lisp`. A generated example:
   records (its model's `seed`, so written once, when the store creates the collection, and migrated like stored
   records): a list of records in JSON or the Lisp notation, or a CSV file whose header names the fields (cells convert to the field's type; an
   `id` column gives the ids; a row that doesn't fit refuses the app). A model with a `seed` of its own takes no file.
+- **`data.queries`**: a file of `connections`, `queries` and `topics`, merged the same way: what a client reads from its
+  server ("Servers").
+- **`server`**, **`clients`** and **`infrastructure`**: an app with a server of its own names the server's program, its
+  clients and where it can run. A client is `{"entry", "for", "note"}`: a screen in a folder that is an app itself, and the
+  roles it is for; or `{"from": "contract"}`, made from what the role is offered. `affrescoui run <folder> --client <name>`
+  and `affrescoui_launcher <folder> --client <name>` open one; without a name, the first that somebody wrote.
 - **`capabilities`**: what the app asks the person for, each with why. `network`: origins its `connections` reach
   (`"https://*.example.com"` for the subdomains; http and ws reach only the computer's own addresses). `folders`: the
   root names its `services` use, `read` or `write`; the person picks the folder. `programs`: what its `process`
@@ -3491,6 +3543,7 @@ this notation either: `(not x)` is an error saying how to write it.
 | any other object | `{:key value ...}`; a key that isn't a plain word is a string: `{"ctrl+f" find}` |
 | an array | `[a b c]` |
 | a string that is a plain word and doesn't start with a capital | the word: `transparent`, `@color.accent`, `state.items` |
+| `"server/query"`, two such words with a slash | read as the word `osteria/menu`, and written in quotes |
 | any other string | in quotes, with JSON's escapes: `"Cut"`, `"Hello, world"`, `"{{state.count + 1}}"`, `"12px"`, `"true"` |
 | a number, `true`, `false`, `null` | `4`, `-2.5`, `1e-3`, `true`, `false`, `nil` |
 

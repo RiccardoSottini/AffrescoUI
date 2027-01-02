@@ -12,9 +12,11 @@
 #include <affresco/automation/Scenarios.hpp>
 #include <affresco/format/Locale.hpp>
 #include <affresco/intelligence/Settings.hpp>
+#include <affresco/net/SignIn.hpp>
 #include <affresco/services/Grants.hpp>
 #include <affresco/speech/Speech.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <exception>
 #include <format>
@@ -159,6 +161,15 @@ affresco::Screen openScreen(const Opened& opened, const Options& options, affres
 	affresco::Screen screen = opened.app ? affresco::Screen::fromApp(opened.location, options.dataDir, history)
 	                                     : affresco::Screen::fromFile(opened.location, options.dataDir, history);
 	screen.setPlaceholderTypes(true); // custom types of other apps show as plain panels
+	const affresco::json document = affresco::json::parse(screen.documentJson());
+	const affresco::json connections = document.value("connections", affresco::json::object());
+	if(!environmentHas("AFFRESCOUI_HIDDEN") &&
+	   std::ranges::any_of(connections, [](const affresco::json& one) { return one.contains("server"); })) {
+		affresco::net::SignInOptions kept; // a client of a server comes back signed in; two clients are two sign-ins
+		kept.store = affresco::net::systemSecretStore("AffrescoUI");
+		kept.application = opened.manifest.id;
+		screen.setSignInOptions(std::move(kept));
+	}
 	return screen;
 }
 

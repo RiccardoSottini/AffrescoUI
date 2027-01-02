@@ -246,6 +246,13 @@ constexpr auto forms = std::to_array<LibraryEntry>({
     `(let [~name ~value] (when (not (empty? ~name)) (let [~pattern (first ~name)] ~@body))))))lisp",
 	 .macro = true,
 	 .uses = "not empty? first"},
+    {.name = "may?", // what a client may ask of a server (RFC 0009): (may? osteria/placeOrder)
+	 .source = R"lisp((defmacro may? [command]
+  (when (not (and (symbol? command) (str/includes? (str command) "/")))
+    (throw "may? takes a server's command: (may? osteria/placeOrder)"))
+  (list '= (symbol (str "connection." (str/replace (str command) "/" ".may."))) true)))lisp",
+	 .macro = true,
+	 .uses = "="},
     {.name = "case",
 	 .source = R"lisp((defmacro case [value & clauses]
   (%clauses value clauses %case-test '(throw "no clause of case matches"))))lisp",

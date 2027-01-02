@@ -34,24 +34,13 @@ constexpr unsigned every = 63U;     ///< All of them.
 /// What each reader reads: a version runs a reader again only when it touches one of its sections. Every
 /// other section is read by the update, which follows every version, or by the steps as they run. A section read by
 /// all is one that may change what any of them sees (an asset a font or a sound names, a feature, the state).
-constexpr std::array<std::pair<std::string_view, unsigned>, 18> sectionReaders{{
-    {"models", reader::dataModels},
-    {"queries", reader::dataModels},
-    {"migrations", reader::dataModels},
-    {"program", reader::program},
-    {"colors", reader::derived},
-    {"tokens", reader::derived},
-    {"fonts", reader::derived},
-    {"languages", reader::derived},
-    {"strings", reader::derived},
-    {"services", reader::services},
-    {"connections", reader::services},
-    {"audio", reader::sounds},
-    {"windows", reader::windows},
-    {"assets", reader::every},
-    {"features", reader::every},
-    {"imports", reader::every},
-    {"include", reader::every},
+constexpr std::array<std::pair<std::string_view, unsigned>, 19> sectionReaders{{
+    {"models", reader::dataModels}, {"queries", reader::dataModels},   {"migrations", reader::dataModels},
+    {"program", reader::program},   {"colors", reader::derived},       {"tokens", reader::derived},
+    {"fonts", reader::derived},     {"languages", reader::derived},    {"strings", reader::derived},
+    {"services", reader::services}, {"connections", reader::services}, {"topics", reader::services},
+    {"audio", reader::sounds},      {"windows", reader::windows},      {"assets", reader::every},
+    {"features", reader::every},    {"imports", reader::every},        {"include", reader::every},
     {"state", reader::every},
 }};
 

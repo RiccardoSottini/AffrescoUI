@@ -1,0 +1,11 @@
+{:strings {:it {:app "Osteria"
+                :language.other "en"
+                :language.change "Switch to English"
+                :theme.change "Chiaro o scuro"
+                :leave "Esci"
+                :close "Chiudi"
+                :undo "Annulla"
+                :undone "Annullato."
+                :door.enter "Entra"
+                :offline "Non connesso: è rimasto com'era."
+                :offline.waiting "{count, plural, one {# cosa} other {# cose}} da inviare."}}}

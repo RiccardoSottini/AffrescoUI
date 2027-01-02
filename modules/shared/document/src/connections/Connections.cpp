@@ -128,6 +128,9 @@ json pick(json body, const std::optional<json::json_pointer>& result) {
 	}
 }
 
+/// Whether a connection stays open: a WebSocket, or a server's. @param spec It. @return Whether it does.
+bool opens(const ConnectionSpec& spec) { return spec.socket || spec.contract; }
+
 /// Whether a message's type can name an action: 1 to 64 letters, digits, '_' or '-'.
 /// @param type The type.
 /// @return Whether it can.
@@ -187,6 +190,7 @@ void Connections::closeAll() {
 		retire(std::move(running.transfer));
 	}
 	running_.clear();
+	servers_.closeAll();
 	for(auto& [name, live] : connections_) retire(std::move(live.socket));
 	connections_.clear();
 }
@@ -206,6 +210,7 @@ std::vector<std::string> Connections::load(const json& section) {
 	for(auto& [name, spec] : parsed) {
 		Live live;
 		live.spec = std::move(spec);
+		if(live.spec.contract && !serverAddress_.empty()) live.spec.url = serverAddress_;
 		for(const auto& [operation, declared] : live.spec.operations) live.methods.emplace(operation, declared.spec());
 		if(!network_) live.error = "connections." + name + ": the host gives this screen no network";
 		else if(network_->check(live.spec.url))
@@ -215,9 +220,11 @@ std::vector<std::string> Connections::load(const json& section) {
 			refused.push_back(*live.error);
 		}
 		Live& placed = connections_.emplace(name, std::move(live)).first->second;
-		if(placed.spec.socket && placed.state != "refused") open(placed);
+		if(opens(placed.spec) && placed.state != "refused") open(placed);
 	}
 	declareSignIns();
+	servers_.follow(engine_.versions.document());
+	engine_.data.serversChanged();
 	changed();
 	return refused;
 }
@@ -229,10 +236,13 @@ void Connections::readmit() {
 		if(live.state != "refused" || network_->check(live.spec.url)) continue;
 		live.state = "idle";
 		live.error.reset();
-		if(live.spec.socket) open(live);
+		if(opens(live.spec)) open(live);
 		any = true;
 	}
-	if(any) changed();
+	if(!any) return;
+	servers_.follow(engine_.versions.document());
+	engine_.data.serversChanged();
+	changed();
 }
 
 void Connections::declareSignIns() {
@@ -290,6 +300,10 @@ std::optional<std::string> Connections::subscribe(std::string_view service, std:
 json Connections::status() const {
 	json out = json::object();
 	for(const auto& [name, live] : connections_) {
+		if(servers_.has(name)) {
+			out[name] = servers_.statusOf(name);
+			continue;
+		}
 		const bool online = live.spec.socket ? live.state == "open" : live.state != "refused" && live.online;
 		out[name] = {{"online", online},
 		             {"pending", live.pending},
@@ -314,6 +328,7 @@ std::optional<std::string> Connections::start(std::string_view service, std::str
 		if(network_) network_->wanted(live.spec.url);
 		return live.error.value_or("connection '" + live.spec.name + "' is refused");
 	}
+	if(live.spec.contract) return servers_.run(live.spec.name, operation.name, call);
 	if(!admit(live)) return "too many requests on '" + live.spec.name + "' (at most 50 a second)";
 	if(operation.message) {
 		sendMessage(live, operation, *call);
@@ -473,6 +488,7 @@ void Connections::end(std::uint64_t number) {
 }
 
 void Connections::open(Live& live) {
+	if(live.spec.contract) return servers_.open(live.spec, *network_);
 	network::Headers headers = live.spec.headers;
 	if(const auto signedOut = authorize(live.spec, engine_.identity, headers)) {
 		live.state = "signedOut"; // opened by authChanged() once signed in

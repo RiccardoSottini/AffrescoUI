@@ -47,6 +47,9 @@ target_compile_definitions(affrescoui_unit_tests PRIVATE
 	AFFRESCOUI_PROTOTYPES_DIR="${PROJECT_SOURCE_DIR}/rfcs/prototypes" # services.cpp starts the JSON-RPC prototype
 	AFFRESCOUI_FAKE_ADAPTER="${PROJECT_SOURCE_DIR}/tests/dap/fake_adapter.py" # dap.cpp starts the fake debug adapter
 	AFFRESCOUI_FAKE_LANGUAGE_SERVER="${PROJECT_SOURCE_DIR}/tests/lsp/fake_server.py") # lsp_service.cpp, the fake server
+# remote_exchanges.cpp plays the live binding's recorded exchanges
+set_source_files_properties(remote_exchanges.cpp PROPERTIES
+	COMPILE_DEFINITIONS AFFRESCOUI_EXCHANGES="${PROJECT_SOURCE_DIR}/tests/exchanges")
 # Those Python programs start with this interpreter, by its absolute path as a grant asks, on every system (POSIX has
 # /usr/bin/env, Windows doesn't)
 find_package(Python3 COMPONENTS Interpreter)

@@ -7,7 +7,7 @@ features, packages and apps' manifests are read and judged. `DocumentRuntime` ru
 values, commands and steps, Lisp program, timers, services and connections. A program that only holds or runs documents (a
 server, a tool) links this module and runs with no renderer, no window library and no font engine.
 
-Target: `affrescoui::document` (uses `core`, `data`, `lisp`, `notation` and nlohmann/json). An application that shows
+Target: `affrescoui::document` (uses `core`, `data`, `lisp`, `notation`, `remote` and nlohmann/json). An application that shows
 screens links `affrescoui::format`, which is this module and [`view`](../../ui/view/README.md). The namespace is
 `affresco::format` in both, and `affresco/format/*.hpp` still gives each header below.
 
@@ -76,6 +76,7 @@ here never asks for the derived one.
 | `src/runtime/` | the runtime: its engine, the values of a document, settings, the scheduler, other devices, and usage |
 | `src/sculpt/` | the edits a person's Sculpt and Style gestures make, in a JSON document or a program |
 | `src/sections/` | the section registry, the sections, the capability sections and the design tokens |
+| `src/servers/` | a client of a server (RFC 0009): one live connection for the queries with `from: "x/query"`, the commands requested and the topics heard, all checked against its contract ([README](src/servers/README.md)) |
 | `src/shapes/` | what a collection holds (Shapes.hpp): the roles registry, the check of the node key "shape", fields, groups, and the data record behind an item |
 | `src/speech/` | where the words the person says are written |
 | `src/steps/` | running steps: the registry, the words of every built-in step, and the steps that need no interface |

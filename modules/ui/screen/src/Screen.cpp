@@ -339,6 +339,8 @@ net::Client& Screen::network() {
 	return *impl.network;
 }
 
+void Screen::setServerAddress(std::string address) { impl_->runtime.setServerAddress(std::move(address)); }
+
 void Screen::setSignInOptions(net::SignInOptions options) {
 	Impl& impl = *impl_;
 	static_cast<void>(network());
