@@ -46,8 +46,8 @@ json proposed(const std::shared_ptr<Reach>& reach, const server::Viewer& viewer,
 	    reach->home.post([reach = reach, viewer = viewer, revision = revision, answer, once](server::Server& server) {
 		    const json message = {{"message", revision["message"]}, {"revision", {{"set", revision["set"]}}}};
 		    const live::Other asked{.id = 0, .verb = "propose", .message = message};
-		    reach->links.verbs.at("propose")(server, viewer, asked, [answer, once](const json& message) {
-			    std::call_once(*once, [&] { answer->set_value(message); });
+		    reach->links.verbs.at("propose")(server, viewer, asked, [answer, once](const json& told) {
+			    std::call_once(*once, [&] { answer->set_value(told); });
 		    });
 	    });
 	if(left && said.wait_for(longest) == std::future_status::ready) return said.get();

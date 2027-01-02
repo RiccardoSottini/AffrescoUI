@@ -77,22 +77,22 @@ bool Home::post(Job job, const std::string& caller) {
 
 Answer Home::ask(std::function<Answer(Server&)> question) {
 	/// How far the question is.
-	enum class Turn : std::uint8_t {
+	enum class Stage : std::uint8_t {
 		Waiting, ///< Its turn hasn't come.
 		Taken,   ///< It is being asked: whoever asked waits, as long as a run may take.
 		GivenUp  ///< Nobody waits any more: it is never asked.
 	};
 	/// What the two threads share.
 	struct Shared {
-		std::atomic<Turn> turn{Turn::Waiting}; ///< How far it is.
-		std::promise<Answer> answer;           ///< The answer.
+		std::atomic<Stage> turn{Stage::Waiting}; ///< How far it is.
+		std::promise<Answer> answer;             ///< The answer.
 	};
 	const auto shared = std::make_shared<Shared>();
 	std::future<Answer> answer = shared->answer.get_future();
 	Refusal busy{.kind = RefusalKind::Limit, .message = "The server is busy: try again in a moment."};
 	const bool left = post([shared, question = std::move(question)](Server& server) {
-		Turn waiting = Turn::Waiting;
-		if(!shared->turn.compare_exchange_strong(waiting, Turn::Taken)) return;
+		Stage waiting = Stage::Waiting;
+		if(!shared->turn.compare_exchange_strong(waiting, Stage::Taken)) return;
 		try {
 			shared->answer.set_value(question(server));
 		} catch(...) {
@@ -101,8 +101,8 @@ Answer Home::ask(std::function<Answer(Server&)> question) {
 	});
 	if(!left) return busy;
 	if(answer.wait_for(options_.patience) != std::future_status::ready) {
-		Turn waiting = Turn::Waiting;
-		if(shared->turn.compare_exchange_strong(waiting, Turn::GivenUp)) return busy;
+		Stage waiting = Stage::Waiting;
+		if(shared->turn.compare_exchange_strong(waiting, Stage::GivenUp)) return busy;
 	}
 	try {
 		return answer.get();

@@ -90,9 +90,10 @@ void checkQuery(const ConnectionMap& connections, const json& declaration, const
                 const std::string& at) {
 	static constexpr std::array<std::string_view, 4> keys = {"from", "with", "pull", "note"};
 	onlyKeys(declaration, keys, at);
-	const remote::Contract& contract = contractFor(connections, from, at + ".from");
+	const std::string place = at + ".from";
+	const remote::Contract& contract = contractFor(connections, from, place);
 	const json* query = contract.query(from.name);
-	if(!query) notOffered(contract, "queries", "query", from.name, at + ".from");
+	if(!query) notOffered(contract, "queries", "query", from.name, place);
 	remote::Contract::checkArguments(*query, declaration.value("with", json()), at + ".with");
 	contract.checkPull(*query, declaration.value("pull", json()), at + ".pull");
 }
@@ -100,9 +101,10 @@ void checkQuery(const ConnectionMap& connections, const json& declaration, const
 /// Checks a topic a screen hears. @param connections The document's connections. @param topic It. @param at Its place.
 void checkTopic(const ConnectionMap& connections, const json& topic, const std::string& at) {
 	const std::optional<RemoteName> from = sourceOf(topic);
-	if(!from) expect::fail(at + ".from", "expected a server's topic: connection/topic");
-	const remote::Contract& contract = contractFor(connections, *from, at + ".from");
-	if(!contract.topic(from->name)) notOffered(contract, "topics", "topic", from->name, at + ".from");
+	const std::string place = at + ".from";
+	if(!from) expect::fail(place, "expected a server's topic: connection/topic");
+	const remote::Contract& contract = contractFor(connections, *from, place);
+	if(!contract.topic(from->name)) notOffered(contract, "topics", "topic", from->name, place);
 }
 
 /// Checks the operations of servers that a document's steps name. @param connections The document's connections.

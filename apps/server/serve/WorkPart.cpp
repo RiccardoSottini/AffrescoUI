@@ -115,8 +115,8 @@ private:
 			if(neighbours_) // every process hears it, this one's server too, after what was written before it
 				return data::publish(*store_, {.name = event.topic(), .body = event.data}, clock_());
 			tellWritten(); // a watcher hears of a change before the event it came with
-			if(!serving_.post([topic = event.topic(), data = event.data, id = event.id](server::Server& server) {
-				   server.tell(topic, data, id);
+			if(!serving_.post([topic = event.topic(), data = event.data, id = event.id](server::Server& home) {
+				   home.tell(topic, data, id);
 			   }))
 				throw std::runtime_error("the server is busy"); // it is told later
 		};

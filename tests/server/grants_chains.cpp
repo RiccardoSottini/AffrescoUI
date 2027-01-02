@@ -195,7 +195,7 @@ TEST_CASE("grants: no chain ever allows what the one before it didn't") {
 			std::set<std::string> has = at.all(next);
 			INFO("seed ", seed, ", depth ", depth, ": ", asked.dump());
 			for(const std::string& one : has) CHECK_MESSAGE(had.contains(one), one);
-			narrowed += has.size() < had.size() ? 1 : 0;
+			narrowed += has.size() < had.size() ? 1U : 0U;
 			had = std::move(has);
 			last = next;
 		}

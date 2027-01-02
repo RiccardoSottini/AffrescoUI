@@ -196,13 +196,13 @@ TEST_CASE("changed while served: allergens on dishes, by an assistant and the ow
 TEST_CASE("changed while served: what the listener was given isn't changed, and says so by its name") {
 	const Open open;
 	const auto owner = open.owner();
-	struct Part {
+	struct Edit {
 		std::string folder, file, name, was, is;
 	};
-	for(const Part& part :
-	    {Part{"", "index.server.lisp", "osteria", ":live \"/live\"", ":live \"/other\""},
-	     Part{"", "index.server.lisp", "osteria", ":bodyKb 64", ":bodyKb 65"},
-	     Part{"payments", "connections.lisp", "payments", "payments.example.com", "elsewhere.example"}}) {
+	for(const Edit& part :
+	    {Edit{"", "index.server.lisp", "osteria", ":live \"/live\"", ":live \"/other\""},
+	     Edit{"", "index.server.lisp", "osteria", ":bodyKb 64", ":bodyKb 65"},
+	     Edit{"payments", "connections.lisp", "payments", "payments.example.com", "elsewhere.example"}}) {
 		server::test::Edited next;
 		const std::string address =
 		    "/server/program/" + part.folder + (part.folder.empty() ? "" : "/") + part.file + "/" + part.name;

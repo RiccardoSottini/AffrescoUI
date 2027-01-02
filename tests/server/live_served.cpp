@@ -224,6 +224,7 @@ TEST_CASE("live: a thousand watch, and one order tells them all") {
 	http::Limits limits;
 	limits.connectionsEach = count * 2;
 	limits.requestBurst = static_cast<double>(count) * 2;
+	limits.heartbeat = std::chrono::minutes(10); // nobody here answers a ping while the others arrive
 	const Evening osteria(limits);
 	std::vector<std::unique_ptr<Someone>> watching;
 	watching.reserve(count);

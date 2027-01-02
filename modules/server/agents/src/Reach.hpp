@@ -25,9 +25,9 @@ struct Whom {
 /// The way to the server.
 class Reach {
 public:
-	/// It. @param program The program that runs. @param options What the binding was handed.
-	Reach(std::shared_ptr<const server::Program> program, AgentsOptions options)
-	    : options(std::move(options)), program_(std::move(program)) {}
+	/// It. @param program The program that runs. @param handed What the binding was handed.
+	Reach(std::shared_ptr<const server::Program> program, AgentsOptions handed)
+	    : options(std::move(handed)), program_(std::move(program)) {}
 
 	/// The program that runs. @return It.
 	[[nodiscard]] std::shared_ptr<const server::Program> program() const {

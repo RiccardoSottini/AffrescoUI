@@ -346,8 +346,8 @@ private:
 		const bool left =
 		    aside && aside->post([held = shared_from_this(), reply = reply, id = asked.id, turn = std::move(turn)] {
 			    const bool finished = held->home_->post(
-			        [held, reply, finish = turn.finish, evidence = turn.gather()](server::Server& now) {
-				        const Lent lent(*held, now);
+			        [held, reply, finish = turn.finish, evidence = turn.gather()](server::Server& home) {
+				        const Lent lent(*held, home);
 				        held->answer(reply, finish(evidence));
 			        });
 			    if(!finished) reply(busy(id));

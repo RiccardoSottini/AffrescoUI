@@ -236,7 +236,7 @@ TEST_CASE("served processes: two dozen orders through two doors are each printed
 	data::Store records = one.records();
 	const auto closed = [&] {
 		std::size_t days = 0;
-		for(const data::JournalEntry& entry : records.journal(1000)) days += entry.collection == "days" ? 1 : 0;
+		for(const data::JournalEntry& entry : records.journal(1000)) days += entry.collection == "days" ? 1U : 0U;
 		return days;
 	};
 	one.clock += std::int64_t{9} * 3'600'000;
