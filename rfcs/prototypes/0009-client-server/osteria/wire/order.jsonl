@@ -1,0 +1,24 @@
+{"from":"guest","type":"hello","protocol":1,"client":"guest","contract":"9f2c41d0","uses":"77aa0c31","device":"phone","locale":"it","code":"<the table's code>"}
+{"from":"server","type":"welcome","viewer":{"id":"table-7","roles":["guest"],"table":7},"contract":"9f2c41d0","version":4812}
+{"from":"guest","type":"watch","id":1,"query":"menu","with":{"course":"main"}}
+{"from":"server","type":"result","id":1,"version":4812,"value":[{"id":"dish_carbonara","name":"Carbonara","course":"main","price":1400},{"id":"dish_ossobuco","name":"Ossobuco","course":"main","price":2200}]}
+{"from":"guest","type":"watch","id":2,"query":"tableOrder","pull":["state","total",{"lines":["count","state",{"dish":["name","price"]}]}]}
+{"from":"server","type":"result","id":2,"version":4812,"value":null}
+{"from":"guest","type":"watch","id":3,"topic":"lineReady"}
+{"from":"guest","type":"run","id":4,"command":"placeOrder","key":"01JG7Q2M4T","with":{"lines":[{"dish":"dish_carbonara","count":2}]}}
+{"from":"server","type":"done","id":4,"version":4813,"value":{"id":"order_3f1","state":"open","total":2800},"undo":"u_91"}
+{"from":"server","type":"change","id":2,"version":4813,"patch":[{"op":"replace","path":"","value":{"state":"open","total":2800,"lines":[{"count":2,"state":"waiting","dish":{"name":"Carbonara","price":1400}}]}}]}
+{"from":"server","type":"change","id":2,"version":4816,"patch":[{"op":"replace","path":"/lines/0/state","value":"cooking"}]}
+{"from":"server","type":"change","id":2,"version":4819,"patch":[{"op":"replace","path":"/lines/0/state","value":"ready"}]}
+{"from":"server","type":"event","id":3,"topic":"lineReady","version":4819,"value":{"table":7,"dish":"Carbonara"}}
+{"from":"guest","type":"read","id":5,"node":"order_8c2"}
+{"from":"server","type":"refused","id":5,"kind":"missing","message":"There is no such record for you.","at":"node"}
+{"from":"guest","type":"run","id":6,"command":"placeOrder","key":"01JG7Q9X1B","with":{"lines":[{"dish":"dish_tiramisu","count":1}]}}
+{"from":"server","type":"refused","id":6,"kind":"rule","rule":"neverOversell","message":"A dish is never ordered when none is left.","at":"with.lines[0].dish","instead":{"query":"menu","note":"The menu, to choose something else."}}
+{"from":"guest","type":"ask","id":7,"words":"Can we split the bill by person?","picks":["#total"]}
+{"from":"server","type":"answer","id":7,"kind":"proposal","proposal":"p_31","message":"Not yet. I have sent the owner a change that would add it, for them to review."}
+{"note":"The connection drops and comes back on another replica: each watch names the version it last saw, and gets what changed since, or a fresh answer."}
+{"from":"guest","type":"hello","protocol":1,"client":"guest","contract":"9f2c41d0","uses":"77aa0c31","device":"phone","locale":"it","session":"<the session>"}
+{"from":"server","type":"welcome","viewer":{"id":"table-7","roles":["guest"],"table":7},"contract":"9f2c41d0","version":4831}
+{"from":"guest","type":"watch","id":2,"query":"tableOrder","pull":["state","total",{"lines":["count","state",{"dish":["name","price"]}]}],"since":4819}
+{"from":"server","type":"change","id":2,"version":4827,"patch":[{"op":"replace","path":"/lines/0/state","value":"served"}]}

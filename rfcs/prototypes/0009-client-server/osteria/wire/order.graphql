@@ -1,0 +1,42 @@
+# The same questions in GraphQL, against guest.schema.graphql. A client's :pull and a selection are the same tree.
+
+query Menu {
+  menu(course: MAIN) {
+    id
+    name
+    price
+  }
+}
+
+subscription TableOrder {
+  tableOrder {
+    state
+    total
+    lines {
+      count
+      state
+      dish {
+        name
+        price
+      }
+    }
+  }
+}
+
+mutation PlaceOrder {
+  placeOrder(input: { lines: [{ dish: "dish_carbonara", count: 2 }] }) {
+    order {
+      id
+      state
+      total
+    }
+    undo
+  }
+}
+
+# A refusal, in the answer's errors:
+#
+# { "errors": [{ "message": "A dish is never ordered when none is left.",
+#                "path": ["placeOrder"],
+#                "extensions": { "kind": "rule", "rule": "neverOversell", "at": "input.lines[0].dish",
+#                                "instead": { "query": "menu", "note": "The menu, to choose something else." } } }] }

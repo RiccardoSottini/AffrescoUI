@@ -1,0 +1,128 @@
+# guest.schema.graphql: the guest's contract as a GraphQL schema. Derived from guest.contract.lisp, never edited:
+# written by hand here, as the engine would derive it.
+
+interface Node {
+  id: ID!
+}
+
+scalar DateTime
+
+"A link to a file, which ends."
+scalar File
+
+"What the kitchen cooks: one record per dish on the menu."
+type Dish implements Node {
+  id: ID!
+  name: String!
+  course: Course!
+  "In cents."
+  price: Int!
+  photo: File
+}
+
+enum Course {
+  STARTER
+  MAIN
+  DESSERT
+  DRINK
+}
+
+"A table's order for one sitting."
+type Order implements Node {
+  id: ID!
+  table: Int!
+  state: OrderState
+  placedAt: DateTime!
+  "In cents."
+  total: Int
+  lines: [Line!]!
+}
+
+enum OrderState {
+  OPEN
+  PAID
+  CANCELLED
+}
+
+"One dish on one order, and how far the kitchen is with it."
+type Line implements Node {
+  id: ID!
+  order: Order!
+  dish: Dish!
+  count: Int
+  note: String
+  state: LineState
+  placedAt: DateTime!
+}
+
+enum LineState {
+  WAITING
+  COOKING
+  READY
+  SERVED
+}
+
+type Query {
+  "The dishes on the menu, in a course when one is named."
+  menu(
+    "Only this course."
+    course: Course
+  ): [Dish!]!
+  "The open order of the viewer's table, with its lines and each line's dish."
+  tableOrder: Order
+  node(id: ID!): Node
+}
+
+input PlaceOrderLine {
+  dish: ID!
+  count: Int
+  note: String
+}
+
+input PlaceOrderInput {
+  "The dishes, how many of each, and a note for the kitchen."
+  lines: [PlaceOrderLine!]!
+}
+
+type PlaceOrderPayload {
+  order: Order!
+  "How to take it back, while the kitchen hasn't started any of its lines."
+  undo: ID
+}
+
+input CancelLineInput {
+  "The line to take off."
+  line: ID!
+}
+
+type CancelLinePayload {
+  order: Order!
+}
+
+type PayBillPayload {
+  order: Order!
+}
+
+type Mutation {
+  "Adds dishes to the table's open order and sends them to the kitchen."
+  placeOrder(input: PlaceOrderInput!): PlaceOrderPayload!
+  "Takes a line off an order, while the kitchen hasn't started it."
+  cancelLine(input: CancelLineInput!): CancelLinePayload!
+  "Pays the table's open order by card."
+  payBill: PayBillPayload!
+}
+
+"A dish is ready to carry to its table."
+type LineReady {
+  table: Int
+  dish: String
+}
+
+type Subscription {
+  "The dishes on the menu, in a course when one is named: sent again when they change."
+  menu(course: Course): [Dish!]!
+  "The open order of the viewer's table: sent again when it changes."
+  tableOrder: Order
+  "A dish is ready to carry to its table."
+  lineReady: LineReady!
+}
