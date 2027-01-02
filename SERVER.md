@@ -291,7 +291,8 @@ new one: nothing flickers, and no command is lost. If something doesn't, `connec
 sentences. That part goes on as before for as long as the server can answer it so, then it is left out, and the rest
 goes on ([`SCREEN_FORMAT.md`](SCREEN_FORMAT.md#servers-a-client-of-one)). What such a client looks like doesn't change until it is opened again.
 
-Assistants may propose what the permissions let them, and decide nothing.
+Assistants may propose what the permissions let them, and decide nothing. A grant that says `:may` lets its holder propose only
+if it names `propose`.
 
 An infrastructure isn't part of that document: its files are changed by hand, and `affrescoui infrastructure plan` says what
 the change would make or take away.
@@ -303,7 +304,7 @@ the change would make or take away.
 ## Spaces
 
 The people of a role, or one person, can have a small program of their own on the server, with records that nobody else
-sees. It reads the server's queries and its work runs the server's commands, as its people and never as more. The owner sees
+sees. It reads the server's queries and its work runs the server's commands, as its people and never as more: in a role's space everybody has that role alone. The owner sees
 what it says and what it costs, not what it holds, and can switch it off or propose it for everyone
 ([`spaces`](modules/server/spaces/README.md)).
 

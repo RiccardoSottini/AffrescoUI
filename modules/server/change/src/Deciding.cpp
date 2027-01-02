@@ -31,7 +31,7 @@ json Changes::decide(const server::Viewer& viewer, const json& message) {
 
 	const json* review = seen(keyOf(*proposal));
 	const json saw = message.value("saw", json());
-	if(!review || !saw.is_string() || json(hashOf(*review)) != saw)
+	if(!review || !saw.is_string() || json(hashOf(shownTo(viewer, *review))) != saw)
 		return refused(id, RefusalKind::Behind, "This isn't what the proposal would do now: look at it again.",
 		               lookAgain(name));
 	const Signed decision{.server = program_->server().name,
@@ -43,7 +43,7 @@ json Changes::decide(const server::Viewer& viewer, const json& message) {
 	const json signature = message.value("signature", json());
 	if(!signature.is_string() || !keys_.signedBy(decision, signature.get<std::string>()))
 		return refused(id, RefusalKind::SignIn, "A decision is signed with a key of whoever takes it.");
-	return settle(decision, signature, message, *author);
+	return settle(decision, signature, message, viewer, *author);
 }
 
 std::optional<std::string> Changes::misshapen(const json& message) {
@@ -56,11 +56,11 @@ std::optional<std::string> Changes::misshapen(const json& message) {
 }
 
 json Changes::settle(const Signed& decision, const std::string& signature, const json& message,
-                     const std::string& author) {
+                     const server::Viewer& viewer, const std::string& author) {
 	const json id = message.value("id", json());
 	const std::optional<ProposalInfo> proposal = named(decision.proposal);
 	if(!proposal) return refused(id, RefusalKind::Missing, "There is no such open proposal.");
-	const json review = *seen(keyOf(*proposal));
+	const json review = shownTo(viewer, *seen(keyOf(*proposal)));
 	if(decision.decision == "reject") {
 		repository_.reject(proposal->id, decision.words);
 		record(decision, signature, review, "");

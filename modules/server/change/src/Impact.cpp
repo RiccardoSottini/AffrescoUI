@@ -91,7 +91,10 @@ void compareRecords(const Compare& compare, const data::ModelDiff& models, Impac
 		if(change.kind == data::ChangeClass::Destructive) impact.loses = true;
 		if(told.insert(change.text).second) add(change.text + " (" + recordsOf(change.collection) + ")");
 	}
-	const data::FollowReport report = compare.records->plan(compare.now.storeModels());
+	data::FollowReport report = compare.records->plan(compare.now.storeModels());
+	for(data::CollectionReport& collection :
+	    report.collections) // each quotes a record: how many is enough to decide on
+		collection.failures.clear();
 	layer["collections"] = report.toJson();
 	if(const std::string text = report.text(); !text.empty()) add(text);
 	impact.fits = report.ok();
@@ -193,7 +196,7 @@ Impact impactOf(const Compare& compare) {
 	if(impact.access.widened) impact.asks.emplace_back("Someone may read or do more than before: see access.");
 	if(impact.loses)
 		impact.asks.emplace_back("Values are taken away from records. They are kept aside, not destroyed.");
-	if(!impact.fits) impact.asks.emplace_back("Some records don't fit the new models: it can't be accepted as it is.");
+	if(!impact.fits) impact.asks.emplace_back(recordsDontFit);
 	return impact;
 }
 

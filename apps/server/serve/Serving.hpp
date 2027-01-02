@@ -41,6 +41,8 @@ struct ServerApp {
 	std::string id;                                 ///< Its id.
 	std::shared_ptr<const server::Program> program; ///< Its server.
 	json clients = json::object();                  ///< Its clients' documents by name, versioned with the server.
+	/// Whom each client is for (`:for`), by its name.
+	std::map<std::string, std::vector<std::string>, std::less<>> audiences{};
 };
 /// Reads an app's server. @param given The app's folder, or its `app.lisp`. @return It.
 /// @throws server::ProgramError With every error of its program.

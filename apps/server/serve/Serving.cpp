@@ -77,6 +77,22 @@ std::filesystem::path callsFile(const std::filesystem::path& store) {
 	return file.replace_extension(".calls.sqlite");
 }
 
+namespace {
+
+/// Whom each client of an app is for. @param app The app. @return The roles that its `:for` names, by the client.
+decltype(ServerApp::audiences) audiencesOf(const json& app) {
+	decltype(ServerApp::audiences) audiences;
+	const json declared = app.value("clients", json::object());
+	for(const auto& [name, client] : declared.items()) {
+		const json roles = client.is_object() ? client.value("for", json::array()) : json::array();
+		for(const json& role : roles)
+			if(role.is_string()) audiences[name].push_back(role.get<std::string>());
+	}
+	return audiences;
+}
+
+} // namespace
+
 ServerApp readApp(const std::filesystem::path& given) {
 	const std::filesystem::path file =
 	    std::filesystem::is_directory(given) ? notation::namedDocument(given, "app") : given;
@@ -92,6 +108,7 @@ ServerApp readApp(const std::filesystem::path& given) {
 	});
 	if(!plain) throw std::runtime_error(file.string() + ": the app's :id is letters, digits, - and _");
 	read.clients = readClients(app, read.folder);
+	read.audiences = audiencesOf(app);
 	read.program = std::make_shared<const server::Program>(source, sha256::hex(source["program"].dump()).substr(0, 8));
 	return read;
 }

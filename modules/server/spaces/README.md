@@ -39,8 +39,10 @@ since the two would not be kept whole or not at all: its work does.
 
 ## What it holds to
 
-- **A space runs as its people, and never as more.** What it asks of the server goes through `Server::call()`, as whoever asks; its
-  work, as the role, or as the person by the roles their record gives them at that moment. So it says no `:as`.
+- **A space runs as its people, and never as more.** What it asks of the server goes through `Server::call()`, as whoever asks, with
+  only the role the space is of (or, for a space of one's own, the roles that may have one): an owner who is also a cook runs the
+  kitchen's commands as a cook. Its work runs as the role, or as the person by the roles their record gives them at that moment. So
+  it says no `:as`.
 - **It can't name anyone else's records.** They aren't in its program, nor in its database, so a name worked out as it runs reaches
   nothing either. One space doesn't reach another.
 - **Who isn't one of its people is told there is no such thing**, in the words used where there is none.

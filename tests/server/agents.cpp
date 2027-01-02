@@ -302,6 +302,27 @@ TEST_CASE("agents: conversations are bounded, each sign-in's and all of them, an
 	CHECK(room.send("POST", headersOf("table-7"), hello()).status == 503);
 }
 
+TEST_CASE("agents: one person's conversations leave room for everybody's, however often they sign in") {
+	std::size_t signedIn = 0;
+	AgentRoom room([&](agents::AgentsOptions& options) {
+		options.limits.conversations = 8;
+		options.limits.conversationsOfOne = 4;
+		options.signIn = [&signedIn, known = options.signIn](const http::Call& call) {
+			auto who = known(call);
+			auto* const caller = std::get_if<agents::Caller>(&who);
+			if(caller) caller->session += std::to_string(++signedIn); // a session of its own each time, of one grant
+			return who;
+		};
+	});
+	const auto begins = [&](const std::string& token) { return room.send("POST", headersOf(token), hello()); };
+	for(int i = 0; i < 20; ++i) CHECK(begins("table-7").status == 200);
+	CHECK(room.binding->open() == 4); // the older ones have ended
+	CHECK(room.ended == 16);
+	CHECK(begins("table-8").status == 200);
+	CHECK(begins("kitchen").status == 200);
+	CHECK(room.binding->open() == 6);
+}
+
 TEST_CASE("agents: a sign-in that ends takes its conversation with it") {
 	AgentRoom room;
 	const Agent guest(room, "table-7");

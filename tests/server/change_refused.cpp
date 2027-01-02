@@ -169,7 +169,7 @@ TEST_CASE("who a change is by is the connection's to say") {
 	                      {"author", "owner/anna"}, {"by", "anna"}};
 	const json shown = asked.changes.take(asked.assistant, message);
 	REQUIRE(shown["type"] == "proposed");
-	CHECK(shown["author"] == "agent/assistant");
+	CHECK(shown["author"] == "agent/assistant of anna");
 	CHECK(asked.changes.take(Room::guest(7), message)["kind"] == "rule");
 	const server::Viewer nobody;
 	CHECK(asked.changes.take(nobody, message)["kind"] == "signIn");

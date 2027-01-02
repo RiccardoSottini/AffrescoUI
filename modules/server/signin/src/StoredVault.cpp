@@ -157,6 +157,17 @@ public:
 		if(remove("DELETE FROM signinSessions WHERE place = ?", place)) count();
 		whole.commit();
 	}
+	bool keepTo(const std::string& grant, std::int64_t most) override {
+		const std::scoped_lock lock(mutex_);
+		data::sql::Transaction whole(database_);
+		Statement gone(database_, "DELETE FROM signinSessions WHERE granted = ? AND place NOT IN (SELECT place FROM "
+		                          "signinSessions WHERE granted = ? ORDER BY until DESC, place LIMIT ?)");
+		gone.bind(1, grant).bind(2, grant).bind(3, most).run();
+		const bool some = database_.changes() > 0;
+		if(some) count();
+		whole.commit();
+		return some;
+	}
 	std::int64_t endings() override {
 		const std::scoped_lock lock(mutex_);
 		Statement find(database_, "SELECT count FROM signinEndings");

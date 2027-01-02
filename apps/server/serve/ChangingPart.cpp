@@ -197,8 +197,8 @@ class Changing : public std::enable_shared_from_this<Changing> {
 public:
 	/// Goes on from an app's history. @param app The app. @param infrastructure Where it runs.
 	Changing(const ServerApp& app, const Infrastructure& infrastructure)
-	    : folder_(folderOf(infrastructure)),
-	      changes_(change::appOf(app.program->document(), app.clients), host(!infrastructure.mayChange())),
+	    : folder_(folderOf(infrastructure)), changes_(change::appOf(app.program->document(), app.clients),
+		                                              host(!infrastructure.mayChange(), app.audiences)),
 	      unchanged_(!infrastructure.frozen && infrastructure.store.isShared()) {
 		if(!infrastructure.mayChange()) return; // its files say what runs
 		if(!app.folder.empty())
@@ -261,7 +261,7 @@ private:
 	/// @param held This.
 	static void addOwn(Links& links, const std::shared_ptr<Changing>& held) {
 		links.own["proposals"] = [held](const server::Program& /*program*/, const json& /*arguments*/,
-		                                const server::Viewer& /*viewer*/) { return held->changes_.waiting(); };
+		                                const server::Viewer& viewer) { return held->changes_.waiting(viewer); };
 		links.own["decisions"] = [held](const server::Program& /*program*/, const json& arguments,
 		                                const server::Viewer& /*viewer*/) {
 			const std::vector<json>& all = held->changes_.decisions();
@@ -293,9 +293,10 @@ private:
 	};
 
 	/// What the changes are handed. What isn't there before join() is reached through this. @param frozen Whether
-	/// it refuses them. @return It.
-	change::Host host(bool frozen) {
+	/// it refuses them. @param audiences Whom the app's clients are for. @return It.
+	change::Host host(bool frozen, const change::Audiences& audiences) {
 		change::Host made;
+		made.audiences = audiences;
 		made.now = [this] { return clock_ ? clock_() : 0; };
 		made.use = [this](std::shared_ptr<const server::Program> program) { change_(*server_, std::move(program)); };
 		made.keep = [this](const std::string& name, const json& value) {
@@ -355,7 +356,8 @@ private:
 		if(!left) reply(busy(asked.id));
 	}
 	/// Whether the grant somebody came with stops them: one only narrows, so whoever holds a part of a person's rights
-	/// decides nothing with it, and an agent proposes and looks at what it may read. @param now Who, as
+	/// decides nothing with it, and an agent looks at what it may read, and proposes unless its `:may` leaves `propose`
+	/// out. @param now Who, as
 	/// server::Server::asNow() says. @param verb What they ask for. @return The refusal, or std::nullopt.
 	[[nodiscard]] static std::optional<json> heldBack(const server::Viewer& now, const std::string& verb) {
 		if(now.grant.empty()) return std::nullopt;
@@ -363,7 +365,8 @@ private:
 			return json{{"type", "refused"}, {"kind", kind}, {"message", message}};
 		};
 		if(now.roles.empty()) return refusal("signIn", "What let you in has ended.");
-		if(now.whole || (verb != "decide" && !now.agent.empty() && !now.part)) return std::nullopt;
+		const bool may = verb == "propose" ? now.proposes : verb == "review";
+		if(now.whole || (may && !now.agent.empty() && !now.part)) return std::nullopt;
 		return refusal("rule", "What you hold is a part of somebody's rights: it changes no server.");
 	}
 	/// Answers whoever asked, and then tells everyone else what it did. @param reply The answer's way. @param said It.
@@ -410,25 +413,25 @@ private:
 			const std::string type = notice["type"];
 			const bool theirs = type == "contract"   ? viewer.hasOneOf({notice["role"].get<std::string>()})
 			                    : type == "revision" ? notice["client"] == client
-			                                         : !viewer.agent.empty() && notice["to"] == "agent/" + viewer.agent;
+			                                         : !viewer.agent.empty() && notice["to"] == change::agentOf(viewer);
 			return theirs ? std::optional(notice) : std::nullopt;
 		});
 	}
 
-	std::filesystem::path folder_;           ///< The history, and what is kept with it.
-	std::filesystem::path setAside_;         ///< Where a history of other files went.
-	std::function<std::int64_t()> clock_;    ///< The time, once joined.
-	server::Home* home_ = nullptr;           ///< The server's thread, once joined.
-	server::Server* server_ = nullptr;       ///< The server, while a message is taken.
-	data::Store* store_ = nullptr;           ///< The records, once joined.
-	decltype(Running::change) change_;       ///< See Running::change.
-	const Links* links_ = nullptr;           ///< See Running::links.
-	std::shared_ptr<Gathering> gathering_;   ///< The evidence: aside_'s thread only.
-	std::weak_ptr<Aside> aside_;             ///< Where evidence is gathered.
-	std::vector<json> notices_;              ///< What a message gave to tell.
-	int moments_ = 0;                        ///< See join().
-	change::Changes changes_;                ///< The changes.
-	bool unchanged_ = false;                 ///< The infrastructure allows changes, and the store doesn't.
+	std::filesystem::path folder_;         ///< The history, and what is kept with it.
+	std::filesystem::path setAside_;       ///< Where a history of other files went.
+	std::function<std::int64_t()> clock_;  ///< The time, once joined.
+	server::Home* home_ = nullptr;         ///< The server's thread, once joined.
+	server::Server* server_ = nullptr;     ///< The server, while a message is taken.
+	data::Store* store_ = nullptr;         ///< The records, once joined.
+	decltype(Running::change) change_;     ///< See Running::change.
+	const Links* links_ = nullptr;         ///< See Running::links.
+	std::shared_ptr<Gathering> gathering_; ///< The evidence: aside_'s thread only.
+	std::weak_ptr<Aside> aside_;           ///< Where evidence is gathered.
+	std::vector<json> notices_;            ///< What a message gave to tell.
+	int moments_ = 0;                      ///< See join().
+	change::Changes changes_;              ///< The changes.
+	bool unchanged_ = false;               ///< The infrastructure allows changes, and the store doesn't.
 };
 
 /// See changing().

@@ -62,7 +62,7 @@ TEST_CASE("agents served: the owner's assistant finds a definition and proposes 
 	REQUIRE_MESSAGE(made.is_object(), made.dump());
 	CHECK_MESSAGE(!made.value("isError", false), made.dump());
 	const json& said = made["structuredContent"]["data"];
-	CHECK(said["author"] == "agent/assistant");
+	CHECK(said["author"] == "agent/assistant of leo");
 	CHECK(said["proposal"].is_string());
 	CHECK_FALSE(HttpClient(evening.serving->port()).ask("GET", "/menu.json").contains("allergens"));
 	CHECK(agent.leave().contains(" 204 "));

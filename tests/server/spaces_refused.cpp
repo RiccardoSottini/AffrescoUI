@@ -46,6 +46,7 @@ TEST_CASE("spaces: what a space may not say is refused where it stands, and what
 	    {"(defserver other \"Mine.\" :signIn {:code {:gives kitchen}})", "one defserver"},
 	    {"(defworker w \"Takes tickets.\" :from tickets [t] nil)", "queue"},
 	    {"(defquery bad \"Bad.\" [] data.nothing)", "no query"},
+	    {"(defquery step \"Counted.\" [] 1)", "a word of the server's own"},
 	    // what the server has, and doesn't offer the kitchen: as if it weren't there
 	    {"(defquery bad \"Bad.\" [] data.tableOrder)", "no query"},
 	    {R"((defjob j "Nightly." :every "5m" [] (run setPrice {:dish "d" :price 1})))", "nothing is called"},
@@ -202,6 +203,38 @@ TEST_CASE("spaces: its work does what its people may, and no more") {
 	CHECK(dish["left"] == 0); // what a cook may do, it did
 	const json cost = done(town.spaces->ask(town.staff("ana"), {{"do", "list"}})).value[0]["cost"];
 	CHECK(cost["waiting"] == 2); // they are tried again later, and then set aside
+}
+
+TEST_CASE("spaces: what a space asks of the server, it asks as its people, whoever runs it") {
+	Town town([](Options& options) { options.alone = {"kitchen"}; });
+	json document = town.server().running()->document(); // here the kitchen reads what dishes are called, and no price
+	json& rules = document["program"]["kitchen"]["rules.lisp"];
+	std::string works = rules["kitchenWorksTonight"];
+	rules["kitchenWorksTonight"] = works.replace(works.find("lines dishes"), 12, "lines");
+	rules["cooksReadNames"] = R"((defrule cooksReadNames "Names." :who kitchen :may [read] :on dishes :fields [name]))";
+	document["program"]["people"]["rules.lisp"]["kitchen"] =
+	    R"((defrole kitchen "A cook, or the owner." :from staff :where {:person ~viewer.id :role {:in [kitchen owner]}}))";
+	town.server().use(std::make_shared<const server::Program>(document, "c2"));
+	const Viewer cook = town.staff("carlo");
+	const Viewer both = town.staff("ana"); // one of the kitchen, who runs the place too
+	CHECK(done(town.at.room.read(both, "menu")).value.dump().contains("price"));
+
+	const std::string looks = aList(R"lisp(
+(defquery prices "What dishes cost." [] (mapv :price data.menu))
+(defcommand tidy "Puts the list in order." [] (insert "notes" :fields {:text (str data.menu)}))
+(defcommand more "Reads what only the owner may." [] (insert "notes" :fields {:text (str (get data "tonight"))}))
+)lisp");
+	REQUIRE(done(town.change(cook, "kitchen", 1, looks)).value["running"] == true);
+	(void)done(town.at.room.run(both, "kitchen/tidy"));
+	CHECK(refused(town.at.room.run(both, "kitchen/more")).kind != RefusalKind::Limit);
+	const json kept = done(town.at.room.read(cook, "kitchen/all")).value;
+	REQUIRE(kept.size() == 1);
+	CHECK(kept[0]["text"].get<std::string>().contains("Carbonara"));
+	CHECK_FALSE(kept[0]["text"].get<std::string>().contains("1400"));
+	CHECK(done(town.at.room.read(both, "kitchen/prices")).value == json::array({nullptr, nullptr}));
+	// A space of one's own too is for what somebody is as one of those who may have one
+	REQUIRE(done(town.change(both, "my", 0, looks)).value["running"] == true);
+	CHECK(done(town.at.room.read(both, "my/prices")).value == json::array({nullptr, nullptr}));
 }
 
 TEST_CASE("spaces: what is built for somebody is counted, whether it can run or not") {

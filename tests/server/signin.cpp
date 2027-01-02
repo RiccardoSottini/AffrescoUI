@@ -7,9 +7,13 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <variant>
+#include <vector>
 
 namespace affresco::signin {
 namespace {
@@ -19,12 +23,15 @@ using server::RefusalKind;
 
 /// Osteria, and who may enter it.
 struct Entrance {
-	Entrance() : signIn(vault, options()), room(server::test::osteria(), signIn.grants()) {
+	/// Opens it. @param sessions How many sessions a code may have.
+	explicit Entrance(std::int64_t sessions = 1000)
+	    : signIn(vault, options(sessions)), room(server::test::osteria(), signIn.grants()) {
 		room.give("staff", {{"id", "s1"}, {"person", "ana"}, {"name", "Ana"}, {"role", "owner"}});
 	}
-	/// Sessions of an hour, by the room's clock. @return They.
-	Options options() const {
+	/// Sessions of an hour, by the room's clock. @param sessions How many a code may have. @return They.
+	Options options(std::int64_t sessions) const {
 		Options made;
+		made.sessionsEach = sessions;
 		made.sessionMs = hour;
 		made.longestMs = 3 * hour;
 		made.attempts = 3;
@@ -120,6 +127,23 @@ TEST_CASE("sign-in: signing out ends the session, and says so") {
 	at.signIn.leaveWith(who.session);
 	CHECK(ended == 1);
 	CHECK_FALSE(at.signIn.stands(who));
+}
+
+TEST_CASE("sign-in: one code has so many sessions, and the one unused longest makes room for another") {
+	Entrance at(3);
+	int ended = 0;
+	at.signIn.whenEnded([&ended] { ++ended; });
+	std::vector<SignedIn> all;
+	const auto enters = [&](const std::string& code) {
+		*at.room.clock += 1000;
+		all.push_back(std::get<SignedIn>(at.show("code", code)));
+	};
+	enters(at.signIn.give({.way = "code", .id = "table-8", .names = {{"table", 8}}}));
+	const std::string code = at.signIn.give({.way = "code", .id = "table-7", .names = {{"table", 7}}});
+	for(int i = 0; i < 4; ++i) enters(code);
+	CHECK(ended == 1);
+	CHECK_FALSE(at.signIn.stands(all[1]));
+	for(const std::size_t one : std::array<std::size_t, 4>{0, 2, 3, 4}) CHECK(at.signIn.stands(all[one]));
 }
 
 TEST_CASE("sign-in: an address that fails too often waits, and whoever has what signs them in comes in from it") {

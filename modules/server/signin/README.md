@@ -17,6 +17,7 @@ Turns what a caller shows (a code, a token, a session) into a `Viewer`, which th
   token** gives the role that the records say for its id each time it is looked at (a `defrole`'s `:who`), among those `:gives` lists.
 - **A session** lasts 12 hours from its last use, 30 days at most, and never longer than what let its owner in. A page has it in
   a cookie no script can read (`HttpOnly`, `SameSite`, `Secure` behind TLS); a device keeps it.
+- **One code or token has a thousand sessions** at most (`Options::sessionsEach`): with one more, the one unused longest ends.
 - **Signing out**, or taking back a code, ends its sessions; `whenEnded` tells whoever holds connections of theirs, at once. Another
   process on the same store refuses the next call at once, and ends what was open within about a second.
 - **A grant** is what each secret gives: whom it signs in, which roles, which commands (`:may`), which records (`:when`, in the small form

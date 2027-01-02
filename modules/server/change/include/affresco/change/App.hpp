@@ -34,8 +34,15 @@ struct RevisionLimits {
 /// @return `{"format", "version", "program", "clients"}`.
 [[nodiscard]] json appOf(const json& server, const json& clients = json::object());
 
-/// Who a change is by, as the permissions name them: `agent/assistant`, `owner/anna`. It comes from the connection;
-/// no message can say it.
+/// An agent as the author of a change: with whom it acts for, since anyone may give their agent any name.
+/// @param viewer The agent, signed in. @return `agent/assistant of anna`.
+[[nodiscard]] std::string agentOf(const server::Viewer& viewer);
+
+/// The person behind an author. @param author `agent/assistant of anna`, `owner/anna`. @return `anna`.
+[[nodiscard]] std::string_view personOf(std::string_view author);
+
+/// Who a change is by, as the permissions name them: `agent/assistant of anna`, `owner/anna`. It comes from the
+/// connection; no message can say it.
 /// @param viewer Who is signed in, with their roles.
 /// @param document The app, whose permissions say which roles may change it.
 /// @return The author; std::nullopt when no permission names a role of theirs: they change nothing.

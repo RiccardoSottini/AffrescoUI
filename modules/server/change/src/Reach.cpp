@@ -4,7 +4,9 @@
 #include "Reach.hpp"
 
 #include <affresco/core/Sha256.hpp>
+#include <affresco/notation/Lexer.hpp>
 
+#include <exception>
 #include <vector>
 
 namespace affresco::change {
@@ -24,6 +26,23 @@ void eachWord(std::string_view text, const std::function<void(std::string_view)>
 		if(at < text.size() && !endsWord(text[at])) continue;
 		if(at > from) each(text.substr(from, at - from));
 		from = at + 1;
+	}
+}
+
+/// Whether code takes `data` whole, so that it may ask for any query: not where a sentence or a comment says the word.
+/// @param code The code. @return true if so, and if the code can't be read.
+bool takesData(const std::string& code) {
+	try {
+		notation::Lexer lexer(code, true);
+		for(notation::Token token = lexer.next(); token.kind != notation::TokenKind::End; token = lexer.next()) {
+			if(token.kind == notation::TokenKind::Word && (token.text == "data" || token.text.ends_with("/data")))
+				return true;
+			if(token.kind == notation::TokenKind::String && token.text.contains("{{") && token.text.contains("data"))
+				return true; // an expression in a text
+		}
+		return false;
+	} catch(const std::exception&) {
+		return true;
 	}
 }
 
@@ -81,13 +100,13 @@ std::map<std::string, std::string> Reach::of(const std::string& text) const {
 	while(!next.empty()) {
 		const std::string code = std::move(next.back());
 		next.pop_back();
+		if(takesData(code)) // whichever query it is asked for
+			for(const std::string& query : queries_) take(query);
 		eachWord(code, [&](std::string_view word) {
 			if(const std::size_t slash = word.rfind('/'); slash != std::string_view::npos)
 				word.remove_prefix(slash + 1);
 			while(word.starts_with('#')) word.remove_prefix(1);
 			if(plain_.contains(word)) take(word);
-			if(word == "data") // taken whole: whichever query it is asked for
-				for(const std::string& query : queries_) take(query);
 			if(!word.starts_with("data.")) return;
 			const std::string_view query = word.substr(5, word.find('.', 5) - 5);
 			if(queries_.contains(query)) take(query);

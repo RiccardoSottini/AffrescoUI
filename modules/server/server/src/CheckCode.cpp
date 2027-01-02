@@ -81,7 +81,13 @@ std::string Builder::placed(const std::string& file) const {
 bool Builder::buildCode() {
 	lisp::Program& code = out_.code;
 	for(const auto& [file, text] : out_.namespaces) code.declareNamespace(prefix_ + file, text);
-	code.addFile(hostMacros, "server words");
+	try {
+		code.addFile(hostMacros, "server words");
+	} catch(const lisp::LispError& error) { // the program has a definition of that name
+		say(error.definition(), "\"" + error.definition() + "\" is a word of the server's own: name it otherwise",
+		    true);
+		return false;
+	}
 	for(const std::string_view word : hostWords)
 		code.definePure(std::string(word),
 		                {.capability = "",

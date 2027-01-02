@@ -803,8 +803,8 @@ holds for it: one history, permissions, proposals, merges and reverts. What diff
               :reviewers [owner]}
 ```
 
-- **Who is writing** is the connection's to say: a role and an id (`owner/anna`), or `agent/assistant` for whoever's
-  assistant it is. No message can name an author.
+- **Who is writing** is the connection's to say: a role and an id (`owner/anna`), or an assistant and whose it is
+  (`agent/assistant of anna`). No message can name an author. Only whoever wrote a proposal, or a reviewer, adds to it.
 - **A server with no `:permissions` is changed by nobody while it runs.**
 - **A rule is judged by what a change does.** It covers the built program, and a function that a rule calls is part of the
   rule, in whichever file it is written.
@@ -820,8 +820,9 @@ holds for it: one history, permissions, proposals, merges and reverts. What diff
 
 **What a review says.** Each place with what it was and is; what the change does to the records, to who may do what, and to
 each role's contract; the clients it breaks, by name; the evidence, with the recorded calls that would now be answered
-otherwise; and the workflows under way. Each piece of evidence says how strong it is, and a widening of who may do what is
-always said.
+otherwise; and the workflows under way. Each piece of evidence says how strong it is, a widening of who may do what is
+always said, and so is what couldn't be judged. Whoever may not read the program is told only that the change waits, or that it
+can't be made so.
 
 **When it lands.** A call that has begun ends on the program it began with, and the next one is on the new. Watches are
 asked again. The records follow their models' migrations. A client with an older contract goes on where a migration can be
@@ -848,7 +849,8 @@ changed when it is served again, a new history starts from them and the old one 
 - **Deny is final.** Deny rules are checked when a revision arrives *and* again when it is merged, against the
   current `main`.
 - **The history can't be rewritten.** `main` only grows, and commit ids chain every commit to its parents.
-- **No flooding:** a channel can have at most 16 open proposals.
+- **No flooding:** a channel can have at most 16 open proposals. On an app's server, somebody who doesn't
+  review has three open at once, their assistants' among them, and sends 30 an hour.
 - **A revision costs in proportion to its size.** Its operations are applied before any rule judges them, so they are
   bounded first: at most 10,000 operations (its compact edits and its JSON Patch together; a proposal with all its
   commits too), at most 100,000 values copied by its `copy` operations in all (a copy of a list into itself doubles

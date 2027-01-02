@@ -34,7 +34,7 @@ std::optional<Refusal> tooMuch(server::Server& server, const server::Viewer& giv
 	server::Viewer holder = giver;
 	if(!asked.roles.empty()) holder.roles = asked.roles;
 	for(const std::string& action : asked.may.value_or(std::vector<std::string>{})) {
-		const bool known = action == "read" || server.offers(holder, action);
+		const bool known = action == "read" || action == "propose" || server.offers(holder, action);
 		if(!known || !standing.allows(action))
 			return beyond("You can't hand on \"" + action + "\": it isn't yours to do.", "may");
 	}

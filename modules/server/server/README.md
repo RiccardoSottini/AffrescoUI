@@ -46,7 +46,7 @@ given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp`, `data
   turns it into the store's `where` as well, so a list isn't read whole to be thrown away. Every record found is
   judged again.
 - **A command is kept whole or not at all**, even if its program goes on after a refusal. The same key of the same
-  viewer gets the first answer again.
+  viewer gets the first answer again, by the same grant: another grant of theirs, and their agent, have keys of their own.
 - **An agent is given no `:private` field, and nothing that runs for it is.** They are absent from what `record` and a
   query give the program's code while it runs for an agent, a route's `:as` role included, in one place
   (`Server::Impl::given`, by `withheld`), so no name or shape the code gives a record brings one out. What finds,

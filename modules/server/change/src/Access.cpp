@@ -6,9 +6,6 @@
 #include "AccessLines.hpp"
 #include "Compared.hpp"
 
-#include <affresco/data/Changes.hpp>
-#include <affresco/data/Model.hpp>
-
 #include <algorithm>
 #include <map>
 #include <set>
@@ -22,13 +19,6 @@ using server::Command;
 using server::Condition;
 using server::Program;
 using server::Rule;
-
-/// A word with its article, starting a sentence. @param role It. @return `A guest`.
-std::string someone(const std::string& role) {
-	std::string who = withArticle(role);
-	who.front() = 'A';
-	return who;
-}
 
 /// Whether a condition reads one of some fields, of whatever record. @param condition It. @param fields The names.
 /// @return Whether.
@@ -53,12 +43,10 @@ public:
 	Comparing(const Versions& versions, std::uint64_t seed)
 	    : versions_(versions), seed_(seed),
 	      nameBefore_([this](const std::string& code) { return versions_.reachBefore.digest(code); }),
-	      nameAfter_([this](const std::string& code) { return versions_.reachAfter.digest(code); }) {
+	      nameAfter_([this](const std::string& code) { return versions_.reachAfter.digest(code); }),
+	      written_(writtenBy(versions)) {
 		found_.seed = seed;
-		const data::ModelDiff models = data::compareModels(data::parseModels(versions.before.storeModels()),
-		                                                   data::parseModels(versions.after.storeModels()));
-		for(const data::ModelChange& change : models.changes)
-			if(change.kind != data::ChangeClass::Compatible && !change.field.empty()) rewritten_.insert(change.field);
+		for(const auto& [model, fields] : written_) rewritten_.insert(fields.begin(), fields.end());
 	}
 
 	/// Compares everything. @return What it found.
@@ -77,9 +65,11 @@ public:
 			   spaceOf(versions_.before, rule.file) != spaceOf(versions_.after, rule.file))
 				more("The rule " + rule.name + " may call other functions than before: " + rule.about, false);
 		}
-		compareDoors(
-		    versions_, [this](const std::string& line, bool proven) { more(line, proven); },
-		    [this](const std::string& line) { less(line); });
+		const More tellMore = [this](const std::string& line, bool proven) { more(line, proven); };
+		const Less tellLess = [this](const std::string& line) { less(line); };
+		compareDoors(versions_, tellMore, tellLess);
+		compareRecords(versions_, written_, tellMore, tellLess);
+		compareServer(versions_, tellMore, tellLess);
 		return finish();
 	}
 
@@ -253,14 +243,18 @@ private:
 		if(unsure_) {
 			found_.verdict = "unknown";
 			found_.says =
-			    "it depends on code or on records that the change rewrites, so it counts as letting more through";
+			    "it depends on code or on records that the change writes, so it counts as letting more through";
 		} else if(sampled_) {
 			found_.verdict = "sampled";
 			found_.says = std::to_string(found_.tried) + " cases of a record and a viewer, made from the seed " +
 			              std::to_string(seed_) + (found_.widened ? "" : ": none is let through that wasn't");
 		} else
-			found_.says = found_.widened ? "nothing else is widened, for any viewer and any record"
-			                             : "nothing is widened, for any viewer and any record";
+			found_.says = found_.widened ? "no rule lets anything else through, for any viewer and any record"
+			                             : "no rule lets more through, for any viewer and any record";
+		if(const std::vector<std::string> code = newCode(versions_); !code.empty()) {
+			found_.verdict = "unknown";
+			found_.says += "; what the new code of " + listed(code) + " writes, and whom it tells, isn't judged";
+		}
 		return std::move(found_);
 	}
 
@@ -268,7 +262,8 @@ private:
 	std::uint64_t seed_;                                        ///< See Access::seed.
 	std::function<std::string(const std::string&)> nameBefore_; ///< Names the old program's code.
 	std::function<std::string(const std::string&)> nameAfter_;  ///< Names the new program's.
-	std::set<std::string> rewritten_;                           ///< Fields whose stored values the change rewrites.
+	Written written_;                                           ///< What the change writes in the records.
+	std::set<std::string> rewritten_;                           ///< Its fields, of any model.
 	Access found_;                                              ///< What is found.
 	bool unsure_ = false;                                       ///< Something may be let through.
 	bool sampled_ = false;                                      ///< Not every case was looked at.

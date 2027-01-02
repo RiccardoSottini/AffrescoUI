@@ -19,7 +19,8 @@ struct Access {
 	std::vector<std::string> more; ///< What is let through that wasn't, as sentences: "A guest may now read ...".
 	std::vector<std::string> less; ///< What was, and isn't.
 	/// `proven`: every record and viewer there can be was decided. `sampled`: `tried` cases, made from `seed`.
-	/// `unknown`: it depends on code that changed; what that may let through counts as widened.
+	/// `unknown`: something wasn't judged. A rule, a role or records that the change writes count as widened then; the
+	/// new code of a command doesn't, as the rules still bound what it may read and write, and `says` names it.
 	std::string verdict = "proven";
 	std::string says;       ///< The verdict in a sentence, saying no more than was done.
 	std::size_t tried = 0;  ///< The cases looked at.
@@ -33,8 +34,9 @@ struct Access {
 ///
 /// The rules of each role on each model are compared field by field; the rules that must hold, one by one. What decides
 /// besides the rules is compared as it is written: how someone signs in, what makes a role, the checks before a call,
-/// the routes anyone may call, who hears a topic. A rule that reads a field whose records the change rewrites may let
-/// others through, and is said to.
+/// the routes anyone may call, who hears a topic, the work that runs as a role, the systems called, the limits, who may
+/// ask in words. A rule or a role that reads a field whose records the change writes may let others through, and is
+/// said to; so is every record a migration writes, and a field that isn't private any more.
 /// @param before The program that runs. @param after The program proposed.
 /// @param seed Where the cases of a sample come from.
 /// @return What differs.

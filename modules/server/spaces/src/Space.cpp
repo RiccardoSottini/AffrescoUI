@@ -179,8 +179,14 @@ server::Viewer Space::acting() const {
 		const auto known = shared_.program().roles().find(role);
 		return known == shared_.program().roles().end() || known->second.from == "code";
 	});
-	if(!made.hasOneOf({options_.alone.begin(), options_.alone.end()})) made.roles.clear();
-	return made;
+	return asItsPeople(std::move(made));
+}
+
+server::Viewer Space::asItsPeople(server::Viewer viewer) const {
+	std::erase_if(viewer.roles, [this](const std::string& role) {
+		return whose_.alone() ? !options_.alone.contains(role) : role != whose_.role;
+	});
+	return viewer;
 }
 
 void Space::begin(std::shared_ptr<const server::Program> program) {
@@ -194,9 +200,7 @@ void Space::begin(std::shared_ptr<const server::Program> program) {
 	environment.outside = [this](const server::Viewer& viewer, const server::Request& request) -> Answer {
 		if(server::Beside::names(request.name))
 			return Refusal{.kind = RefusalKind::Missing, .message = "A space doesn't reach another."};
-		server::Viewer there = viewer;
-		if(whose_.alone()) std::erase(there.roles, aloneRole);
-		return shared_.call(there, request);
+		return shared_.call(asItsPeople(viewer), request);
 	};
 	environment.roles = [this](const server::Viewer& viewer) {
 		std::vector<std::string> roles = shared_.rolesOf(viewer);

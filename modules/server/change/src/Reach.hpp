@@ -17,7 +17,7 @@ namespace affresco::change {
 
 /// Follows names through a server's source: from a definition to the functions, constants and macros it names, and to
 /// the queries it reads as `data.menu`, and on from those. Any word that is the name of one counts, so it can find more
-/// than runs, and never less.
+/// than runs, and never less. `data` itself counts only in code: a sentence that says the word asks for nothing.
 class Reach {
 public:
 	/// Reads a server's source. @param program The document's `program`: `{area: {file: {name: text}}}`.

@@ -112,10 +112,6 @@ constexpr auto offeredKinds = std::to_array<std::pair<std::string_view, std::str
 
 json Named::toJson() const { return {{"address", address}, {"kind", kind}, {"name", name}, {"about", about}}; }
 
-bool keeps(const server::Program& program, const server::Viewer& viewer) {
-	return !viewer.part && viewer.hasOneOf(program.keepers());
-}
-
 Definitions::Definitions(const server::Program& program, const server::Viewer& viewer)
     : keeps_(keeps(program, viewer)) {
 	if(keeps_) {

@@ -74,6 +74,9 @@ public:
 	virtual void end(const std::string& place) = 0;
 	/// A number that changes when a session was ended or a grant taken back, by this process or another. @return It.
 	[[nodiscard]] virtual std::int64_t endings() = 0;
+	/// Ends the sessions a grant has beyond a number, those soonest over first. @param grant The place of the grant.
+	/// @param most How many may stay. @return Whether any ended.
+	virtual bool keepTo(const std::string& grant, std::int64_t most) = 0;
 	/// Forgets what ended before a time. @param now The time, in ms since 1970.
 	virtual void forget(std::int64_t now) = 0;
 };

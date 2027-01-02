@@ -61,7 +61,7 @@ TEST_CASE("an assistant and the owner on one proposal, decided and taken back") 
 	                                                   {"revision", allergensRule()}});
 	REQUIRE_MESSAGE(both["type"] == "proposed", both.dump(1));
 	REQUIRE(both["parts"].size() == 2);
-	CHECK(both["parts"][0]["author"] == "agent/assistant");
+	CHECK(both["parts"][0]["author"] == "agent/assistant of anna");
 	CHECK(both["parts"][0]["decision"] == "ask");
 	CHECK(both["parts"][1]["author"] == "owner/anna");
 	CHECK(both["parts"][1]["decision"] == "allow");
@@ -109,7 +109,7 @@ TEST_CASE("sent back with words, amended, rejected") {
 	CHECK(asked.decide(asked.owner, shown, "sendBack", "Only for mains")["type"] == "sentBack");
 	CHECK(asked.told.back() == json{{"type", "sentBack"},
 	                                {"proposal", shown["proposal"]},
-	                                {"to", "agent/assistant"},
+	                                {"to", "agent/assistant of anna"},
 	                                {"words", "Only for mains"}});
 	const json amended = asked.changes.take(
 	    asked.assistant,

@@ -792,7 +792,8 @@ flowchart LR
   from before its own command from one after.
 - **One record is read by its id** (`node`), through the same rules. A record or a field the viewer may not see answers as one
   that doesn't exist: `missing`. Nothing tells the two apart.
-- **Every `run` carries a key** chosen by the caller. The same key sent twice gets the first answer again and runs nothing.
+- **Every `run` carries a key** chosen by the caller. The same key sent twice gets the first answer again and runs nothing. Each
+  grant has keys of its own, so that an agent never gets an answer that its person was given.
 - **A watch can be resumed anywhere.** After a lost connection a caller names the version it last saw (`since`) and gets what
   changed, or a fresh answer. Any process of the server can answer, so a balancer needs no memory of who was where.
 - **A decision is a record.** It names the proposal, the hash of exactly what was shown, and who decided, and it is signed with
@@ -1241,6 +1242,8 @@ message can set it.
 
 - **A grant only narrows:** fewer roles, fewer commands, a further `:when`, an end, a count. It can be handed on, only narrower
   still.
+- **`:may` names commands, `read`, and `propose`,** which lets an agent propose a change of the app. Without `:may`, it has all three, as
+  far as its giver does.
 - **Its `:when` is in a rule's small form** (section 3.5), with no code, and holds for the models that have its fields. If a
   change of the program takes such a field away, the grant stops: it would hold nothing back.
 - **It is a signed record that the server checks on every request.** The server signs it with a key of its own, since nobody else ever
@@ -1306,7 +1309,13 @@ Every revision carries its impact today, layer by layer: view, logic, model, dat
 **One change, several authors.** An agent may not touch a rule. So in that change the assistant proposes the model, the query and
 the guest client's parts, and the server says what is missing: a guest won't see allergens until the rule `menuIsOpen` lists the
 field. The owner adds that line onto the same proposal. Each part is judged under its own author's permissions, and the owner
-decides the assistant's part, never their own.
+decides the assistant's part, never their own. A proposal is added to by the person whose it is, by their assistant, and by a
+person who decides; each part is shown with its author (`agent/assistant of rosa`), so nobody grows a change in another's name.
+
+**Nobody reads through a change what they may not read.** A review is worked out from the whole program and all of its records, so
+it is narrowed to whoever is shown it: those who keep the app read it, and what it says of the records only for models that they
+read whole. Anyone else is told that their change was sent, or can't be made, and no more. No review quotes a record. And whoever
+decides nothing has a few proposals open and a pace to make them at, so they hold up nobody else's.
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Helvetica, Arial, sans-serif", "fontSize": "14px"}}}%%
@@ -1388,6 +1397,8 @@ A transforming change to a model already carries a migration, and every step of 
 - **A person's reshaped client keeps what they changed.** Their own revisions each set a named definition, and they are laid
   again on the new base. When both changed the same definition, theirs is kept and they are shown the difference. Nothing is
   urgent, since the bridge keeps the old shape answered.
+- **A client can only be changed to ask for what its people are offered.** One that would ask for more is refused with a sentence, or
+  the review says so where the same change touches the server: the rule they lack may be the owner's to add.
 - **A client that comes back after a month** is answered through the bridges that still stand. When none covers it, it is told
   `behind`, and holds its questions and its commands until it has seen the new contract.
 
@@ -1405,7 +1416,7 @@ A transforming change to a model already carries a migration, and every step of 
 
 | Evidence | The question | How it is answered |
 |---|---|---|
-| **Access** | Can anyone read or do more than before? | The rules before and after are compared. Proven when every `:when` is in the small form (section 3.5); sampled over generated viewers and records otherwise |
+| **Access** | Can anyone read or do more than before? | The rules before and after are compared. Proven when every `:when` is in the small form (section 3.5); sampled over generated viewers and records otherwise. Unknown, and counted as more, where something else decides: records that a migration writes, a role read from them, new work that runs as a role. Unknown too where a command has new code, which the rules bound and nobody judged |
 | **Cases** | Do the written cases still get their answers? | Each area's `access.cases.lisp`, every case with its viewer. Sampled: it says how many were written |
 | **Watching** | Do the cases test the rules at all? | Each rule is taken out in turn. A rule whose removal changes no case's answer is reported: "no case watches `totalsAddUp` or `cookedIsCooked`" |
 | **States** | Can any sequence of commands, by anyone, reach a state that breaks a rule that must hold? | Every state a record can reach is walked, with every command and every role. Proven for a rule that reads only its own record, whose fields are few and small; bounded otherwise |
@@ -1503,7 +1514,8 @@ The kitchen wants a list of what to get ready before service. Nobody else needs 
   says so (`:spaces {:alone [kitchen]}`), each of a role's people has one of their own too, which everyone calls `my`.
 - **A space runs as its people, and never as more.** It reads through their rules, it runs only the commands they may run, and
   it hears only the topics they may hear. So its work names no `:as`: there is nobody else it could run as. What the server
-  doesn't offer them can't even be named.
+  doesn't offer them can't even be named. Somebody with a wider role besides, an owner who also cooks, has only the kitchen's in
+  the kitchen's space: others wrote what runs there, and read what it keeps.
 - **Its records are its own:** in a database of the space's, beside the server's, so that no name can reach from one into the other.
   They count against its own limits (records, runs an hour, the server's time).
 - **A command of a space is one transaction on its own records,** so it runs none of the server's commands. Its workers and jobs do.

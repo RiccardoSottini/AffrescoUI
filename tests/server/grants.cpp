@@ -192,6 +192,23 @@ TEST_CASE("grants: a watch ends the moment its grant does, before it is told any
 	CHECK(others.size() == 2);
 }
 
+TEST_CASE("grants: each grant of one person has its own keys, and a grant shown again has the same") {
+	Lent at;
+	const std::string code = at.signIn.give({.way = "code", .id = "table-7", .names = {{"table", 7}}});
+	const Viewer phone = at.in("code", code);
+	const server::Result ran = done(at.room.run(phone, "placeOrder", carbonara(1), "same-key"));
+	CHECK(done(at.room.run(at.in("code", code), "placeOrder", carbonara(1), "same-key")).again);
+	// As `grant` gives another to somebody's agent, or to somebody for less: what the first was answered isn't told
+	const Viewer agent =
+	    at.in("code", at.signIn.give({.way = "code", .id = "table-7", .names = {{"table", 7}}, .to = "agent/bot"}));
+	CHECK(agent.agent == "bot");
+	CHECK_FALSE(done(at.room.run(agent, "placeOrder", carbonara(1), "same-key")).again);
+	const Viewer second = at.table(7);
+	const server::Result other = done(at.room.run(second, "placeOrder", carbonara(1), "same-key"));
+	CHECK_FALSE(other.again);
+	CHECK(other.undo != ran.undo);
+}
+
 TEST_CASE("grants: two holders of one table keep their keys and their undo apart, and the journal says who") {
 	Lent at;
 	const Viewer guest = at.table(7);

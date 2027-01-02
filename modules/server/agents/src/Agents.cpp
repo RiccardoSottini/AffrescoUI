@@ -79,6 +79,9 @@ struct Agents::Impl {
 	                   const std::weak_ptr<Impl>& here);
 	/// What some roles are offered. @param roles They. @return It.
 	std::shared_ptr<Offer> offerTo(std::vector<std::string> roles);
+	/// Which conversation makes room for another, with the mutex held: the oldest of its sign-in or of its person, once
+	/// they have as many as they may. @param made The other. @return Its name, or "".
+	[[nodiscard]] std::string making(const Conversation& made) const;
 	/// Puts a conversation among the others, and takes out those it takes the place of. @param name Its name.
 	/// @param made It. @param gone Gets those. @return false if there are too many.
 	bool put(const std::string& name, const std::shared_ptr<Conversation>& made,
@@ -118,17 +121,41 @@ std::shared_ptr<Offer> Agents::Impl::offerTo(std::vector<std::string> roles) {
 	return offer;
 }
 
+std::string Agents::Impl::making(const Conversation& made) const {
+	const Limits& limits = reach->options.limits;
+	std::size_t ofSession = 0;
+	std::size_t ofPerson = 0;
+	std::map<std::string, std::size_t> ofGrants;
+	for(const auto& [name, one] : conversations) {
+		if(one->session() == made.session()) ++ofSession;
+		if(one->viewer().id != made.viewer().id) continue;
+		++ofPerson;
+		++ofGrants[one->viewer().grant];
+	}
+	const bool full = ofPerson >= limits.conversationsOfOne;
+	if(ofSession < limits.conversationsEach && !full) return "";
+	const auto goes = [&](const Conversation& one) {
+		if(ofSession >= limits.conversationsEach) return one.session() == made.session();
+		const auto fewer = [](const auto& some, const auto& other) { return some.second < other.second; };
+		return one.viewer().id == made.viewer().id &&
+		       one.viewer().grant == std::ranges::max_element(ofGrants, fewer)->first;
+	};
+	std::string oldest;
+	std::uint64_t turn = 0;
+	for(const auto& [name, one] : conversations)
+		if(goes(*one) && (oldest.empty() || one->turn < turn)) {
+			oldest = name;
+			turn = one->turn;
+		}
+	return oldest;
+}
+
 bool Agents::Impl::put(const std::string& name, const std::shared_ptr<Conversation>& made,
                        std::vector<std::shared_ptr<Conversation>>& gone) {
 	const Limits& limits = reach->options.limits;
 	const std::scoped_lock lock(mutex);
 	if(over) return false;
-	const auto theirs = [&](const auto& one) { return one.second->session() == made->session(); };
-	if(static_cast<std::size_t>(std::ranges::count_if(conversations, theirs)) >= limits.conversationsEach) {
-		auto oldest = conversations.end();
-		for(auto one = conversations.begin(); one != conversations.end(); ++one)
-			if(theirs(*one) && (oldest == conversations.end() || one->second->turn < oldest->second->turn))
-				oldest = one;
+	if(const auto oldest = conversations.find(making(*made)); oldest != conversations.end()) {
 		gone.push_back(oldest->second);
 		conversations.erase(oldest);
 	}

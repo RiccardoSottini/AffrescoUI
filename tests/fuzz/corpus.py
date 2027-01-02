@@ -1671,10 +1671,11 @@ def expression_words():
 
 
 def step_words():
-    """The steps and the keys they read, from the built-in steps' words (modules/shared/document/src/steps/StepWords.cpp)."""
-    groups = (ROOT / "modules/shared/document/src/steps/StepWords.cpp").read_text()
-    return sorted(set(re.findall(r'\{"(\w+)", \{', groups)) | set(re.findall(r'"(\w+)"', "".join(
-        re.findall(r'\{"\w+", \{([^}]*)\}', groups)))) | {"do", "with", "run", "state.", "to", "value"})
+    """The steps and the keys they read, from where each group registers its own (`*Steps.cpp`)."""
+    steps = "".join(path.read_text() for path in sorted((ROOT / "modules/shared/document/src").rglob("*Steps.cpp")))
+    keys = "".join(re.findall(r'\.keys = \{([^}]*)\}', steps))
+    names = re.findall(r'\.name = "(\w+)"', steps)
+    return sorted(set(names) | set(re.findall(r'"(\w+)"', keys)) | {"do", "with", "run", "state.", "to", "value"})
 
 
 def scenario_words():

@@ -114,13 +114,14 @@ struct Session {
 		for(Holder& holder : holders) holder.letting.clear();
 		return std::exchange(action, std::move(what));
 	}
-	/// A caller's key as the journal keeps it: whoever was handed a grant has keys of their own, and so has an agent,
-	/// so that naming someone else's gets them nothing: the answer kept under it may hold what they aren't given.
+	/// A caller's key as the journal keeps it: each grant has keys of its own, a second one of the same person's too,
+	/// and so has an agent, so that naming another's gets nothing: the answer kept under it may hold what this one
+	/// isn't given.
 	/// @param key The caller's. @return It.
 	[[nodiscard]] std::string ownKey(const std::string& key) const {
 		if(key.empty()) return key;
 		return key + (viewer.agent.empty() ? "" : " agent/" + viewer.agent) +
-		       (holders.empty() ? "" : " " + viewer.grant);
+		       (viewer.grant.empty() ? "" : " " + viewer.grant);
 	}
 };
 

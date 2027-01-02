@@ -93,6 +93,7 @@ Session Server::Impl::begun(const Viewer& viewer, const std::string& trace) {
 	made.viewer.part = narrowed || !made.standing->allows("read");
 	made.viewer.whole = !narrowed && !made.standing->counted &&
 	                    std::ranges::none_of(links, [](const Link& link) { return link.may.has_value(); });
+	made.viewer.proposes = made.standing->allows("propose");
 	constexpr std::string_view agent = "agent/";
 	bool first = true;
 	for(const Link& link : made.standing->links) {

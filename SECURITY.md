@@ -501,10 +501,13 @@ part of that rule. Unless the app's permissions say otherwise, an assistant can'
 roles, the middleware, the resources, the ways to sign in, the secrets, the connections or the origins. Nobody accepts
 what they wrote and that needs review. A decision is an Ed25519 signature by a key the server knows only the public half
 of, over the server, the proposal, the words and the hash of the review, so what lands is what was shown. A widening of who
-may do what is always said in the review.
+may do what is always said in the review, and what the comparison can't judge (code that runs as another role, a value the
+rules read) is said to be unknown, never that nothing widened. Each person is shown of a change what they may read of the
+app: its text and its records' names go only to those who may read the program. Only its author, or a reviewer, adds to a
+proposal, and an assistant's name says whose it is.
 
 **Spaces.** A space is a program that somebody wrote for themselves, on a database of its own. Whatever it reaches of the
-server goes through the calls of its people, with their rules; another space, or a record of somebody else's, isn't in
+server goes through the calls of its people, with their rules and no other role of theirs; another space, or a record of somebody else's, isn't in
 it to be named. It is bounded for each hour, its owner can switch it off, and one that fails stops alone.
 
 **Other systems.** A program calls only the connections it declares, and a value fills one segment of a path, one part of a
@@ -1652,11 +1655,11 @@ Input from peers, revisions and change sets is limited so that one message can't
 | A live connection (`live::Options`) | 15 seconds to say who it is, 64 calls waiting for an answer |
 | Jobs waiting for a server in Lisp (`server::Home`) | 4,096; more are refused |
 | A GraphQL document (`graphql::Limits`) | 64 KB, 4,000 tokens, 32 levels, 64 definitions; an operation 1,000 fields, 50 aliases, 16 fields of the root, 10 levels; an answer 200,000 values and 4 MB |
-| Conversations of assistants over MCP (`agents::Limits`) | 512, 8 of one sign-in, 30 minutes unused, 8 calls at once |
+| Conversations of assistants over MCP (`agents::Limits`) | 512, 16 of one person, 8 of one sign-in, 30 minutes unused, 8 calls at once |
 | Questions in words (`:ask`) | 6 a minute and 50,000 tokens a day for each viewer unless the app says otherwise, one at a time, 32 waiting; 8 looks; a model's answer of 256 KiB |
-| Failed sign-ins of one address (`signin::Options`) | 10 at once, then one every 5 seconds |
+| Failed sign-ins of one address (`signin::Options`) | 10 at once, then one every 5 seconds. One code or token has 1,000 sessions |
 | A chain of grants (`server::maxGrants`, `signin::GrantLimits`) | 8 long; 100 handed on from one, 8 KiB each |
-| A change of a running server (`change::RevisionLimits`) | 512 places, 1 MiB, a message of 2,000 bytes; clients of 4 MiB in all; 16 keys a person |
+| A change of a running server (`change::RevisionLimits`) | 512 places, 1 MiB, a message of 2,000 bytes; clients of 4 MiB in all; 16 keys a person. Who doesn't review has 3 proposals open and sends 30 an hour, and waits once 10 are open (`change::ProposingLimits`) |
 | A space (`spaces::Limits`) | 64 KiB and 32 files of program, 10,000 records of 16 KiB, a database of 64 MiB; 2,000 runs, a minute of the server's time and 60 changes an hour; 1,000 messages waiting; 256 spaces in all |
 | A call to another system (`server::Connections`) | 10 seconds unless its connection says, 2 minutes at most; an answer of 1 MiB, 64 levels deep |
 | Recorded calls (`evidence::Runs`) | 7 days, 10,000 calls, 64 MiB, the oldest going first; 1 MiB one call |

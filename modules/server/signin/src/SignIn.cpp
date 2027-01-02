@@ -75,6 +75,8 @@ void SignIn::begin(const Grant& grant, SignedIn& who) {
 	const auto standing = book_->standing(grant.secret.place, now());
 	if(standing && standing->until != 0) session.latest = std::min(session.latest, standing->until);
 	session.until = std::min(now() + options_.sessionMs, session.latest);
+	// Room for it is made first, so that it isn't the one that goes
+	if(vault_->keepTo(session.grant, options_.sessionsEach - 1)) tellEnded();
 	vault_->keep(session);
 	who.place = session.secret.place;
 	who.until = session.until;

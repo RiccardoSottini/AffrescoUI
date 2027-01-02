@@ -39,8 +39,9 @@ A command or a query named as one of the last seven keeps its name, and the engi
 - **A conversation's name is 256 random bits, and names no one.** It goes on only with the sign-in and the roles that began
   it: for anyone else it isn't there (404). It ends when they do.
 - **What people wrote in the app is data:** results have it under `data`, beside a note that says so.
-- **Bounded:** 512 conversations, 8 of one sign-in (its oldest ends), 30 minutes unused, 8 calls at once, messages of the
-  program's `:bodyKb`, 32 messages waiting for who doesn't listen.
+- **Bounded:** 512 conversations, 8 of one sign-in (its oldest ends), 16 of one person however often they and their agents sign in
+  (the oldest ends of the grant that has the most), 30 minutes unused, 8 calls at once, messages of the program's `:bodyKb`, 32
+  messages waiting for who doesn't listen.
 - **The same message sent again is the same run:** the run's key is made of the conversation and the message's id.
 - **A call that takes long holds no thread** (`ask`, `propose`): its answer comes on an event stream.
 

@@ -87,6 +87,8 @@ const std::map<std::string, Query, std::less<>>& Program::ownQueries() {
 
 std::vector<std::string> Program::keepers() const { return impl_->keepers; }
 
+bool keeps(const Program& program, const Viewer& viewer) { return !viewer.part && viewer.hasOneOf(program.keepers()); }
+
 std::vector<std::string> keepersOf(const Program::Impl& built) {
 	std::set<std::string> found;
 	const json permissions = built.server.options.value("permissions", json::object());

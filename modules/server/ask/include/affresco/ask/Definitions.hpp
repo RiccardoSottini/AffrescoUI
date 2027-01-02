@@ -31,8 +31,7 @@ struct Named {
 	[[nodiscard]] json toJson() const;
 };
 
-/// Whether a viewer reads the program's text. @param program The program. @param viewer Who. @return Whether they do.
-[[nodiscard]] bool keeps(const server::Program& program, const server::Viewer& viewer);
+using server::keeps; // whoever it says so of reads the program's text
 
 /// The definitions of a program, as one viewer sees them.
 class Definitions {

@@ -37,6 +37,9 @@ struct Question {
 	std::uint64_t seed = 0;                        ///< Where samples come from: the same for the same change.
 };
 
+/// The roles each client is for, by the client's name (the app's `:clients {:guest {:for [guest]}}`).
+using Audiences = std::map<std::string, std::vector<std::string>, std::less<>>;
+
 /// What whoever runs the app hands to its changes.
 struct Host {
 	/// The time, in ms since 1970.
@@ -62,6 +65,8 @@ struct Host {
 	/// role whose contract differs, `{"type": "revision", "client", "commit", "message", "set"}` for a client; may be
 	/// empty.
 	std::function<void(const json& notice)> tell;
+	/// Whom the clients are for, to say when a change makes one ask for what they aren't offered.
+	Audiences audiences{};
 	/// The app changes only through its infrastructure's rollout (`:changes frozen`).
 	bool frozen = false;
 };
@@ -74,6 +79,15 @@ struct Turn {
 	std::function<json()> gather;
 	/// Finishes the turn, on the thread that owns the server. @return The answer.
 	std::function<json(const json& evidence)> finish;
+};
+
+/// What those who decide on no change may propose, so that none of them takes what the others share. Whoever decides,
+/// and their agent, is held only by the history's own bound (vcs::Repository::maxOpenProposals).
+struct ProposingLimits {
+	static constexpr std::size_t openEach = 3;  ///< Open proposals of one person and their agents.
+	static constexpr std::size_t open = 10;     ///< Open proposals of anyone above which theirs wait.
+	static constexpr std::size_t eachHour = 30; ///< Proposals and parts of one person in an hour, refused ones too.
+	static constexpr std::size_t people = 4096; ///< People whose hour is counted.
 };
 
 /// The hash of a review as a person was shown it: what `saw` says and a decision signs. It covers the whole message but
@@ -130,14 +144,17 @@ public:
 	/// Keeps what uses() holds, now. What is decided is kept when it is.
 	void keepUses() const;
 	/// The changes that wait for somebody to decide, for whoever may: `[{"id": "p_3", "author", "message", "reason",
-	/// "time", "changes", "touches", "review"}]`; `review` is what was gathered about it, or null. @return They.
-	[[nodiscard]] json waiting() const;
+	/// "time", "changes", "touches", "review"}]`; `review` is what was gathered about it, or null.
+	/// @param viewer Who is told: one of those who keep the app (server::keeps()). @return They.
+	[[nodiscard]] json waiting(const server::Viewer& viewer) const;
 	/// What was decided, oldest first: `{"proposal", "decision", "saw", "words", "by", "signature", "time", "commit",
 	/// "review"}`. @return It.
 	[[nodiscard]] const std::vector<json>& decisions() const noexcept { return decisions_; }
 
 	/// Takes a message, `propose` or `decide`, or `review` to be shown a proposal again. Everything in it is untrusted.
-	/// @param viewer Who is connected, with their roles (Server::rolesOf()).
+	/// Whoever doesn't keep the app (server::keeps()) is answered in short: neither what the program says nor what a
+	/// change would do to it.
+	/// @param viewer Who is connected, as they are now (Server::asNow()).
 	/// @param message `{"type", "id", ...}`.
 	/// @return Its answer, or what must be gathered first. A refusal is an answer: it throws nothing for what a message
 	/// holds.
@@ -151,13 +168,30 @@ private:
 	/// What is being shown: the two versions, compared.
 	struct Judged;
 
+	/// begin(), answered whole. @param viewer Who. @param message What. @return See begin().
+	Turn begun(const server::Viewer& viewer, const json& message);
 	/// Begins `propose`. @param viewer Who. @param message What. @return See begin().
 	Turn propose(const server::Viewer& viewer, const json& message);
-	/// Adds a part to an open proposal (`onto`). @param author Whose. @param message What. @return See begin().
-	Turn partOf(const std::string& author, const json& message);
-	/// Shows the proposal that a revision opened or grew. @param result What became of it. @param id The message's id.
-	/// @return See begin().
-	Turn opened(const RevisionResult& result, const json& id);
+	/// Adds a part to an open proposal (`onto`), for the person whose it is, or their agent, and for whoever decides.
+	/// @param viewer Who. @param author They, as the permissions name them. @param message What. @return See begin().
+	Turn partOf(const server::Viewer& viewer, const std::string& author, const json& message);
+	/// Shows the proposal that a revision opened or grew. @param result What became of it. @param viewer Who is shown
+	/// it. @param id The message's id. @return See begin().
+	Turn opened(const RevisionResult& result, const server::Viewer& viewer, const json& id);
+	/// Whether somebody decides on changes: a person who reviews them. @param viewer Who. @param author They, as the
+	/// permissions name them. @return Whether they do.
+	[[nodiscard]] bool decides(const server::Viewer& viewer, const std::string& author) const;
+	/// Whether somebody proposes more than one person may. @param viewer Who. @param author They, as the permissions
+	/// name them. @param adds Whether it is a part of an open proposal. @return Why it isn't taken, or std::nullopt.
+	std::optional<std::string> tooMuch(const server::Viewer& viewer, const std::string& author, bool adds);
+	/// Refuses a change of clients alone that would need what the people they are for aren't offered: it could never
+	/// work.
+	/// @param viewer Who. @param revision It, as version control reads it. @param onto The proposal it is added to, or
+	/// 0.
+	/// @param id The message's id. @return The refusal, or null.
+	[[nodiscard]] json misplaced(const server::Viewer& viewer, const json& revision, int onto, const json& id) const;
+	/// A review as somebody is shown it (Told.hpp). @param viewer Who. @param review It, whole. @return It.
+	[[nodiscard]] json shownTo(const server::Viewer& viewer, json review) const;
 	/// Begins `review`. @param viewer Who. @param message What. @return See begin().
 	Turn show(const server::Viewer& viewer, const json& message);
 	/// Answers `decide`. @param viewer Who. @param message What. @return The answer.
@@ -165,8 +199,9 @@ private:
 	/// Why a message says no decision. @param message It. @return Why, or std::nullopt.
 	[[nodiscard]] static std::optional<std::string> misshapen(const json& message);
 	/// Settles a decision that may be taken. @param decision It. @param signature Its signature. @param message The
-	/// message. @param author Who decides, as the permissions name them. @return The answer.
-	json settle(const Signed& decision, const std::string& signature, const json& message, const std::string& author);
+	/// message. @param viewer Who decides. @param author They, as the permissions name them. @return The answer.
+	json settle(const Signed& decision, const std::string& signature, const json& message, const server::Viewer& viewer,
+	            const std::string& author);
 
 	/// The revision a message holds, as version control takes it. @param author Whose. @param message The message.
 	/// @return It.
@@ -178,14 +213,15 @@ private:
 	/// @param message The message. @return The answer.
 	json land(const server::Viewer& viewer, const json& revision, const json& review, const json& message);
 	/// Shows a change, gathering its evidence first unless it has been. @param key What names it, with its versions.
-	/// @param after The app after it. @param about What the message says of it besides. @param id The message's id.
-	/// @return See begin().
-	Turn shown(const std::string& key, const json& after, json about, const json& id);
+	/// @param after The app after it. @param about What the message says of it besides. @param viewer Who is shown it.
+	/// @param id The message's id. @return See begin().
+	Turn shown(const std::string& key, const json& after, json about, const server::Viewer& viewer, const json& id);
 	/// Compares the app that runs with another. @param after The other. @param about What the message says besides.
 	/// @return The review, without the evidence.
 	[[nodiscard]] json compared(const json& after, json about) const;
-	/// A proposal's review. @param proposal It. @param id The message's id. @return See begin().
-	Turn reviewOf(const ProposalInfo& proposal, const json& id);
+	/// A proposal's review. @param proposal It. @param viewer Who is shown it. @param id The message's id.
+	/// @return See begin().
+	Turn reviewOf(const ProposalInfo& proposal, const server::Viewer& viewer, const json& id);
 	/// What names a proposal's review: its versions. @param proposal It. @return The key.
 	[[nodiscard]] static std::string keyOf(const ProposalInfo& proposal);
 	/// The app a proposal makes. @param proposal It. @return It.
@@ -216,7 +252,8 @@ private:
 	Uses uses_;                                                                         ///< See uses().
 	std::map<std::string, std::shared_ptr<const std::map<std::string, int>>> versions_; ///< See versionsAt().
 	std::vector<json> decisions_;                                                       ///< See decisions().
-	std::deque<std::pair<std::string, json>> reviews_; ///< The reviews shown last, by keyOf().
+	std::deque<std::pair<std::string, json>> reviews_;      ///< The reviews shown last, whole, by keyOf().
+	std::map<std::string, std::deque<std::int64_t>> tries_; ///< When each person who doesn't decide proposed lately.
 };
 
 } // namespace affresco::change

@@ -4,9 +4,12 @@
 #include "affresco/change/Changes.hpp"
 
 #include "Answers.hpp"
+#include "Clients.hpp"
 #include "Places.hpp"
+#include "Told.hpp"
 
 #include <affresco/core/JsonDigest.hpp>
+#include <affresco/data/Model.hpp>
 
 #include <algorithm>
 #include <exception>
@@ -93,10 +96,12 @@ void Changes::swap() {
 	auto program = std::make_shared<const server::Program>(app(), commit);
 	try {
 		if(host_.use) host_.use(program);
+	} catch(const data::DataError&) { // what it says quotes a record
+		throw DocumentError("the records can't follow: some of them don't fit, or the store can't be written");
 	} catch(const DocumentError&) {
 		throw;
 	} catch(const std::exception& error) {
-		throw DocumentError(std::string("the records can't follow: ") + error.what());
+		throw DocumentError(std::string("the change can't be followed: ") + error.what());
 	}
 	program_ = std::move(program);
 }
@@ -107,6 +112,14 @@ json Changes::take(const server::Viewer& viewer, const json& message) {
 }
 
 Turn Changes::begin(const server::Viewer& viewer, const json& message) {
+	Turn turn = begun(viewer, message);
+	if(viewer.id.empty() || server::keeps(*program_, viewer)) return turn;
+	if(!turn.gather) turn.answer = inShort(turn.answer);
+	else turn.finish = [finish = std::move(turn.finish)](const json& evidence) { return inShort(finish(evidence)); };
+	return turn;
+}
+
+Turn Changes::begun(const server::Viewer& viewer, const json& message) {
 	const json id = message.is_object() ? message.value("id", json()) : json();
 	const std::string type = message.is_object() && message.value("type", json()).is_string() ? message["type"] : "";
 	try {
@@ -148,44 +161,80 @@ Turn Changes::propose(const server::Viewer& viewer, const json& message) {
 	const json id = message.value("id", json());
 	const std::optional<std::string> author = authorOf(viewer, app());
 	if(!author) return {refused(id, RefusalKind::Rule, "Nobody with your roles changes this app."), {}, {}};
-	if(message.contains("onto")) return partOf(*author, message);
+	if(const auto why = tooMuch(viewer, *author, message.contains("onto")))
+		return {refused(id, RefusalKind::Limit, *why), {}, {}};
+	if(message.contains("onto")) return partOf(viewer, *author, message);
 	const json revision = revisionOf(*author, message);
 	const vcs::Repository::Judgement judgement = repository_.judge(revision);
 	if(judgement.decision == "deny") return {refusedAs(id, judgement.reason), {}, {}};
+	if(!message.contains("revert")) // what comes back is told of in the review
+		if(json refusal = misplaced(viewer, revision, 0, id); !refusal.is_null()) return {std::move(refusal), {}, {}};
 	// what lands is a person's to say: an agent's change waits for one, whatever it is allowed
 	const bool lands = judgement.decision == "allow" && viewer.agent.empty() && !message.value("wait", false);
 	if(lands) return alone(viewer, revision, message);
 	if(message.value("check", false)) {
+		if(!server::keeps(*program_, viewer)) return {{{"type", "checked"}, {"id", id}}, {}, {}}; // all it is told
 		json after = app();
 		after.patch_inplace(revision["patch"]);
 		const std::string key = "check:" + jsonDigest(revision) + repository_.head().id;
 		return shown(key, after, {{"author", *author}, {"message", revision["message"]}, {"reason", judgement.reason}},
-		             id);
+		             viewer, id);
 	}
-	return opened(repository_.propose(revision), id);
+	return opened(repository_.propose(revision), viewer, id);
 }
 
-Turn Changes::partOf(const std::string& author, const json& message) {
+bool Changes::decides(const server::Viewer& viewer, const std::string& author) const {
+	return viewer.agent.empty() && repository_.mayReview(author);
+}
+
+std::optional<std::string> Changes::tooMuch(const server::Viewer& viewer, const std::string& author, bool adds) {
+	if(viewer.hasOneOf(rules_.permissions(app()).reviewers) || repository_.mayReview(author)) return std::nullopt;
+	constexpr std::int64_t hour = 3'600'000;
+	const std::int64_t now = host_.now ? host_.now() : 0;
+	if(tries_.size() >= ProposingLimits::people)
+		std::erase_if(tries_, [&](const auto& one) { return one.second.back() <= now - hour; });
+	const std::string person(personOf(author));
+	if(!tries_.contains(person) && tries_.size() >= ProposingLimits::people)
+		return "Too many people propose changes now: try again later.";
+	std::deque<std::int64_t>& tries = tries_[person];
+	while(!tries.empty() && tries.front() <= now - hour) tries.pop_front();
+	if(tries.size() >= ProposingLimits::eachHour) return "You have proposed as much as one may in an hour.";
+	tries.push_back(now);
+	if(adds) return std::nullopt;
+	const std::vector<ProposalInfo> open = repository_.proposals();
+	std::size_t theirs = 0;
+	for(const ProposalInfo& one : open)
+		if(personOf(one.author) == person) ++theirs;
+	if(theirs >= ProposingLimits::openEach)
+		return "Your other proposals are still to be decided: add to one of them, or wait.";
+	if(open.size() >= ProposingLimits::open) return "Many changes wait to be decided: try again later.";
+	return std::nullopt;
+}
+
+Turn Changes::partOf(const server::Viewer& viewer, const std::string& author, const json& message) {
 	const json id = message.value("id", json());
 	const std::optional<ProposalInfo> target = named(message["onto"]);
-	if(!target) return {refused(id, RefusalKind::Missing, "There is no such open proposal."), {}, {}};
+	// Its author and whoever decides add to it; anyone else isn't told whether it is there
+	if(!target || (personOf(target->author) != personOf(author) && !decides(viewer, author)))
+		return {refused(id, RefusalKind::Missing, "There is no open proposal of yours by that name."), {}, {}};
 	if(message.value("check", false))
 		return {refused(id, RefusalKind::Shape, "A part of a proposal is added, not checked."), {}, {}};
 	const json why = message.value("message", json());
 	if(!why.is_string() || why.get_ref<const std::string&>().empty() || message.contains("revert"))
 		throw DocumentError("message: say in a sentence what this part is for");
 	// its places are looked for in the app as the proposal leaves it
-	return opened(repository_.submit({{"author", author},
-	                                  {"message", why.get<std::string>().substr(0, RevisionLimits::message)},
-	                                  {"patch", patchOf(message.value("revision", json()), appAfter(target->id))},
-	                                  {"proposal", target->id}}),
-	              id);
+	const json part = {{"author", author},
+	                   {"message", why.get<std::string>().substr(0, RevisionLimits::message)},
+	                   {"patch", patchOf(message.value("revision", json()), appAfter(target->id))},
+	                   {"proposal", target->id}};
+	if(json refusal = misplaced(viewer, part, target->id, id); !refusal.is_null()) return {std::move(refusal), {}, {}};
+	return opened(repository_.submit(part), viewer, id);
 }
 
-Turn Changes::opened(const RevisionResult& result, const json& id) {
+Turn Changes::opened(const RevisionResult& result, const server::Viewer& viewer, const json& id) {
 	if(result.status == RevisionStatus::Rejected) return {refusedAs(id, result.error), {}, {}};
 	const std::optional<ProposalInfo> proposal = named("p_" + std::to_string(result.proposal));
-	return proposal ? reviewOf(*proposal, id)
+	return proposal ? reviewOf(*proposal, viewer, id)
 	                : Turn{refused(id, RefusalKind::Failed, "The proposal isn't there any more."), {}, {}};
 }
 
@@ -195,10 +244,10 @@ Turn Changes::alone(const server::Viewer& viewer, const json& revision, const js
 	if(!message.contains("saw")) {
 		json after = app();
 		after.patch_inplace(revision["patch"]);
-		return shown(key, after, {{"author", revision["author"]}, {"message", revision["message"]}}, id);
+		return shown(key, after, {{"author", revision["author"]}, {"message", revision["message"]}}, viewer, id);
 	}
 	const json* review = seen(key);
-	if(!review || !message["saw"].is_string() || json(hashOf(*review)) != message["saw"])
+	if(!review || !message["saw"].is_string() || json(hashOf(shownTo(viewer, *review))) != message["saw"])
 		return {refused(id, RefusalKind::Behind,
 		                "This isn't what the change would do now. Send it without saw to be shown it."),
 		        {},
@@ -223,21 +272,21 @@ json Changes::land(const server::Viewer& viewer, const json& revision, const jso
 	const std::shared_ptr<const server::Program> old = program_;
 	const RevisionResult result = repository_.submit(revision);
 	if(result.status != RevisionStatus::Applied) return refusedAs(id, result.error);
-	record(decision, signature, review, result.commit);
+	record(decision, signature, shownTo(viewer, review), result.commit);
 	tell(before, *old, decision.words);
 	return committed(id, "");
 }
 
 Turn Changes::show(const server::Viewer& viewer, const json& message) {
 	const json id = message.value("id", json());
-	if(!authorOf(viewer, app()))
-		return {refused(id, RefusalKind::Rule, "Nobody with your roles changes this app."), {}, {}};
+	if(!authorOf(viewer, app()) || !server::keeps(*program_, viewer))
+		return {refused(id, RefusalKind::Rule, "Nobody with your roles looks at changes of this app."), {}, {}};
 	const std::optional<ProposalInfo> proposal = named(message.value("proposal", json()));
 	if(!proposal) return {refused(id, RefusalKind::Missing, "There is no such open proposal."), {}, {}};
-	return reviewOf(*proposal, id);
+	return reviewOf(*proposal, viewer, id);
 }
 
-Turn Changes::reviewOf(const ProposalInfo& proposal, const json& id) {
+Turn Changes::reviewOf(const ProposalInfo& proposal, const server::Viewer& viewer, const json& id) {
 	json about = {{"proposal", "p_" + std::to_string(proposal.id)},
 	              {"author", proposal.author},
 	              {"message", proposal.message},
@@ -249,11 +298,37 @@ Turn Changes::reviewOf(const ProposalInfo& proposal, const json& id) {
 		about.update({{"type", "proposed"}, {"id", id}});
 		return {std::move(about), {}, {}}; // nothing to accept: its author amends it first
 	}
-	return shown(keyOf(proposal), appAfter(proposal.id), std::move(about), id);
+	return shown(keyOf(proposal), appAfter(proposal.id), std::move(about), viewer, id);
 }
 
-Turn Changes::shown(const std::string& key, const json& after, json about, const json& id) {
-	const auto answer = [id](json review) {
+json Changes::misplaced(const server::Viewer& viewer, const json& revision, int onto, const json& id) const {
+	const auto ofServer = [](const json& operation) {
+		return operation["path"].get_ref<const std::string&>().starts_with("/program");
+	};
+	// A rule that lets them may be the next part, by the hand of whoever may write it: the review says what is missing
+	if(std::ranges::any_of(revision["patch"], ofServer)) return nullptr;
+	const json before = onto == 0 ? app() : appAfter(onto);
+	json after = before;
+	after.patch_inplace(revision["patch"]);
+	for(const Unoffered& one :
+	    unofferedIn(before, *rules_.program(before), after, *rules_.program(after), host_.audiences)) {
+		if(!one.needed) continue;
+		// What others are offered is told to who keeps the app, and what they themselves are to anyone
+		const bool may = server::keeps(*program_, viewer) || viewer.hasOneOf(one.roles);
+		return refused(id, may ? RefusalKind::Missing : RefusalKind::Shape, one.text());
+	}
+	return nullptr;
+}
+
+json Changes::shownTo(const server::Viewer& viewer, json review) const {
+	const std::optional<std::string> author = authorOf(viewer, app());
+	return change::shownTo(*program_, viewer, author && decides(viewer, *author), std::move(review));
+}
+
+Turn Changes::shown(const std::string& key, const json& after, json about, const server::Viewer& viewer,
+                    const json& id) {
+	const auto answer = [this, viewer, id](json review) {
+		review = shownTo(viewer, std::move(review));
 		review["saw"] = hashOf(review);
 		review["type"] = review.contains("proposal") ? "proposed" : "checked";
 		review["id"] = id;
@@ -311,6 +386,8 @@ json Changes::compared(const json& after, json about) const {
 	review["changes"] = std::move(changes);
 	review["impact"] = impact.layers;
 	review["asks"] = impact.asks;
+	for(const Unoffered& one : unofferedIn(before, *program_, after, *now, host_.audiences))
+		review["asks"].push_back(one.text());
 	if(!impact.fits) review["fits"] = false;
 	review["evidence"] = {{"access",
 	                       {{"verdict", impact.access.verdict},
@@ -339,7 +416,7 @@ std::optional<ProposalInfo> Changes::named(const json& name) const {
 	return std::nullopt;
 }
 
-json Changes::waiting() const {
+json Changes::waiting(const server::Viewer& viewer) const {
 	json rows = json::array();
 	for(const ProposalInfo& proposal : repository_.proposals()) {
 		const json* const review = seen(keyOf(proposal));
@@ -350,7 +427,7 @@ json Changes::waiting() const {
 		                {"time", proposal.time},
 		                {"changes", proposal.changes},
 		                {"touches", proposal.touches},
-		                {"review", review ? *review : json()}});
+		                {"review", review ? shownTo(viewer, *review) : json()}});
 	}
 	return rows;
 }

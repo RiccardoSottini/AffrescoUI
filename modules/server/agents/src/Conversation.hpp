@@ -56,6 +56,8 @@ public:
 
 	/// What the sign-in is. @return It.
 	[[nodiscard]] const std::string& session() const noexcept { return session_; }
+	/// Who it is with. @return They.
+	[[nodiscard]] const server::Viewer& viewer() const noexcept { return whom_->viewer; }
 	/// Whether somebody listens. @return Whether they do.
 	[[nodiscard]] bool heard() const;
 	/// What it offers. @return It.

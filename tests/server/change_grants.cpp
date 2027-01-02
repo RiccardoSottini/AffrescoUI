@@ -101,7 +101,8 @@ TEST_CASE("a part of the owner's rights changes nothing it may not read, and dec
 	REQUIRE_MESSAGE(waits["type"] == "proposed", waits.dump());
 
 	const json parts = {
-	    {{"to", "agent/reader"}, {"may", {"read", "setPrice"}}},
+	    {{"to", "agent/helper"}, {"may", {"read", "propose"}}},
+	    {{"to", "agent/reader"}, {"may", {"read", "setPrice"}}}, // it looks at changes, and proposes none
 	    {{"to", "agent/cheap"}, {"may", {"read"}}, {"when", "(<= it.total 3000)"}},
 	    {{"to", "agent/blind"}, {"may", {"setPrice"}}},
 	    {{"to", "agent/few"}, {"runs", 3}},
@@ -110,9 +111,10 @@ TEST_CASE("a part of the owner's rights changes nothing it may not read, and dec
 	for(const json& part : parts) {
 		CAPTURE(part.dump());
 		const bool reads = !part.contains("when") && part.value("may", json::array({"read"})).dump().contains("read");
+		const bool proposes = reads && (!part.contains("may") || part["may"].dump().contains("propose"));
 		const auto they = osteria.with(part);
 		const json proposed = Handed::propose(*they);
-		CHECK_MESSAGE(proposed["type"] == (reads ? "proposed" : "refused"), proposed.dump());
+		CHECK_MESSAGE(proposed["type"] == (proposes ? "proposed" : "refused"), proposed.dump());
 		they->say(call("review", 8, {{"proposal", waits["proposal"]}}));
 		const json shown = Handed::answerTo(*they, 8);
 		CHECK_MESSAGE((shown["type"] == "refused") == !reads, shown.dump());

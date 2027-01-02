@@ -31,6 +31,8 @@ struct Viewer {
 	bool part = false;
 	/// Whether it lets them do all that their roles do: no `:may`, `:when` or `:runs` (Server::asNow() says it).
 	bool whole = true;
+	/// Whether it lets them propose a change of the app: one with a `:may` has to name `propose` (Server::asNow()).
+	bool proposes = true;
 
 	/// Whether it has one of some roles. @param some The roles. @return true if it does.
 	[[nodiscard]] bool hasOneOf(const std::vector<std::string>& some) const;

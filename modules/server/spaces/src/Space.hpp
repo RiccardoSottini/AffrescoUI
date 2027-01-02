@@ -124,6 +124,9 @@ private:
 
 	/// Whom its work runs as: its people, by what the shared server says of them now. @return They; no role: nobody.
 	[[nodiscard]] server::Viewer acting() const;
+	/// Somebody as the shared server is asked by this space: with no role but those that let them into it, since others
+	/// wrote what it asks, and read what it keeps. @param viewer They. @return Them, with those roles.
+	[[nodiscard]] server::Viewer asItsPeople(server::Viewer viewer) const;
 	/// What it has used of this hour. @return It.
 	Hour& hour();
 	/// Whether the hour is used up. @return true if so.

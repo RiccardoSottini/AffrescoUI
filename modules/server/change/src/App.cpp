@@ -186,6 +186,25 @@ json appOf(const json& server, const json& clients) {
 	        {"clients", clients}};
 }
 
+namespace {
+
+constexpr std::string_view agentChannel = "agent/"; ///< What an agent's name as an author begins with.
+constexpr std::string_view actsFor = " of ";        ///< Between an agent's name, which has no space, and its person's.
+
+} // namespace
+
+std::string agentOf(const server::Viewer& viewer) {
+	return std::string(agentChannel).append(viewer.agent).append(actsFor).append(viewer.id);
+}
+
+std::string_view personOf(std::string_view author) {
+	if(author.starts_with(agentChannel)) {
+		const std::size_t at = author.find(actsFor);
+		return at == std::string_view::npos ? std::string_view() : author.substr(at + actsFor.size());
+	}
+	return author.substr(author.find('/') + 1);
+}
+
 std::optional<std::string> authorOf(const server::Viewer& viewer, const json& document) {
 	if(viewer.id.empty()) return std::nullopt;
 	const Permissions permissions = AppRules().permissions(document);
@@ -195,7 +214,7 @@ std::optional<std::string> authorOf(const server::Viewer& viewer, const json& do
 		for(const PermissionRule& rule : *rules) named.insert(rule.author.substr(0, rule.author.find('/')));
 	if(!viewer.agent.empty()) {
 		if(!named.contains("agent")) return std::nullopt;
-		return "agent/" + viewer.agent;
+		return agentOf(viewer);
 	}
 	for(const std::set<std::string>* some : {&reviewers, static_cast<const std::set<std::string>*>(&named)})
 		for(const std::string& role : viewer.roles)
@@ -258,14 +277,14 @@ void AppRules::validate(const json& document) const {
 	checkClients(document.value("clients", json::object()));
 }
 
-// An agent's name is its own, but whose agent it is isn't known: no agent accepts what another wrote. A person is the
-// same person whichever of their roles they act in
+// No agent accepts what another wrote, whoever they act for. A person is the same person whichever of their roles they
+// act in
 bool AppRules::sameAuthor(std::string_view one, std::string_view other) const {
 	const auto channel = [](std::string_view author) { return author.substr(0, author.find('/')); };
 	if(channel(one) == "agent" || channel(other) == "agent") return channel(one) == channel(other);
 	const std::size_t first = one.find('/'), second = other.find('/');
 	if(first == std::string_view::npos || second == std::string_view::npos) return channel(one) == channel(other);
-	return one.substr(first) == other.substr(second);
+	return personOf(one) == personOf(other);
 }
 
 Permissions AppRules::permissions(const json& document) const {
@@ -277,6 +296,8 @@ Permissions AppRules::permissions(const json& document) const {
 	result.allow = rulesOf(section, "allow");
 	result.ask = rulesOf(section, "ask");
 	result.deny = rulesOf(section, "deny");
+	for(PermissionRule& rule : result.deny) // anyone gives their agent any name, so a name holds none of them back
+		if(rule.author.starts_with(agentChannel)) rule.author = "agent";
 	for(const json& name : section.value("reviewers", json::array()))
 		if(name.is_string() && !name.get_ref<const std::string&>().starts_with("agent"))
 			result.reviewers.push_back(name);

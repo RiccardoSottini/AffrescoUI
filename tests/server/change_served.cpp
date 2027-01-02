@@ -101,7 +101,7 @@ TEST_CASE("changed while served: allergens on dishes, by an assistant and the ow
 	json asked = edit("proposed: allergens on dishes");
 	agent->say(call("propose", 2, asked));
 	const json first = agent->hear("proposed");
-	CHECK(first["author"] == "agent/assistant");
+	CHECK(first["author"] == "agent/assistant of leo");
 	// The guest's call was recorded and is asked of the change; what they asked isn't shown to whoever proposes it
 	const json& replay = first["evidence"]["replay"];
 	CHECK_MESSAGE(

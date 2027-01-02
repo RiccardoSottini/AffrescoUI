@@ -11,9 +11,14 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace affresco::change {
+
+/// What a review asks when `fits` is false. It says something of the records, so not everybody is told it.
+inline constexpr std::string_view recordsDontFit =
+    "Some records don't fit the new models: it can't be accepted as it is.";
 
 /// Two versions of an app, to be compared.
 struct Compare {

@@ -36,6 +36,9 @@ using Verb =
 struct Limits {
 	std::size_t conversations = 512;                   ///< Those open at once.
 	std::size_t conversationsEach = 8;                 ///< Those of one sign-in: with one more, its oldest ends.
+	/// Those of one person, however often they and their agents sign in: with one more, the oldest ends of the grant
+	/// that has the most of them.
+	std::size_t conversationsOfOne = 16;
 	std::int64_t idleMs = std::int64_t{30} * 60'000;   ///< One nobody uses or listens to ends after so long.
 	std::size_t calls = 8;                             ///< Calls of one conversation answered at once.
 	std::size_t messageBytes = std::size_t{64} << 10U; ///< The longest message.

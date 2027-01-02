@@ -24,6 +24,7 @@ namespace affresco::signin {
 struct Options {
 	std::int64_t sessionMs = std::int64_t{12} * 3'600'000;  ///< A session ends after so long unused.
 	std::int64_t longestMs = std::int64_t{720} * 3'600'000; ///< And after so long however much it is used.
+	std::int64_t sessionsEach = 1000;                       ///< Those of one code or token: with one more, the one unused longest ends.
 	double attempts = 10;                                   ///< Failed attempts one address may make at once.
 	double attemptsPerSecond = 0.2;                         ///< How many of them come back each second.
 	std::function<std::int64_t()> clock{};                  ///< The time, in ms since 1970; empty for the computer's.

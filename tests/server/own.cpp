@@ -141,7 +141,7 @@ TEST_CASE("own queries, served: who ran what, how it went, what waits, who uses 
 	const json waiting = asked(*owner, "proposals");
 	REQUIRE(waiting.size() == 1);
 	CHECK(waiting[0]["id"] == proposed["proposal"]);
-	CHECK(waiting[0]["author"] == "agent/assistant");
+	CHECK(waiting[0]["author"] == "agent/assistant of leo");
 	CHECK(waiting[0]["review"]["evidence"].contains("cases"));
 	CHECK(asked(*owner, "decisions") == json::array());
 }

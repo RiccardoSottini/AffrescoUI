@@ -5,6 +5,7 @@
 /// finds in them (README.md, RFC 0009 sections 2 and 3).
 
 #include <affresco/lisp/Interpreter.hpp>
+#include <affresco/server/Answer.hpp>
 #include <affresco/server/Beside.hpp>
 #include <affresco/server/Definition.hpp>
 
@@ -208,5 +209,11 @@ public:
 private:
 	std::unique_ptr<Impl> impl_; ///< It.
 };
+
+/// Whether somebody reads a program whole: its text, its versions, and what a change of it does. The one place that
+/// says so, whatever they ask through: those of its keepers who hold no mere part of their own rights
+/// (Viewer::part). Anyone else is told what their contract offers them.
+/// @param program The program. @param viewer Who, as they are now. @return Whether they do.
+[[nodiscard]] bool keeps(const Program& program, const Viewer& viewer);
 
 } // namespace affresco::server
