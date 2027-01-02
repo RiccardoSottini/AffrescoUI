@@ -22,6 +22,8 @@
 #include <filesystem>
 #include <format>
 #include <iostream>
+#include <optional>
+#include <string>
 #include <system_error>
 #include <utility>
 
@@ -45,18 +47,23 @@ public:
 	QuietLog& operator=(QuietLog&&) = delete;
 };
 
-/// Loads a screen as the library does, and gives its document as version control keeps it: the "include"s in
+/// Loads a screen as the host does, an app's entry screen with the app's themes and models, and gives its document as version control keeps it: the "include"s in
 /// place and, for a program, its source (VersionControl::sourceDocument()), which a proof and its scenarios play on.
 /// @param path The screen file: its folder holds what it includes.
-/// @param text Its text, or another document to load in its place (the live one, with --document).
+/// @param document Another document's text to load in its place (the live one, with --document), or nothing.
 /// @return The document.
 /// @throws FileProblem If it doesn't load.
 /// @throws UsageError If it is what a program built, read back as a document: an older client's --document.
-json loadDocument(const std::filesystem::path& path, const std::string& text) {
+json loadDocument(const std::filesystem::path& path, const std::optional<std::string>& document) {
 	const QuietLog quiet;
 	json source;
 	try {
-		source = Screen::fromString(text, path.parent_path()).versions().sourceDocument();
+		const std::filesystem::path manifest = document ? std::filesystem::path{} : Screen::appOf(path);
+		Screen screen =
+		    manifest.empty()
+		        ? Screen::fromString(document ? *document : lisp::jsonText(readFile(path), path), path.parent_path())
+		        : Screen::fromApp(manifest, {}, Screen::History::InMemory);
+		source = screen.versions().sourceDocument();
 	} catch(const DocumentError& error) {
 		throw FileProblem(path.string() + ": " + error.what());
 	}
@@ -77,14 +84,14 @@ json screenOf(const json& source, const std::filesystem::path& path) {
 	}
 }
 
-/// The text of the document to load, as JSON: what `--document` names, or the screen's own file.
+/// The text of the document to load in place of the screen's own file, as JSON: what `--document` names.
 /// @param arguments The command's arguments.
-/// @param screen The screen's file.
-/// @return Its text.
+/// @return Its text, or nothing without `--document`.
 /// @throws FileProblem If it can't be read.
-std::string documentText(const Arguments& arguments, const std::filesystem::path& screen) {
-	const std::filesystem::path source = arguments.value("--document").value_or(screen.string());
-	return lisp::jsonText(readFile(source), source);
+std::optional<std::string> documentText(const Arguments& arguments) {
+	const std::optional<std::string> source = arguments.value("--document");
+	if(!source) return std::nullopt;
+	return lisp::jsonText(readFile(*source), *source);
 }
 
 /// Reads an untrusted file, in the notation its name says: a manifest or an adapter.
@@ -307,7 +314,7 @@ Exit listContributions(std::span<const std::string_view> args) {
 	const Arguments arguments(args, valued, flags);
 	const std::filesystem::path file = arguments.file();
 	const json contributions =
-	    format::contributionsOf(screenOf(loadDocument(file, documentText(arguments, file)), file), partsOf(file));
+	    format::contributionsOf(screenOf(loadDocument(file, documentText(arguments)), file), partsOf(file));
 	if(arguments.flag("--json")) std::cout << contributions.dump() << '\n';
 	else std::cout << format::contributionsText(contributions);
 	return Exit::Success;
@@ -324,7 +331,7 @@ Exit checkComposition(std::span<const std::string_view> args, const std::functio
 	ReadFeature read = readFeature(feature);
 
 	format::ProofInputs inputs;
-	inputs.host = loadDocument(screen, documentText(arguments, screen));
+	inputs.host = loadDocument(screen, documentText(arguments));
 	inputs.manifest = std::move(read.manifest);
 	if(const std::optional<std::string> adapter = arguments.value("--adapter"))
 		inputs.adapter = readUntrusted(*adapter);

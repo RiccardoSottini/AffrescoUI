@@ -135,7 +135,8 @@ class Checker:
         self.expect(report["ok"] and report["problems"] == [], f"check --json {path}: {report}")
 
     def format(self, name, path):
-        """`fmt` formats a copy of a screen (named `name` in the scratch folder), and `fmt --check` passes it after."""
+        """`fmt` formats a copy of a screen (named `name` in the scratch folder), and `fmt --check` passes it after;
+        so do `ids` and `ids --check`."""
         copy = os.path.join(self.scratch, name + ".screen.json")
         shutil.copyfile(path, copy)
         self.run("fmt", copy)
@@ -143,7 +144,8 @@ class Checker:
         with open(path, encoding="utf-8") as before, open(copy, encoding="utf-8") as after:
             same = json.load(before, object_pairs_hook=list) == json.load(after, object_pairs_hook=list)
         self.expect(same, f"fmt {name}: the formatted file reads as different JSON")
-        self.run("ids", "--check", path)
+        self.run("ids", copy)
+        self.run("ids", "--check", copy)
         self.convert(name, path)
 
     def convert(self, name, path):
@@ -636,11 +638,13 @@ def parse_arguments(args):
 
 def check_templates(checker, headless):
     """Checks, formats, renders and tests every template, and round-trips a history. Returns the screens."""
-    templates = template_files("*.screen.json")
+    templates = template_files("*.screen.lisp")
     for path in templates:
-        name = os.path.basename(path)[:-len(".screen.json")]
-        checker.check(path)
-        checker.format(name, path)
+        checker.check(path)  # a program: fmt lays out data only
+        twin = path.replace(os.sep + "lisp" + os.sep, os.sep + "json" + os.sep).replace(".screen.lisp", ".screen.json")
+        if os.path.exists(twin):  # its version in JSON
+            checker.check(twin)
+            checker.format(os.path.basename(os.path.dirname(os.path.dirname(path))), twin)
     for screens, scenario in [] if headless else render_scenarios():
         path = os.path.normpath(os.path.join(screens, scenario["screen"]))
         # The templates' first frames: scenarios that expect a picture before any step, on a shipped template
