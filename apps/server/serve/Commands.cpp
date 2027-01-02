@@ -1,0 +1,329 @@
+/// @file
+/// The commands of a server (Commands.hpp).
+
+#include "Commands.hpp"
+
+#include "Serving.hpp"
+#include "TelemetryFile.hpp"
+
+#include <affresco/data/Unit.hpp>
+#include <affresco/notation/Notation.hpp>
+#include <affresco/server/Exchanges.hpp>
+#include <affresco/telemetry/Trace.hpp>
+
+#include <algorithm>
+#include <charconv>
+#include <chrono>
+#include <csignal>
+#include <exception>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <optional>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
+
+#ifndef _WIN32
+#include <pthread.h>
+#endif
+
+namespace affresco::serving {
+
+namespace {
+
+/// A command line that is wrong.
+class WrongLine : public std::runtime_error {
+public:
+	using std::runtime_error::runtime_error;
+};
+
+/// A command line, read.
+class Line {
+public:
+	/// Reads one. @param args It. @param valued The options with a value. @param flags Those without.
+	Line(std::span<const std::string_view> args, const std::set<std::string, std::less<>>& valued,
+	     const std::set<std::string, std::less<>>& flags) {
+		for(std::size_t i = 0; i < args.size(); ++i) {
+			const std::string_view arg = args[i];
+			if(flags.contains(arg)) values_.emplace(arg, "");
+			else if(valued.contains(arg)) {
+				if(++i == args.size()) throw WrongLine(std::string(arg) + " takes a value");
+				values_.emplace(arg, args[i]);
+			} else if(arg.starts_with("--")) throw WrongLine("there is no " + std::string(arg));
+			else plain_.emplace_back(arg);
+		}
+	}
+	/// An argument that isn't an option. @param at Its place. @param what What it is. @return It.
+	[[nodiscard]] const std::string& plain(std::size_t at, const std::string& what) const {
+		if(at >= plain_.size()) throw WrongLine("say " + what);
+		return plain_[at];
+	}
+	/// Refuses more arguments than there may be. @param most How many.
+	void atMost(std::size_t most) const {
+		if(plain_.size() > most) throw WrongLine("\"" + plain_[most] + "\" is one too many");
+	}
+	/// Whether an option is there. @param name It. @return true if so.
+	[[nodiscard]] bool has(std::string_view name) const { return values_.contains(name); }
+	/// An option's value. @param name It. @return The value, or "".
+	[[nodiscard]] std::string value(std::string_view name) const {
+		const auto found = values_.find(name);
+		return found == values_.end() ? "" : found->second;
+	}
+	/// The values of an option that may be there several times. @param name It. @return They.
+	[[nodiscard]] std::vector<std::string> all(std::string_view name) const {
+		std::vector<std::string> found;
+		for(auto [at, end] = values_.equal_range(name); at != end; ++at) found.push_back(at->second);
+		return found;
+	}
+
+private:
+	std::vector<std::string> plain_;                              ///< Those that aren't options.
+	std::multimap<std::string, std::string, std::less<>> values_; ///< The options.
+};
+
+/// Runs a command, and says what goes wrong. @param body It. @return Its exit code.
+int answered(const std::function<int()>& body) {
+	try {
+		return body();
+	} catch(const WrongLine& error) {
+		std::cerr << "affrescoui: " << error.what() << '\n' << usage();
+		return 2;
+	} catch(const server::ProgramError& error) {
+		for(const server::Finding& finding : error.findings()) std::cerr << finding.text() << '\n';
+		return 1;
+	} catch(const std::exception& error) {
+		std::cerr << "affrescoui: " << error.what() << '\n';
+		return 1;
+	}
+}
+
+/// Where an app's server runs. @param line The command line. @param app The app. @return It.
+Infrastructure infrastructureOf(const Line& line, const ServerApp& app) {
+	const std::string name = line.value("--infrastructure");
+	if(!name.empty() && name != "laptop")
+		throw std::runtime_error(R"(only the infrastructure "laptop" runs here yet, not ")" + name + "\"");
+	Infrastructure made = laptop(app.folder, app.id);
+	if(line.has("--data")) made.store = line.value("--data");
+	if(line.has("--listen")) made.listen = line.value("--listen");
+	made.allowRemote = line.has("--allow-remote");
+	made.entry.url = line.value("--url");
+	for(const std::string& one : line.all("--connection")) {
+		const std::size_t equals = one.find('=');
+		const std::string connection = one.substr(0, equals);
+		if(equals == std::string::npos || !app.program->find("defconnection", connection))
+			throw WrongLine("--connection takes NAME=URL, the name of a connection of the app");
+		made.connections[connection] = one.substr(equals + 1);
+	}
+	for(std::string& host : line.all("--private-host")) made.privateHosts.insert(std::move(host));
+	return made;
+}
+
+/// Says which other systems a server will really call: an infrastructure's document, which may lead them to a sandbox,
+/// isn't read yet. @param app The app. @param infrastructure Where it runs.
+void sayWhomItCalls(const ServerApp& app, const Infrastructure& infrastructure) {
+	if(infrastructure.exchange) return;
+	for(const server::Definition* connection : app.program->all("defconnection")) {
+		if(infrastructure.connections.contains(connection->name)) continue;
+		std::cerr << "note: " << connection->name << " is really called, at " << connection->options.value("url", "")
+		          << ": --connection " << connection->name << "=URL leads it to a sandbox, --answers FILE to a file\n";
+	}
+}
+
+/// Reads the records a store begins with. @param file A map of models to lists of records. @return It.
+json givenIn(const std::string& file) {
+	if(file.empty()) return nullptr;
+	const std::ifstream in(file, std::ios::binary);
+	if(!in) throw std::runtime_error("can't read " + file);
+	std::ostringstream text;
+	text << in.rdbuf();
+	json given = notation::readDocument(text.str(), file);
+	if(!given.is_object()) throw std::runtime_error(file + ": it is a map of models to lists of records");
+	return given;
+}
+
+/// Reads what other systems answer here, in place of them. @param files The files. @return What answers their calls:
+/// only the thread of the work calls it.
+server::Exchange answersIn(const std::vector<std::string>& files) {
+	const auto answers = std::make_shared<server::Answers>();
+	for(const std::string& file : files) answers->read(file);
+	return [answers](const server::OutgoingCall& call) { return answers->answer(call); };
+}
+
+/// Waits until the process is told to stop: SIGINT or SIGTERM, blocked in every thread, or, on Windows, Ctrl+C.
+void waitToStop() {
+#ifndef _WIN32
+	sigset_t signals;
+	sigemptyset(&signals);
+	sigaddset(&signals, SIGINT);
+	sigaddset(&signals, SIGTERM);
+	int received = 0;
+	(void)sigwait(&signals, &received);
+#else
+	static volatile std::sig_atomic_t told = 0;
+	(void)std::signal(SIGINT, [](int) { told = 1; });
+	(void)std::signal(SIGTERM, [](int) { told = 1; });
+	while(told == 0) std::this_thread::sleep_for(std::chrono::milliseconds(100));
+#endif
+}
+
+/// Leaves SIGINT and SIGTERM to waitToStop(): done before any thread starts, for each to have them blocked.
+void blockSignals() {
+#ifndef _WIN32
+	sigset_t signals;
+	sigemptyset(&signals);
+	sigaddset(&signals, SIGINT);
+	sigaddset(&signals, SIGTERM);
+	pthread_sigmask(SIG_BLOCK, &signals, nullptr);
+#endif
+}
+
+/// The time now. @return It, in ms since 1970.
+std::int64_t timeNow() {
+	return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch())
+	    .count();
+}
+
+/// Reads a grant. @param line The command line. @return It.
+signin::Grant grantIn(const Line& line) {
+	signin::Grant grant;
+	grant.way = line.has("--code") ? "code" : "token";
+	grant.id = line.value("--" + grant.way);
+	grant.roles = line.all("--role");
+	grant.note = line.value("--note");
+	for(const std::string& name : line.all("--name")) {
+		const std::size_t equals = name.find('=');
+		if(equals == 0 || equals == std::string::npos) throw WrongLine("--name takes NAME=VALUE");
+		const std::string value = name.substr(equals + 1);
+		std::int64_t number = 0;
+		const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), number);
+		const bool whole = error == std::errc() && end == value.data() + value.size();
+		grant.names[name.substr(0, equals)] = whole ? json(number) : json(value);
+	}
+	if(line.has("--hours")) {
+		const std::string hours = line.value("--hours");
+		int count = 0;
+		const auto [end, error] = std::from_chars(hours.data(), hours.data() + hours.size(), count);
+		if(error != std::errc() || end != hours.data() + hours.size() || count < 1 || count > 100'000)
+			throw WrongLine("--hours takes a whole number of hours");
+		grant.until = timeNow() + std::int64_t{count} * 3'600'000;
+	}
+	return grant;
+}
+
+/// Prints who may enter. @param vault Where they are kept.
+void list(signin::Vault& vault) {
+	for(const signin::Grant& grant : vault.grants()) {
+		std::cout << grant.secret.place << "  " << grant.way << "  " << grant.id;
+		if(!grant.names.empty()) std::cout << "  " << grant.names.dump();
+		if(grant.until != 0)
+			std::cout << (grant.until <= timeNow()
+			                  ? "  ended"
+							  : "  for " + std::to_string((grant.until - timeNow()) / 3'600'000 + 1) + " h");
+		if(!grant.note.empty()) std::cout << "  " << grant.note;
+		std::cout << '\n';
+	}
+}
+
+/// The traces that wrote a record. @param store The records. @param record Its id. @return They, the newest first.
+std::vector<std::string> tracesOf(data::Store& store, const std::string& record) {
+	constexpr std::size_t most = 10'000;
+	std::set<std::int64_t> groups;
+	for(const data::JournalEntry& entry : store.journal(most))
+		if(entry.id == record) groups.insert(entry.group);
+	std::vector<std::string> traces;
+	for(const data::RunNote& run : data::runs(store, most))
+		if(run.group != 0 && groups.contains(run.group) && !run.trace.empty() &&
+		   std::ranges::find(traces, run.trace) == traces.end())
+			traces.push_back(run.trace);
+	return traces;
+}
+
+} // namespace
+
+std::string_view usage() noexcept {
+	return "  serve <app> [--infrastructure laptop] [--data FILE] [--listen ADDRESS:PORT] [--allow-remote] [--url "
+	       "URL]\n"
+	       "              [--given FILE] [--answers FILE]... [--connection NAME=URL]... [--private-host HOST]...\n"
+	       "  grant <app> --code ID | --token ID [--name NAME=VALUE]... [--role ROLE]... [--hours N] [--note TEXT]\n"
+	       "  grant <app> --list | --take-back PLACE\n"
+	       "  trace <app> <record or trace>\n";
+}
+
+int serveCommand(std::span<const std::string_view> args) {
+	return answered([&] {
+		const Line line(args,
+		                {"--infrastructure", "--data", "--listen", "--url", "--given", "--answers", "--connection",
+		                 "--private-host"},
+		                {"--allow-remote"});
+		const ServerApp app = readApp(line.plain(0, "which app"));
+		line.atMost(1);
+		Options options;
+		options.infrastructure = infrastructureOf(line, app);
+		if(line.has("--answers")) options.infrastructure.exchange = answersIn(line.all("--answers"));
+		sayWhomItCalls(app, options.infrastructure);
+		options.given = givenIn(line.value("--given"));
+		blockSignals();
+		Serving serving(app, std::move(options));
+		for(const server::Finding& warning : app.program->warnings())
+			std::cerr << "warning: " << warning.text() << '\n';
+		std::cerr << "serving " << app.program->server().name << " at " << serving.url() << '\n';
+		waitToStop();
+		return serving.stop() ? 0 : 1;
+	});
+}
+
+int grantCommand(std::span<const std::string_view> args) {
+	return answered([&] {
+		const Line line(
+		    args,
+		    {"--code", "--token", "--name", "--role", "--hours", "--note", "--take-back", "--data", "--infrastructure"},
+		    {"--list"});
+		const ServerApp app = readApp(line.plain(0, "which app"));
+		line.atMost(1);
+		const Infrastructure where = infrastructureOf(line, app);
+		const std::shared_ptr<signin::Vault> vault = signin::openVault(where.store);
+		if(line.has("--list")) return list(*vault), 0;
+		if(line.has("--take-back")) {
+			if(vault->takeBack(line.value("--take-back"))) return 0;
+			throw std::runtime_error("nothing was given under that name: --list shows them");
+		}
+		if(line.has("--code") == line.has("--token")) throw WrongLine("say --code or --token, and whom it signs in");
+		signin::SignIn signIn(vault);
+		std::cout << signIn.give(grantIn(line)) << '\n'; // shown once: only its hash is kept
+		return 0;
+	});
+}
+
+int traceCommand(std::span<const std::string_view> args) {
+	return answered([&] {
+		const Line line(args, {"--data", "--infrastructure"}, {});
+		const ServerApp app = readApp(line.plain(0, "which app"));
+		const std::string& asked = line.plain(1, "which record or trace");
+		line.atMost(2);
+		const Infrastructure where = infrastructureOf(line, app);
+		if(!std::filesystem::exists(where.store))
+			throw std::runtime_error("nothing was served from " + where.store.string());
+		std::vector<std::string> traces{asked};
+		if(!telemetry::parseTraceId(asked)) {
+			data::Store store(where.store);
+			traces = tracesOf(store, asked);
+		}
+		const std::shared_ptr<telemetry::Table> table = openTelemetry(where.store);
+		bool any = false;
+		for(const std::string& trace : traces) {
+			const std::vector<telemetry::CallText> calls = telemetry::readCalls(*table, {.trace = trace});
+			if(calls.empty()) continue;
+			std::cout << (any ? "\n" : "") << telemetry::traceText(calls);
+			any = true;
+		}
+		if(any) return 0;
+		throw std::runtime_error(traces.empty() ? "no call wrote \"" + asked + "\"" : "its traces are no longer kept");
+	});
+}
+
+} // namespace affresco::serving

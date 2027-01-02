@@ -75,12 +75,14 @@ affrescoui_declare_module(ui capi NEEDS screen)
 affrescoui_declare_module(server http NEEDS core net)
 affrescoui_declare_module(server documents NEEDS core vcs channel net CROSSES format)
 # affrescoui_server is the program (apps/server)
-affrescoui_declare_module(server server TARGET affrescoui_server_core NEEDS core notation lisp data)
+affrescoui_declare_module(server server TARGET affrescoui_server_core NEEDS core notation lisp data telemetry)
 # a server's work that waits: queues, jobs, workflows, calls to other systems
 affrescoui_declare_module(server contract NEEDS core notation server) # what a server offers one role: derived, compared
 affrescoui_declare_module(server conform NEEDS core)                  # recorded exchanges, played against a server
 affrescoui_declare_module(server api NEEDS core http server contract telemetry) # a server program over HTTP
 affrescoui_declare_module(server work TARGET affrescoui_server_work NEEDS server data telemetry net notation)
+affrescoui_declare_module(server signin NEEDS core net data http server) # codes, tokens and sessions
+affrescoui_declare_module(server live NEEDS core telemetry http server signin) # every verb over one WebSocket
 
 # The names asked for, the groups spelled out. A group leaves out what an option of its own turned off
 set(AFFRESCOUI_BUILT_MODULES core)
@@ -110,7 +112,7 @@ if(EMSCRIPTEN) # a browser has no threads, which the audio module's events and s
 	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES audio)
 endif()
 if(EMSCRIPTEN OR IOS OR ANDROID) # a browser tab and a phone serve nobody
-	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES pages http documents server contract conform api work)
+	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES pages http documents server contract conform api work signin live)
 endif()
 
 # ... and what they need: from the last module to the first, since each is declared after those it needs
@@ -172,7 +174,7 @@ if(NOT AFFRESCOUI_WHOLE_INTERFACE)
 endif()
 # The server program, and today's tests and fuzz targets, use both sides: AFFRESCOUI_BOTH_SIDES
 set(AFFRESCOUI_BOTH_SIDES ${AFFRESCOUI_WHOLE_INTERFACE})
-foreach(name pages http documents server contract conform api work)
+foreach(name pages http documents server contract conform api work signin live)
 	if(NOT name IN_LIST AFFRESCOUI_BUILT_MODULES)
 		set(AFFRESCOUI_BOTH_SIDES OFF)
 	endif()

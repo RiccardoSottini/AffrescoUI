@@ -38,7 +38,8 @@ struct Told {
 	json data = nullptr; ///< What it says.
 };
 
-/// A way to a server.
+/// A way to a server. The live binding is played on a connection for each of whom a file speaks for, which their
+/// `hello` opens.
 class Way {
 public:
 	Way() = default;
@@ -59,6 +60,14 @@ public:
 	/// Waits for the next event of a stream. @param stream What the exchange calls it. @return It, or std::nullopt if
 	/// none comes.
 	virtual std::optional<Told> next(const std::string& stream) = 0;
+	/// Whether the live binding can be reached. @return false unless a way says otherwise.
+	virtual bool live() { return false; }
+	/// Sends a message of the live binding. A `hello` opens a connection, in place of the one that they had, and signs
+	/// them in unless it says how itself. @param who `guest`. @param message It.
+	/// @throws std::runtime_error With a sentence, if it can't be sent.
+	virtual void say(const std::string& who, const json& message);
+	/// Waits for the next message on somebody's connection. @param who They. @return It, or std::nullopt if none comes.
+	virtual std::optional<json> hear(const std::string& who);
 };
 
 /// How a file went.

@@ -3,7 +3,7 @@
 
 #include "oauth/OAuth.hpp"
 
-#include "Random.hpp"
+#include "affresco/net/Random.hpp"
 #include "affresco/core/Sha256.hpp"
 #include "affresco/net/Url.hpp"
 

@@ -21,8 +21,9 @@ target_sources(affrescoui_cli PRIVATE commands/CheckCommand.cpp commands/FormatC
 	commands/ConvertCommand.cpp commands/StringsCommand.cpp commands/StringsReport.cpp commands/LispCommands.cpp
 	commands/LispBindingCommand.cpp commands/SourceCommand.cpp commands/Shapes.cpp commands/ContractCommand.cpp)
 if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE) # an app as pages for any web server, which is a computer's
-	target_sources(affrescoui_cli PRIVATE commands/SiteCommand.cpp commands/ConformCommand.cpp)
-	target_link_libraries(affrescoui_cli PRIVATE affrescoui::pages affrescoui::conform affrescoui::net)
+	target_sources(affrescoui_cli PRIVATE commands/SiteCommand.cpp commands/ConformCommand.cpp commands/ServeCommands.cpp)
+	target_link_libraries(affrescoui_cli PRIVATE affrescoui::pages affrescoui::conform affrescoui::net
+		affrescoui_serving)
 	target_compile_definitions(affrescoui_cli PRIVATE AFFRESCOUI_EXCHANGES="${PROJECT_SOURCE_DIR}/tests/exchanges")
 	target_include_directories(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/apps/server) # MainLoop.hpp
 	target_compile_definitions(affrescoui_cli PRIVATE AFFRESCOUI_CLI_SITE)

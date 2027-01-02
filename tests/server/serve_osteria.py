@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Serves the Osteria example as anyone would, places an order at it and pays: the command, a real address and a real file.
+
+    python3 tests/server/serve_osteria.py build/affrescoui_serve
+
+It serves a copy of the example whose kitchen never closes, so the hour it runs at doesn't matter. Only the loopback
+address is used. Exit code: 0 if everything answered as it should.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PATIENCE = 30  # seconds: only a server that hangs takes this long
+HOURS = '(<= 18 (hour (now) :zone "Europe/Rome") 22)'  # when the example's kitchen takes orders
+
+GIVEN = """{:dishes [{:id "dish_carbonara" :name "Carbonara" :course main :price 1400 :left 5}
+          {:id "dish_ossobuco" :name "Ossobuco" :course main :price 2200}]
+ :staff [{:id "staff_ada" :person "ada" :name "Ada" :role kitchen}]}
+"""
+
+
+class Live:
+    """A connection to the live binding: a WebSocket with one JSON object in each message."""
+
+    def __init__(self, port: int) -> None:
+        self.socket = socket.create_connection(("127.0.0.1", port), timeout=PATIENCE)
+        key = base64.b64encode(os.urandom(16)).decode()
+        self.socket.sendall(
+            (f"GET /live HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n"
+             f"Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: {key}\r\n\r\n").encode())
+        self.read = self.socket.makefile("rb")
+        status = self.read.readline()
+        assert b" 101 " in status, status
+        while self.read.readline() not in (b"\r\n", b""):
+            pass
+
+    def say(self, **message: object) -> None:
+        """Sends a message."""
+        payload = json.dumps(message).encode()
+        mask = os.urandom(4)
+        head = bytes([0x81])
+        if len(payload) < 126:
+            head += bytes([0x80 | len(payload)])
+        else:
+            head += bytes([0x80 | 126]) + len(payload).to_bytes(2, "big")
+        self.socket.sendall(head + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload)))
+
+    def hear(self) -> dict | None:
+        """The next message, or None when the server closed."""
+        while True:
+            head = self.read.read(2)
+            if len(head) < 2 or head[0] & 0x0F == 8:
+                return None
+            length = head[1] & 0x7F
+            if length >= 126:
+                length = int.from_bytes(self.read.read(2 if length == 126 else 8), "big")
+            payload = self.read.read(length)
+            if head[0] & 0x0F == 1:
+                return json.loads(payload)
+
+    def until(self, kind: str) -> dict:
+        """The next message of a type. Fails on a refusal that wasn't asked for, or at the end."""
+        while (message := self.hear()) is not None:
+            if message["type"] == kind:
+                return message
+            assert message["type"] != "refused", message
+        raise AssertionError(f"the server closed before a {kind}")
+
+
+class Serving:
+    """The server, running."""
+
+    def __init__(self, program: str, app: Path, *more: str) -> None:
+        self.process = subprocess.Popen([program, "serve", str(app), "--listen", "127.0.0.1:0", *more],
+                                        stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.port = 0
+        said = []
+        for line in self.process.stderr:
+            said.append(line)
+            if found := re.search(r" at http://[^:]+:(\d+)", line):
+                self.port = int(found[1])
+                return
+        raise AssertionError("it didn't start: " + "".join(said))
+
+    def get(self, path: str) -> tuple[int, str]:
+        """Asks for a page."""
+        with socket.create_connection(("127.0.0.1", self.port), timeout=PATIENCE) as connection:
+            connection.sendall(f"GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\nConnection: close\r\n\r\n".encode())
+            answer = connection.makefile("rb").read().decode()
+        return int(answer.split(" ", 2)[1]), answer.partition("\r\n\r\n")[2]
+
+    def stop(self) -> str:
+        """Stops it as an infrastructure does. @return What it logged."""
+        self.process.send_signal(signal.SIGTERM)
+        out, _ = self.process.communicate(timeout=PATIENCE)
+        assert self.process.returncode == 0, self.process.returncode
+        return out
+
+
+def command(program: str, *args: str) -> str:
+    """Runs a command, and gives what it printed."""
+    return subprocess.run([program, *args], check=True, capture_output=True, text=True, timeout=PATIENCE).stdout.strip()
+
+
+def order(program: str, app: Path, folder: Path) -> None:
+    """A guest orders and pays, the server restarts, and it knows where the guest was."""
+    given = folder / "given.lisp"
+    given.write_text(GIVEN, encoding="utf-8")
+    cases = app / "infrastructure" / "cases"
+    serving = Serving(program, app, "--given", str(given), "--answers", str(cases / "payments.answers.lisp"),
+                      "--answers", str(cases / "printer.answers.lisp"))
+    try:
+        assert serving.get("/healthz")[0] == 200
+        assert serving.get("/readyz")[0] == 200
+        known = json.loads(serving.get("/.well-known/affrescoui")[1])
+        assert known["name"] == "osteria" and known["bindings"]["live"], known
+        code = command(program, "grant", str(app), "--code", "table-7", "--role", "guest", "--name", "table=7")
+        token = command(program, "grant", str(app), "--token", "ada")
+
+        guest = Live(serving.port)
+        guest.say(type="hello", protocol=1, client="guest", code=code)
+        welcome = guest.until("welcome")
+        assert welcome["viewer"] == {"id": "table-7", "roles": ["guest"], "table": 7}, welcome
+        guest.say(type="watch", id=1, query="tableOrder")
+        assert guest.until("result")["value"] is None
+        guest.say(type="run", id=2, command="placeOrder", key="k1", **{"with": {"lines": [
+            {"dish": "dish_carbonara", "count": 2}]}})
+        done = guest.until("done")
+        assert done["value"]["total"] == 2800, done
+        change = guest.until("change")
+        assert change["version"] == done["version"], change
+
+        kitchen = Live(serving.port)
+        kitchen.say(type="hello", protocol=1, client="kitchen", token=token)
+        assert kitchen.until("welcome")["viewer"]["roles"] == ["kitchen"]
+        line = change["patch"][0]["value"]["lines"][0]
+        assert line["state"] == "waiting", line
+
+        guest.say(type="ask", id=3, words="Can we split the bill?")
+        refused = guest.hear()
+        assert refused and refused["type"] == "refused" and refused["id"] == 3, refused
+        guest.say(type="run", id=4, command="payBill", key="k2")
+        guest.until("done")
+        while change["patch"] != [{"op": "replace", "path": "", "value": None}]:  # until it is paid: none is open
+            change = guest.until("change")
+        session = welcome["session"]
+        log = serving.stop()
+        assert guest.until("moving"), "the guest is told to move"
+        assert "The server stopped." in log, log
+    finally:
+        serving.process.kill()
+
+    again = Serving(program, app)
+    try:
+        guest = Live(again.port)
+        guest.say(type="hello", protocol=1, client="guest", session=session)
+        guest.until("welcome")
+        guest.say(type="watch", id=1, query="tableOrder", since=change["version"])
+        change = guest.until("change")
+        assert change["patch"] == [], change  # nothing happened since
+        again.stop()
+    finally:
+        again.process.kill()
+    said = command(program, "trace", str(app), done["value"]["id"])
+    print(said)
+    assert "placeOrder" in said, said
+
+
+def main() -> int:
+    """Serves a copy of the example, in a folder of its own."""
+    if len(sys.argv) != 2:
+        print(__doc__)
+        return 2
+    program = str(Path(sys.argv[1]).resolve())
+    with tempfile.TemporaryDirectory() as made:
+        folder = Path(made)
+        app = folder / "osteria"
+        shutil.copytree(ROOT / "examples" / "osteria", app)
+        hours = app / "server" / "orders" / "middleware.lisp"
+        text = hours.read_text(encoding="utf-8")
+        always = text.replace(HOURS, "(<= 0 (hour (now)) 23)")
+        assert always != text, "the example's opening hours are written differently now"
+        hours.write_text(always, encoding="utf-8")
+        secrets = app / ".secrets.lisp"
+        secrets.touch(mode=0o600)
+        secrets.write_text('{:paymentsKey "a key"}\n', encoding="utf-8")
+        order(program, app, folder)
+    print("an order was placed, paid, kept and traced")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

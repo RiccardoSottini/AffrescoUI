@@ -5,7 +5,7 @@ what must always hold, what is written, and who is told. A program is a document
 its definitions are kept by area, file and name, so a change is reviewed one definition at a time. It opens no
 socket, draws nothing and reads no clock: whatever carries a call (a live connection, HTTP) hands it a `Viewer` and a
 `Request`, and an `Environment` hands it its stores, the time and new ids, so a run is a function of what it was
-given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp` and `data`).
+given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp`, `data` and `telemetry`).
 
 ## Public headers (`include/affresco/server/`)
 
@@ -15,7 +15,9 @@ given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp` and `d
 | `Definition.hpp` | What a definition says once read: `Model`, `Query`, `Command`, `Role`, `Rule`, `Middleware`, `Argument`, `Condition` (a rule's condition as a tree of comparisons), `Bounds` (the server's limits) |
 | `Answer.hpp` | `Viewer`, `Request`, `Result`, `Refusal` and its kinds: what goes in and comes out, whatever carries it |
 | `Server.hpp` | `Server`: `call`, `watch`, `unwatch`, `leave`, `undo`, `use` (another program in its place), `rolesOf`, `tell`, `wrote`; for the bodies that aren't commands, `perform` with a `Work`; `checkShape` |
-| `Environment.hpp` | `Environment` (stores, clock, ids, stopwatch), `realEnvironment`, `fixedEnvironment`; `Observer` with a `Span` for each call and a line for each `(log ...)` |
+| `Environment.hpp` | `Environment` (stores, clock, ids, stopwatch), `realEnvironment`, `fixedEnvironment`; `Observer` with a `Span` for each call and each stage of it, what happened inside, and a line for each `(log ...)` |
+| `Home.hpp` | `Home`: a server on a thread of its own. Jobs wait in a queue with a bound; what they say leaves on a second thread, so a slow client holds nobody |
+| `Watched.hpp` | `Watched`: the `Observer` that turns calls into telemetry: a trace, measurements by definition, log lines (section 14) |
 | `Records.hpp` | `Records`: what a server asks of a store. `openRecords` makes one of a `data::Store` |
 | `Cases.hpp` | `readCases` and `play`: the cases of a server's rules (`access.cases.lisp`), each on a store in memory; `give`, a case's records |
 | `Schedule.hpp` | `scheduleOf` a job, `dueBefore` and `dueAfter`: when it is due, summer time included; `durationOf` |

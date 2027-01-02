@@ -18,6 +18,7 @@
 #include <affresco/themes/Themes.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <csignal>
 #include <exception>
 #include <filesystem>
@@ -33,6 +34,8 @@
 #endif
 
 namespace {
+
+constexpr std::chrono::seconds drainTime{5}; ///< How long the requests under way have to end as it stops.
 
 /// The command line.
 struct Options {
@@ -188,6 +191,7 @@ void serveApp(const Options& options, std::shared_ptr<affresco::net::TokenVerifi
 	          << (server.handsOver() ? ", with the engine" : "") << '\n'
 	          << std::flush;
 	while(loop.turn(server.wait())) server.turn();
+	if(!server.drain(drainTime)) std::cerr << "affrescoui_server: some requests were cut\n";
 }
 
 /// Serves until SIGINT or SIGTERM (POSIX), or until the process is ended (Windows).

@@ -24,4 +24,18 @@ target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::server_work) #
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::http affrescoui::net)
 target_include_directories(affrescoui_server_tests PRIVATE $<TARGET_PROPERTY:affrescoui_http,SOURCE_DIR>/src
 	$<TARGET_PROPERTY:affrescoui_net,SOURCE_DIR>/src)
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::signin affrescoui::live) # live_*.cpp, signin.cpp
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui_serving) # live_served.cpp: a server, served
 add_test(NAME server COMMAND affrescoui_server_tests WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
+
+# The command itself, as anyone runs it: serves the example, orders, restarts it (POSIX: it is stopped by a signal)
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND AND NOT WIN32)
+	add_test(NAME serve_osteria COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/serve_osteria.py
+		$<TARGET_FILE:affrescoui_serve>)
+	add_dependencies(affrescoui_server_tests affrescoui_serve)
+	if(AFFRESCOUI_BUILD_TOOLS) # every conformance file, against the address of a server that the command serves
+		add_test(NAME conform_osteria COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/conform_osteria.py
+			$<TARGET_FILE:affrescoui_cli>)
+	endif()
+endif()

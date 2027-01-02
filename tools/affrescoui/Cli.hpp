@@ -166,6 +166,21 @@ Exit renderPage(std::span<const std::string_view> args);
 /// @return Success once they are written.
 Exit writeSite(std::span<const std::string_view> args);
 
+/// `serve`: a server written in Lisp, served until it is told to stop (commands/ServeCommands.cpp).
+/// @param args Its arguments.
+/// @return Success once it has stopped politely.
+Exit serveServer(std::span<const std::string_view> args);
+
+/// `grant`: who may enter an app's server.
+/// @param args Its arguments.
+/// @return Success once it is kept, listed or taken back.
+Exit grantEntry(std::span<const std::string_view> args);
+
+/// `trace`: what a server did that wrote a record.
+/// @param args Its arguments.
+/// @return Success once it is printed.
+Exit printTrace(std::span<const std::string_view> args);
+
 /// `conform`: plays the standard's exchanges against a server at an address (commands/ConformCommand.cpp).
 /// @param args The arguments.
 /// @return How it ended: Success if every file played was kept, and one was.

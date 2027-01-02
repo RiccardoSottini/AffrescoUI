@@ -108,8 +108,4 @@ private:
 /// How long to wait after a failure. @param tries The failures so far, this one among them. @return Milliseconds.
 [[nodiscard]] std::int64_t waitAfter(std::int64_t tries) noexcept;
 
-/// A program's names as telemetry wants them. @param program The program.
-/// @return Them: its commit is `-` for a program with none.
-[[nodiscard]] telemetry::ProgramNames telemetryNames(const Program& program);
-
 } // namespace affresco::server

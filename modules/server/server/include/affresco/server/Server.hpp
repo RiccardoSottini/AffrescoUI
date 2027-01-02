@@ -19,6 +19,7 @@ namespace affresco::server {
 
 /// What a watch is told.
 struct Change {
+	std::uint64_t number = 0;       ///< The same for all who are told the same: a binding writes it out once for them.
 	std::uint64_t version = 0;      ///< The version of the records now.
 	json patch = nullptr;           ///< What changed in the answer, as a JSON Patch; null for the first answer.
 	json value = nullptr;           ///< The first answer, and each event of a topic.
@@ -76,6 +77,8 @@ public:
 
 	/// The program it runs. @return It.
 	[[nodiscard]] const Program& program() const noexcept;
+	/// The version of the records now. @return It.
+	[[nodiscard]] std::uint64_t version() const;
 	/// Swaps in another program, at a commit, between two calls. The records follow its models; every watch is asked
 	/// again and told what differs, or that it ended (Behind) if its query is gone.
 	/// @param program The program.

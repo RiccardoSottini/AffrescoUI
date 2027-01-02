@@ -3,7 +3,7 @@
 
 #include "devices/DeviceProtocol.hpp"
 
-#include "Random.hpp"
+#include "affresco/net/Random.hpp"
 #include "websocket/WebSocketFrames.hpp"
 
 #include <monocypher.h>

@@ -3,6 +3,7 @@
 `affrescoui_server` serves documents, or an app over the web, with no window and no GPU:
 
 - [**An app over the web**](#an-app-over-the-web): an app written in Lisp or JSON, opened by a link like a web page.
+- [**A server in Lisp**](#a-server-in-lisp): an app's own server (RFC 0009), with `affrescoui serve` or `affrescoui_serve`.
 - [**Documents**](#documents): screen documents and their history, shared live with the people a token file names.
 
 ## An app over the web
@@ -65,6 +66,46 @@ home of the engine that takes a page over;
 
 Beyond this machine it needs a proxy that ends TLS ([`deploy`](deploy/README.md)): give it `--url` too. SECURITY.md,
 "An app over the web", has the limits and what they protect.
+
+## A server in Lisp
+
+```sh
+cmake --build build --target affrescoui_serve            # or the tool, affrescoui, which has the same commands
+./build/affrescoui_serve serve examples/osteria --given menu.lisp      # http://127.0.0.1:7420
+./build/affrescoui_serve grant examples/osteria --code table-7 --name table=7   # prints the code, once
+./build/affrescoui_serve trace examples/osteria order_8c2              # what wrote that record
+```
+
+An app whose `app.lisp` names a `:server` is served by one process that keeps everything in one SQLite file beside the app
+(`<id>.sqlite`): its records, who may enter, and a day of telemetry. `--data` names another file.
+
+| Path | |
+|---|---|
+| `/live` | The live binding, where `:serve {:live ...}` says ([`modules/server/live`](../../modules/server/live/README.md)) |
+| `/api`, `/api/openapi.json` | The HTTP binding, where `:serve {:http ...}` says ([`modules/server/api`](../../modules/server/api/README.md)): the contract, every query and command, event streams, and the program's own routes |
+| `/sign-in`, `/sign-out` | A page's sign-in, for its cookie; with `"device": true`, a session that a device sends as `Bearer` |
+| `/.well-known/affrescoui` | The app's name, the bindings it is served with and the ways to sign in |
+| `/healthz`, `/readyz` | Whether the process is alive, and whether it takes requests |
+
+- **To begin with:** `--given` is a map of models to lists of records, `{:dishes [{:id "dish_1" :name "Carbonara"}]}`, put in a
+  store that has none of them.
+- **Secrets** (`defsecret`) are in `.secrets.lisp` beside the app, a map of names to texts that only its owner may read. A
+  missing one is said by its name as it starts.
+- **Stopping** (SIGTERM, SIGINT): it is no longer ready, its clients are told to connect elsewhere, the runs under way end, and
+  what is known of them is written.
+- **Work:** queues, workflows and the clock's jobs run beside those who ask, on a thread and a store connection of their own
+  ([`modules/server/work`](../../modules/server/work/README.md)). What they write reaches whoever watches it.
+- **Other systems are really called,** each at its connection's `:url`, and the server says so as it starts:
+  `--connection payments=https://sandbox.example` leads one elsewhere. A private address, such as a printer in the room, is
+  refused unless `--private-host printer.local` allows it; work that fails is tried again and then set aside. `--answers` (repeatable) reads
+  what they would answer from a file like `examples/osteria/infrastructure/cases/printer.answers.lisp`, and then no
+  call leaves the process.
+- **Not there yet:** a binding of `:serve` that is neither `live` nor `http` is said as it starts, only the infrastructure `laptop`
+  runs, with its defaults (its document isn't read: a sandbox it names is given with `--connection`), and a program isn't changed while it is served.
+
+The code is in [`serve`](serve): `Serving` joins the parts, and a `Part` is what a binding or a worker implements to join
+them. `tests/server/serve_osteria.py` does most of the above, and `tests/server/conform_osteria.py` plays the standard's
+recorded exchanges (`tests/exchanges`) against it.
 
 ## Documents
 

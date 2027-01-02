@@ -43,8 +43,12 @@ void Server::Impl::endGroup(const std::string& key, const Refusal& why) {
 		told.push_back(entry.second.told);
 		return true;
 	});
-	groups.erase(key);
+	if(const auto group = groups.find(key); group != groups.end()) {
+		countWatches(group->second.request.name, -static_cast<int>(told.size()));
+		groups.erase(group);
+	}
 	Change change;
+	change.number = ++lastChange;
 	change.version = records().version();
 	change.ended = why;
 	for(const auto& tell : told) tell(change);
@@ -58,6 +62,8 @@ bool Server::Impl::askAgain(const std::string& key) {
 		Result result;
 		result.version = records().version();
 		result.value = read(group.request);
+		group.looks = std::move(run.looks);
+		run.said = tellGroup(key, group, result);
 		return result;
 	});
 	if(const auto* refusal = std::get_if<Refusal>(&answer)) {
@@ -69,16 +75,20 @@ bool Server::Impl::askAgain(const std::string& key) {
 		endGroup(key, why);
 		return false;
 	}
-	const auto& result = std::get<Result>(answer);
-	group.looks = std::move(run.looks);
+	return true;
+}
+
+json Server::Impl::tellGroup(const std::string& key, Group& group, const Result& result) {
 	Change change;
+	change.number = ++lastChange;
 	change.version = result.version;
 	change.patch = json::diff(group.value, result.value);
-	if(change.patch.empty()) return true;
+	if(change.patch.empty()) return json::object();
 	group.value = result.value;
 	for(const auto& [id, watch] : watches)
 		if(watch.group == key) watch.told(change);
-	return true;
+	if(!environment.observer) return json::object();
+	return {{"watchers", group.watches}, {"bytes", change.patch.dump().size()}};
 }
 
 void Server::Impl::endTopics() {
@@ -86,9 +96,11 @@ void Server::Impl::endTopics() {
 	std::erase_if(watches, [&](const auto& entry) {
 		if(entry.second.topic.empty() || hears(entry.second.viewer, entry.second.topic)) return false;
 		told.push_back(entry.second.told);
+		countWatches(entry.second.topic, -1);
 		return true;
 	});
 	Change change;
+	change.number = ++lastChange;
 	change.version = records().version();
 	change.ended = Refusal{.kind = RefusalKind::Behind, .message = "The server has changed: ask again."};
 	for(const auto& tell : told) tell(change);
@@ -104,8 +116,9 @@ Answer Server::watch(const Viewer& viewer, const Request& request, const std::st
 	Impl& impl = *impl_;
 	const lisp::Interpreter::Transient region(*impl.interpreter);
 	Session run = impl.sessionFor(viewer, request.trace);
+	run.binding = request.binding;
 	const Impl::Entered entered(impl, run);
-	return impl.answered(run, "watch", "", [&] {
+	return impl.answered(run, "watch " + request.name, "", [&] {
 		impl.checkCall(viewer, request);
 		const auto held = std::ranges::count_if(
 		    impl.watches, [&](const auto& entry) { return entry.second.connection == connection; });
@@ -145,6 +158,7 @@ Answer Server::watch(const Viewer& viewer, const Request& request, const std::st
 		}
 		id = ++impl.lastWatch;
 		impl.watches.emplace(id, std::move(watch));
+		impl.countWatches(request.name, 1);
 		return result;
 	});
 }
@@ -153,6 +167,7 @@ void Server::unwatch(std::uint64_t id) {
 	const auto found = impl_->watches.find(id);
 	if(found == impl_->watches.end()) return;
 	const auto group = impl_->groups.find(found->second.group);
+	impl_->countWatches(group == impl_->groups.end() ? found->second.topic : group->second.request.name, -1);
 	if(group != impl_->groups.end() && --group->second.watches == 0) impl_->groups.erase(group);
 	impl_->watches.erase(found);
 }
@@ -174,6 +189,7 @@ void Server::tell(const std::string& topic, const json& event) {
 	const lisp::Interpreter::Transient region(*impl.interpreter);
 	const Condition* when = impl.program->topicWhen(topic);
 	Change change;
+	change.number = ++impl.lastChange;
 	change.version = impl.records().version();
 	change.value = event;
 	for(const auto& [id, watch] : impl.watches) {

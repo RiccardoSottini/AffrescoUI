@@ -21,7 +21,7 @@ namespace affresco::conform {
 /// What a NetworkWay is handed.
 struct NetworkWayOptions {
 	std::string address{};                       ///< `https://osteria.example`: its origin, already allowed.
-	std::map<std::string, std::string> tokens{}; ///< Whom it speaks for, and the token that says so.
+	std::map<std::string, std::string> tokens{}; ///< Whom it speaks for, and the token or session that says so.
 	std::set<std::string> has{};                 ///< What is already so, of what a file needs.
 	std::chrono::milliseconds patience{10'000};  ///< The longest wait for an answer or an event.
 	std::chrono::milliseconds quiet{1'000};      ///< How long a stream may say nothing before it is taken as open:
@@ -47,6 +47,13 @@ public:
 	Said ask(const Asked& asked) override;
 	/// Waits for a stream's next event. @param stream The exchange's name for it. @return It, or std::nullopt.
 	std::optional<Told> next(const std::string& stream) override;
+	/// Whether the server says, at its known address, that it has the live binding. @return true if so.
+	bool live() override;
+	/// Sends a message (Way::say): a `hello` that says no way to sign in is given the token.
+	/// @param who Who. @param message It. @throws std::runtime_error With a sentence, if it can't be sent.
+	void say(const std::string& who, const json& message) override;
+	/// Waits for the next message on somebody's connection. @param who They. @return It, or std::nullopt.
+	std::optional<json> hear(const std::string& who) override;
 
 private:
 	/// A request under way.
@@ -56,6 +63,12 @@ private:
 		std::deque<Told> events;                     ///< A stream's events that nobody took yet.
 		std::unique_ptr<network::Transfer> transfer; ///< It.
 	};
+	/// A connection of the live binding.
+	struct Connected {
+		std::deque<json> heard;                     ///< What came and nobody took yet.
+		bool over = false;                          ///< Whether it has ended.
+		std::unique_ptr<network::WebSocket> socket; ///< It.
+	};
 	/// Waits until something is so. @param so Whether it is. @param most The longest wait. @return Whether it was.
 	bool until(const std::function<bool()>& so, std::chrono::milliseconds most) const;
 
@@ -63,6 +76,8 @@ private:
 	Turn turn_;                                                 ///< See Turn.
 	NetworkWayOptions options_;                                 ///< What it was handed.
 	std::map<std::string, std::shared_ptr<Exchanged>> streams_; ///< The streams, by the exchange's name for them.
+	std::map<std::string, std::shared_ptr<Connected>> connections_; ///< The live connections, by whose they are.
+	std::optional<std::string> path_; ///< Where the live binding is: "" if nowhere, std::nullopt before it was asked.
 };
 
 } // namespace affresco::conform

@@ -59,6 +59,12 @@ public:
 	AppServer(AppServer&&) = delete;
 	AppServer& operator=(AppServer&&) = delete;
 
+	/// Stops politely, before it is destroyed: no request waits any more for the main thread, which is this one, those
+	/// under way are answered, and each page's socket is closed as "going away", so that the page connects again.
+	/// @param most The longest wait.
+	/// @return Whether everything had ended by then.
+	bool drain(std::chrono::milliseconds most);
+
 	/// Gives each session its turn, and ends those whose time is over.
 	void turn() { pages_.turn(); }
 	/// How long turn() may wait.

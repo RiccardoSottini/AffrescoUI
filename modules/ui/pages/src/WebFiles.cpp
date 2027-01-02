@@ -3,7 +3,7 @@
 
 #include "affresco/pages/WebFiles.hpp"
 
-#include "Random.hpp" // the net module's own: the system's generator
+#include <affresco/net/Random.hpp>
 #include "io/Stb.hpp" // the imaging module's own: deflate
 
 #include <array>

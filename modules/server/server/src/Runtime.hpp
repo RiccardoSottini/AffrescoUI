@@ -67,6 +67,9 @@ struct Session {
 	std::string action = "read";        ///< `read`, or the command.
 	Doing doing = Doing::Reading;       ///< What it may do.
 	std::string trace;                  ///< The trace.
+	std::string binding;                ///< The way the call came, or "".
+	json said = json::object();         ///< What its span says besides.
+	std::set<std::string> noted;        ///< The rules said to have let it, once each.
 	std::int64_t now = 0;               ///< The time, the same for the whole run.
 	bool asSystem = false;              ///< What must hold is worked out: the rules of who may don't apply.
 	std::map<RecordName, json> records; ///< Records read, as stored; null: there is none.
@@ -113,6 +116,8 @@ struct Server::Impl {
 	std::map<std::string, Group> groups;                   ///< Watched queries, by what makes them the same.
 	std::map<std::uint64_t, Watch> watches;                ///< The watches, by number.
 	std::uint64_t lastWatch = 0;                           ///< The number given last.
+	std::map<std::string, std::size_t> watching;           ///< How many watch each query and topic.
+	std::uint64_t lastChange = 0;                          ///< The number of the last thing told (Change::number).
 
 	/// Makes a run the current one while it lives, with a budget of its own.
 	class Entered {
@@ -147,7 +152,14 @@ struct Server::Impl {
 	/// for the span. @param about The definition's sentence. @param body It.
 	/// @return The answer.
 	Answer answered(Session& run, const std::string& what, const std::string& about,
-	                const std::function<Result()>& body);
+	                const std::function<Result()>& body) const;
+	/// Tells the observer of something small, if there is one. @param what It. @param outcome How it went.
+	/// @param numbers Its numbers.
+	void note(const std::string& what, const std::string& outcome, const json& numbers = json::object()) const;
+	/// Tells the observer of a rule that lets the run do something, once. @param rule It.
+	void noteRule(const Rule& rule) const;
+	/// Counts those who watch. @param name The query or the topic. @param more How many more; negative for fewer.
+	void countWatches(const std::string& name, int more);
 	/// Checks what every call must pass before anything reads it: sign-in and size. @param viewer Who. @param request
 	/// What.
 	/// @throws Refused If it doesn't.
@@ -255,6 +267,9 @@ struct Server::Impl {
 	void tellWatches(const std::map<RecordName, Written>* written, const std::vector<std::string>* models);
 	/// Asks a watched query again, and tells what differs. @param key The group. @return false if it ended.
 	bool askAgain(const std::string& key);
+	/// Tells a group's watches what differs in its answer, if anything does. @param key The group. @param group It.
+	/// @param result The answer now. @return How many were told, and how large the patch is, for the observer.
+	json tellGroup(const std::string& key, Group& group, const Result& result);
 	/// Whether a viewer may hear a topic there is. @param viewer Who. @param topic The topic. @return true if so.
 	[[nodiscard]] bool hears(const Viewer& viewer, const std::string& topic) const;
 	/// Ends the watches of topics that are gone, or not for their viewers now.

@@ -7,6 +7,7 @@
 #include <affresco/core/Json.hpp>
 #include <affresco/server/Records.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -22,8 +23,14 @@ struct Span {
 	std::string about;                ///< The sentence of the definition it is about, or "".
 	std::int64_t started = 0;         ///< When, in ms since 1970.
 	std::int64_t microseconds = 0;    ///< How long, by the environment's stopwatch.
-	json attributes = json::object(); ///< More: `command`, `rows`, `rule`, `kind`. Never a private field.
-	std::string failure{};            ///< Why it failed, for whoever runs the server; "" if it didn't.
+	json attributes = json::object(); ///< More: `rule`, `kind`, `rows`, `watchers`, `bytes`. Never a private field.
+	std::string role{};               ///< A call: the first of the viewer's roles, or "".
+	std::string binding{};            ///< A call: the way it came (Request::binding), or "".
+	/// Why it failed, for a test or a case that failed; "" if it didn't. It may quote a value: never write it to a log.
+	std::string failure{};
+	/// Where it failed, for the log: `kind` (`program`, `store` or `engine`), and the `file`, `line` and `definition`
+	/// of a program, or the `code` of a store. Null if it didn't. It quotes nothing.
+	json failedAt = nullptr;
 };
 
 /// Who is told what a server does. Every call does nothing unless overridden; none may call the server back.
@@ -36,8 +43,23 @@ public:
 	Observer(Observer&&) = delete;
 	Observer& operator=(Observer&&) = delete;
 
-	/// A span ended. @param span It.
+	/// A span begins, inside those that have begun and haven't ended. @param span It: when, how long and why it failed
+	/// aren't known yet.
+	/// @return The trace it is part of from here on, in its answer and its journal entry too; "" to leave it as it is.
+	virtual std::string began(const Span& span) {
+		(void)span;
+		return {};
+	}
+	/// The span begun last ended. @param span It.
 	virtual void ended(const Span& span) { (void)span; }
+	/// Something happened inside what runs, too small to time.
+	/// @param what `rule ownTable`, `store main`, `journal`, `queue tickets`, `topic orderPlaced`.
+	/// @param outcome `may`, `holds`, `sent`, or "". @param numbers `reads`, `writes`, `entry`, `messages`.
+	virtual void noted(const std::string& what, const std::string& outcome, const json& numbers) {
+		(void)what, (void)outcome, (void)numbers;
+	}
+	/// How many watch a query or a topic now. @param name It. @param count How many.
+	virtual void watching(const std::string& name, std::size_t count) { (void)name, (void)count; }
 	/// The program wrote a line: `(log :info "A payment arrived." {...})`.
 	/// @param level `debug`, `info`, `warn` or `error`. @param message Its sentence. @param fields Its fields.
 	/// @param trace The trace.

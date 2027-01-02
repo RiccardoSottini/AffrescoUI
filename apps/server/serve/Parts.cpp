@@ -1,0 +1,52 @@
+/// @file
+/// The live binding of a served program, and the parts a server has (Serving.hpp).
+
+#include "Parts.hpp"
+
+#include <affresco/live/Binding.hpp>
+
+#include <optional>
+#include <utility>
+
+namespace affresco::serving {
+
+namespace {
+
+/// See liveBinding().
+class LivePart final : public Part {
+public:
+	void join(Running& running) override {
+		const std::string path = pathOf(*running.program, "live");
+		if(path.empty()) return;
+		live::Options options;
+		options.path = path;
+		options.messageKb = running.program->bounds().bodyKb;
+		binding_.emplace(running.home, running.signIn, std::move(options));
+		binding_->add(running.routes);
+		running.bindings["live"] = path;
+	}
+	void stopping() override {
+		if(binding_) binding_->moving();
+	}
+
+private:
+	std::optional<live::Binding> binding_; ///< Once joined, if it is served.
+};
+
+} // namespace
+
+std::string pathOf(const server::Program& program, const std::string& name) {
+	return program.server().options.value("serve", json::object()).value(name, "");
+}
+
+std::unique_ptr<Part> liveBinding() { return std::make_unique<LivePart>(); }
+
+std::vector<std::unique_ptr<Part>> usualParts() {
+	std::vector<std::unique_ptr<Part>> parts;
+	parts.push_back(liveBinding());
+	parts.push_back(httpBinding());
+	parts.push_back(work());
+	return parts;
+}
+
+} // namespace affresco::serving

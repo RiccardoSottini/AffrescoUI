@@ -1,7 +1,7 @@
 /// @file
 /// The RAII layer over SQLite (Sqlite.hpp).
 
-#include "Sqlite.hpp"
+#include "affresco/data/Sqlite.hpp"
 
 #include "affresco/data/Model.hpp"
 

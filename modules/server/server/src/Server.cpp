@@ -78,19 +78,46 @@ Session Server::Impl::sessionFor(const Viewer& viewer, const std::string& trace)
 	return made;
 }
 
-Answer Server::Impl::answered(Session& run, const std::string& what, const std::string& about,
-                              const std::function<Result()>& body) {
+namespace {
+
+/// The span of a call, begun. @param environment Whose observer is told: the run takes the trace it gives.
+/// @param run Whose. @param what Its name. @param about Its sentence. @return It.
+Span spanOf(const Environment& environment, Session& run, const std::string& what, const std::string& about) {
 	Span span;
 	span.name = what;
 	span.trace = run.trace;
 	span.about = about;
 	span.started = run.now;
+	span.role = run.viewer.roles.empty() ? "" : run.viewer.roles.front();
+	span.binding = run.binding;
+	if(!environment.observer) return span;
+	if(std::string trace = environment.observer->began(span); !trace.empty()) span.trace = run.trace = std::move(trace);
+	return span;
+}
+
+/// Where something failed, without its text, which may quote a value. @param error What was thrown. @return It
+/// (Span::failedAt).
+json placeOf(const std::exception& error) {
+	if(const auto* lisp = dynamic_cast<const lisp::LispError*>(&error))
+		return {
+		    {"kind", "program"}, {"file", lisp->file()}, {"line", lisp->line()}, {"definition", lisp->definition()}};
+	if(const auto* data = dynamic_cast<const data::DataError*>(&error))
+		return {{"kind", "store"}, {"code", data->code()}};
+	return {{"kind", "engine"}};
+}
+
+} // namespace
+
+Answer Server::Impl::answered(Session& run, const std::string& what, const std::string& about,
+                              const std::function<Result()>& body) const {
+	Span span = spanOf(environment, run, what, about);
 	const std::int64_t from = environment.stopwatch ? environment.stopwatch() : 0;
 	std::optional<Answer> answer;
-	const auto refused = [&](Refusal refusal, const std::string& failure) {
+	const auto refused = [&](Refusal refusal, const std::exception& error) {
 		if(refusal.kind ==
 		   RefusalKind::Failed) { // whoever runs the server is told why; the caller, which trace to quote
-			span.failure = failure;
+			span.failure = error.what();
+			span.failedAt = placeOf(error);
 			refusal = {.kind = RefusalKind::Failed, .message = "The server couldn't do this, and nothing was written."};
 			refusal.trace = run.trace;
 		}
@@ -107,18 +134,35 @@ Answer Server::Impl::answered(Session& run, const std::string& what, const std::
 	try {
 		answer = body();
 	} catch(const Refused& error) {
-		refused(error.refusal(), error.what());
+		refused(error.refusal(), error);
 	} catch(const lisp::LispError& error) {
-		if(run.refused) refused(*run.refused, run.refused->message);
+		if(run.refused) refused(*run.refused, error);
 		else if(error.exhausted())
-			refused({.kind = RefusalKind::Limit, .message = "This takes more work than one call may."}, error.what());
-		else refused({.kind = RefusalKind::Failed, .message = ""}, error.what());
+			refused({.kind = RefusalKind::Limit, .message = "This takes more work than one call may."}, error);
+		else refused({.kind = RefusalKind::Failed, .message = ""}, error);
 	} catch(const std::exception& error) {
-		refused({.kind = RefusalKind::Failed, .message = ""}, error.what());
+		refused({.kind = RefusalKind::Failed, .message = ""}, error);
 	}
 	span.microseconds = environment.stopwatch ? environment.stopwatch() - from : 0;
+	span.attributes.update(run.said);
 	if(environment.observer) environment.observer->ended(span);
 	return std::move(*answer);
+}
+
+void Server::Impl::note(const std::string& what, const std::string& outcome, const json& numbers) const {
+	if(environment.observer) environment.observer->noted(what, outcome, numbers);
+}
+
+void Server::Impl::noteRule(const Rule& rule) const {
+	if(environment.observer && session->noted.insert(rule.name).second) note("rule " + rule.name, "may");
+}
+
+void Server::Impl::countWatches(const std::string& name, int more) {
+	std::size_t& count = watching[name];
+	count =
+	    more < 0 ? count - std::min(count, static_cast<std::size_t>(-more)) : count + static_cast<std::size_t>(more);
+	if(environment.observer) environment.observer->watching(name, count);
+	if(count == 0) watching.erase(name);
 }
 
 namespace {
@@ -203,6 +247,43 @@ void Server::Impl::checkArguments(const std::vector<Argument>& arguments, json& 
 	session->letting.clear();
 }
 
+namespace {
+
+/// A stage of a run that is timed: the observer is told when it begins, and when it goes out of scope.
+class Stage {
+public:
+	/// Begins one. @param environment Whose observer. @param run The run. @param definition What runs.
+	Stage(const Environment& environment, const Session& run, const Definition& definition)
+	    : environment_(environment) {
+		if(!environment_.observer) return;
+		span_.name = definition.kind.substr(3) + " " + definition.name;
+		span_.trace = run.trace;
+		span_.about = definition.about;
+		span_.started = run.now;
+		(void)environment_.observer->began(span_);
+		if(environment_.stopwatch) from_ = environment_.stopwatch();
+	}
+	// NOLINTNEXTLINE(bugprone-exception-escape): only running out of memory escapes, which ends the program anyway
+	~Stage() {
+		if(!environment_.observer) return;
+		if(environment_.stopwatch) span_.microseconds = environment_.stopwatch() - from_;
+		environment_.observer->ended(span_);
+	}
+	Stage(const Stage&) = delete;
+	Stage& operator=(const Stage&) = delete;
+	Stage(Stage&&) = delete;
+	Stage& operator=(Stage&&) = delete;
+	/// Says that it refused the call. @param kind Why.
+	void refused(RefusalKind kind) { span_.attributes["kind"] = nameOf(kind); }
+
+private:
+	const Environment& environment_; ///< Whose observer.
+	Span span_;                      ///< What is told.
+	std::int64_t from_ = 0;          ///< When it began, by the stopwatch.
+};
+
+} // namespace
+
 void Server::Impl::before(Verb verb, const Definition& definition, const std::vector<Argument>& arguments,
                           json& values) {
 	for(const Middleware& middleware : program->middleware()) {
@@ -212,6 +293,7 @@ void Server::Impl::before(Verb verb, const Definition& definition, const std::ve
 			   return middleware.roles.contains(role);
 		   }))
 			continue;
+		Stage stage(environment, *session, middleware);
 		const json call = {{"verb", nameOf(verb)}, {"name", definition.name}, {"arguments", values}};
 		json returned;
 		try {
@@ -219,6 +301,7 @@ void Server::Impl::before(Verb verb, const Definition& definition, const std::ve
 		} catch(const lisp::LispError&) {
 			if(!session->refused || session->refused->kind != RefusalKind::Rule || !session->refused->message.empty())
 				throw;
+			stage.refused(RefusalKind::Rule);
 			throw Refused({.kind = RefusalKind::Rule,
 			               .message = middleware.about,
 			               .at = "",
@@ -237,6 +320,7 @@ void Server::Impl::before(Verb verb, const Definition& definition, const std::ve
 Answer Server::Impl::runCommand(const Viewer& viewer, const Request& request) {
 	Session run = sessionFor(viewer, request.trace);
 	run.action = request.name;
+	run.binding = request.binding;
 	const Entered entered(*this, run);
 	const auto found = program->commands().find(request.name);
 	const bool offered = found != program->commands().end() && program->offers(found->second, viewer.roles);
@@ -249,9 +333,10 @@ Answer Server::Impl::runCommand(const Viewer& viewer, const Request& request) {
 				refuse(RefusalKind::Shape, "This key was used for something else.", "key");
 			return Result{.value = first->result, .version = first->version, .undo = first->undo, .again = true};
 		}
-		return command(found->second, request);
+		Result done = command(found->second, request);
+		tellWatches(&run.written, nullptr); // it is kept: nothing here can refuse it any more
+		return done;
 	});
-	if(const Result* done = std::get_if<Result>(&answer); done && !done->again) tellWatches(&run.written, nullptr);
 	return answer;
 }
 
@@ -269,6 +354,8 @@ Server::~Server() = default;
 
 const Program& Server::program() const noexcept { return *impl_->program; }
 
+std::uint64_t Server::version() const { return impl_->records().version(); }
+
 void Server::use(std::shared_ptr<const Program> program) {
 	Records& store = impl_->storeOf(*program);
 	std::unique_ptr<lisp::Interpreter> next = impl_->loaded(*program);
@@ -285,6 +372,7 @@ Answer Server::call(const Viewer& viewer, const Request& request) {
 	const lisp::Interpreter::Transient region(*impl_->interpreter);
 	if(request.verb == Verb::Run) return impl_->runCommand(viewer, request);
 	Session run = impl_->sessionFor(viewer, request.trace);
+	run.binding = request.binding;
 	const Impl::Entered entered(*impl_, run);
 	const auto query = impl_->program->queries().find(request.name);
 	const bool known = query != impl_->program->queries().end();

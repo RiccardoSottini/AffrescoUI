@@ -3,7 +3,6 @@ add_library(affrescoui_server_work
 	src/CloudEvent.cpp
 	src/Connections.cpp
 	src/Exchanges.cpp
-	src/Names.cpp
 	src/Performing.cpp
 	src/WorkCases.cpp
 	src/Works.cpp)

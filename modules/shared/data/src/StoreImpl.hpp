@@ -4,7 +4,7 @@
 /// data::Store::Impl: the connection, the cached models and the pieces the store's files share: reading and
 /// writing rows, the journal, checks of references and uniqueness.
 
-#include "Sqlite.hpp"
+#include "affresco/data/Sqlite.hpp"
 
 #include "affresco/data/Store.hpp"
 

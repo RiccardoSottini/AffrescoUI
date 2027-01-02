@@ -1,0 +1,10 @@
+{"note":"The live binding, after a connection drops: the watch says which version it last saw, and is told what changed since, which is nothing."}
+{"needs":"the records"}
+{"from":"guest","type":"hello","protocol":1,"client":"guest"}
+{"from":"server","type":"welcome","viewer":{"id":"<the guest>"},"version":"<the version>"}
+{"from":"guest","type":"watch","id":1,"query":"menu","with":{"course":"main"}}
+{"from":"server","type":"result","id":1,"version":"<the version>","value":[{"id":"dish_carbonara"}]}
+{"from":"guest","type":"hello","protocol":1,"client":"guest"}
+{"from":"server","type":"welcome","viewer":{"id":"<the guest>"},"version":"<the version>"}
+{"from":"guest","type":"watch","id":1,"query":"menu","with":{"course":"main"},"since":"<the version>"}
+{"from":"server","type":"change","id":1,"version":"<the version>","patch":[]}

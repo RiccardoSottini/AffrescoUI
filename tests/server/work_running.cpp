@@ -8,6 +8,7 @@
 #include <affresco/server/Exchanges.hpp>
 #include <affresco/server/WorkCases.hpp>
 #include <affresco/server/Works.hpp>
+#include <affresco/server/Watched.hpp>
 #include <affresco/telemetry/MemorySink.hpp>
 
 #include <algorithm>

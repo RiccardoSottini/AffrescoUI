@@ -41,3 +41,9 @@ node_modules/
 
 # Coverage profiles a run of an instrumented build leaves where it ran
 *.profraw
+
+# What `affrescoui serve` keeps beside an app: its records, and a laptop's secrets
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.secrets.lisp

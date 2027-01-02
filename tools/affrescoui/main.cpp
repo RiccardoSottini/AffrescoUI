@@ -70,14 +70,30 @@ constexpr std::array<Command, 8> screenCommands() {
 }
 
 #ifdef AFFRESCOUI_CLI_SITE
-/// The commands of what a computer serves and a browser doesn't: an app as web pages, and a server's conformance.
+/// The commands of what a computer serves and a browser doesn't: an app as web pages, an app's server, and
+/// a server's conformance.
 /// @return Them, in the order help lists them.
-constexpr std::array<Command, 2> siteCommands() {
+constexpr std::array<Command, 5> siteCommands() {
 	return {{
 	    {"site", "<app> -o FOLDER [--network ORIGIN]",
 		 "Write an app's first view as pages for any web server, one for each of its languages, with no script; "
 		 "--network lets its connections reach an address while they are made",
 		 writeSite},
+	    {"serve",
+		 "<app> [--infrastructure laptop] [--data FILE] [--listen ADDRESS:PORT] [--allow-remote] [--url URL] "
+		 "[--given FILE] [--answers FILE]... [--connection NAME=URL]... [--private-host HOST]...",
+		 "Run an app's server on this machine until it is told to stop: its records in one file beside the app, at "
+		 "127.0.0.1:7420; --given: the records a new store begins with; --answers: what other systems answer, so "
+		 "that no call leaves the process",
+		 serveServer},
+	    {"grant",
+		 "<app> --code ID | --token ID [--name NAME=VALUE]... [--role ROLE]... [--hours N] [--note TEXT] | --list | "
+		 "--take-back PLACE [--data FILE]",
+		 "Let someone enter an app's server: prints their code or token, once; --list says who may, --take-back ends "
+		 "it",
+		 grantEntry},
+	    {"trace", "<app> <record | trace> [--data FILE]",
+		 "Tell what an app's server did that wrote a record: each call, the rules it met and who was told", printTrace},
 	    {"conform", "<address> [file | folder]... [--tokens FILE] [--has \"NEED; NEED\"]",
 		 "Play the standard's recorded exchanges against a server: what is sent, and what must come back; --tokens is "
 		 "a "

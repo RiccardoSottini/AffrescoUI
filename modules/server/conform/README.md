@@ -11,6 +11,7 @@ server: only `core`. Target: `affrescoui::conform`; the command is `affrescoui c
 | `NetworkWay.hpp` | A `Way` to an address, over a `network::Network` |
 
 A file that a `Way` can't play is skipped and says why, and is never counted as kept: it needs something no message brings
-about, nobody is signed in for a role, or it has lines of the live binding.
+about, nobody is signed in for a role, or it has lines of the live binding and the way has none.
 
-Tests: `tests/server/conform.cpp`, which plays every file in memory, and over the loopback.
+Tests: `tests/server/conform.cpp`, which plays the files in memory, over the loopback, and against the example served
+whole; `tests/server/conform_osteria.py`, which plays them with the command against `affrescoui serve`.

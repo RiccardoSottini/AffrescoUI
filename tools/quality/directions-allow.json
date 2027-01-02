@@ -57,7 +57,6 @@
 			"modules/ui/screen/src/Png.hpp": "writes pictures with the library's own PNG writer"
 		},
 		"modules/ui/pages": {
-			"modules/shared/net/src/Random.hpp": "names a visitor's session with the system's random bytes",
 			"modules/ui/imaging/src/io/Stb.hpp": "writes the pictures of a page",
 			"modules/ui/render/src/detail/Utf8.hpp": "reads the text of a page's fonts"
 		}

@@ -84,6 +84,7 @@ std::optional<std::set<std::string>> Server::Impl::visible(const std::string& mo
 	for(const Rule* rule : rulesFor(model)) {
 		if(rule->holds && !holds(*rule->holds, facts).value_or(false)) continue;
 		any = true;
+		noteRule(*rule);
 		if(rule->fields) fields.insert(rule->fields->begin(), rule->fields->end());
 		else fields.insert("*");
 	}
@@ -194,7 +195,7 @@ void Server::Impl::mayWrite(const std::string& model, const json& was, const jso
 		// The record must be the viewer's to change, and still be so after
 		const bool before = was.is_null() || !rule->holds || holds(*rule->holds, factsOf(model, was)).value_or(false);
 		const bool after = it.is_null() || !rule->holds || holds(*rule->holds, factsOf(model, it)).value_or(false);
-		if(before && after) return;
+		if(before && after) return noteRule(*rule);
 		nearest = rule;
 	}
 	if(!was.is_null() && !visible(model, was)) refuseMissing("");
@@ -212,9 +213,11 @@ void Server::Impl::checkHolds() {
 	const std::map<RecordName, Written> all = session->written; // rules read records, and never write them
 	for(const Rule& rule : program->rules()) {
 		if(rule.says == Rule::Kind::May) continue;
+		bool looked = false;
 		for(const auto& [name, change] : all) {
 			if(change.was.is_null() && change.it.is_null()) continue; // made and deleted in one run
 			if(!rule.models.empty() && !std::ranges::contains(rule.models, name.first)) continue;
+			looked = true;
 			const bool gone = change.it.is_null();
 			if(gone && rule.says == Rule::Kind::Always) continue;
 			const json& it = gone ? change.was : change.it;
@@ -232,6 +235,7 @@ void Server::Impl::checkHolds() {
 			               .mustHold = true,
 			               .instead = rule.instead});
 		}
+		if(looked) note("rule " + rule.name, "holds");
 	}
 	session->facts = json::object();
 	session->asSystem = before;

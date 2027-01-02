@@ -125,6 +125,12 @@ AppServer::AppServer(Executor& loop, Application& application, const AppServerOp
 	listener_ = std::make_unique<http::Server>(std::move(routes), listenerOf(options));
 }
 
+bool AppServer::drain(std::chrono::milliseconds most) {
+	alive_.reset(); // a page that arrives now has nobody to open it
+	pages_.close();
+	return listener_->drain(most);
+}
+
 AppServer::~AppServer() {
 	alive_.reset();
 	pages_.close(); // a request that waits for the main thread, this one, is answered

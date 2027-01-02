@@ -78,6 +78,7 @@ struct Request {
 	std::string key;                    ///< Run: the caller's key. The same key gets the first answer again.
 	std::optional<std::uint64_t> since; ///< Watch: the version last seen.
 	std::string trace;                  ///< The trace it is part of, or "".
+	std::string binding;                ///< The way it came (`live`, `http`...), for telemetry; "": from the server.
 };
 
 /// What a call that wasn't refused is answered.

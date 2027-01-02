@@ -31,7 +31,8 @@ enum class LineKind : std::uint8_t {
 	Request, ///< `{"from": "guest", "method": "GET", "path": ...}`: a request over HTTP.
 	Answer,  ///< `{"from": "server", "status": 200, "body": ...}`: its answer.
 	Event,   ///< `{"from": "server", "stream": "order", "event": "change", "data": ...}`: an event of a stream.
-	Live     ///< `{"from": ..., "type": ...}`: a message of the live binding.
+	Live     ///< `{"from": "guest", "type": "read", ...}`: a message of the live binding. From the
+	         ///< server, `"to"` says whose connection it comes on: else that of whoever spoke last.
 };
 
 /// One line.

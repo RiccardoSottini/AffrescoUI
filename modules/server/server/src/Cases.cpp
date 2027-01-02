@@ -224,7 +224,7 @@ CaseOutcome play(const std::shared_ptr<const Program>& program, const Case& play
 	environment.stores.emplace("main", openRecords(records));
 	environment.observer = last;
 	Server server(program, std::move(environment));
-	if(std::string why = give(*program, records, played.given); !why.empty())
+	if(const std::string why = give(*program, records, played.given); !why.empty())
 		return {.holds = false, .got = "", .why = "its :given can't be stored: " + why};
 	const Answer answer = server.call(played.viewer, played.request);
 	const auto* refusal = std::get_if<Refusal>(&answer);

@@ -151,7 +151,14 @@ std::uint64_t Server::Impl::commit(const data::RunNote& note) {
 	kept.commit = program->commit();
 	kept.trace = session->trace;
 	const std::uint64_t version = records().commit(kept, session->messages);
-	if(!session->messages.empty() && environment.observer) environment.observer->queued();
+	if(!environment.observer) return version;
+	this->note("store " + (program->models().empty() ? "main" : program->models().begin()->second.store), "",
+	           {{"reads", session->records.size()}, {"writes", session->written.size()}});
+	this->note("journal", "", {{"entry", version}});
+	std::map<std::string, std::size_t> sent;
+	for(const data::Message& message : session->messages) ++sent[message.kind + " " + message.name];
+	for(const auto& [what, count] : sent) this->note(what, "sent", {{"messages", count}});
+	if(!session->messages.empty()) environment.observer->queued();
 	return version;
 }
 

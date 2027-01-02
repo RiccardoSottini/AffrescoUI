@@ -112,6 +112,7 @@ Exit conformCommand(std::span<const std::string_view> args) {
 	server::MainLoop loop;
 	net::Client client(loop);
 	if(const auto error = client.allow(url->origin())) throw UsageError(*error);
+	if(const auto error = client.allow("ws" + url->origin().substr(4))) throw UsageError(*error); // the live binding
 	const auto turn = [&loop](std::chrono::milliseconds most) { (void)loop.turn(most); };
 	const std::map<std::string, std::string> tokens = tokensOf(arguments.value("--tokens"));
 	const std::set<std::string> has = needsOf(arguments.value("--has").value_or(""));

@@ -2,6 +2,7 @@
 /// The conformance files (tests/exchanges), read, compared, and each played against the example's server.
 
 #include "ApiHarness.hpp"
+#include "Served.hpp"
 
 #include <affresco/conform/NetworkWay.hpp>
 #include <affresco/conform/Player.hpp>
@@ -87,7 +88,9 @@ public:
 	[[nodiscard]] bool speaksFor(const std::string& who) const override { return who == "guest" || who == "kitchen"; }
 	/// Brings something about. @param need What. @return Whether it is so.
 	bool arrange(const std::string& need) override {
-		if(need == "the records" || need == "an hour when the kitchen takes orders") return true;
+		static const std::set<std::string> already = {"the records", "an hour when the kitchen takes orders",
+		                                              "a server that was given the secret paymentsKey"};
+		if(already.contains(need)) return true;
 		if(need == "an hour when the kitchen takes no orders") {
 			*api_.room.clock -= std::int64_t{12} * 3600 * 1000;
 			return true;
@@ -164,6 +167,7 @@ std::string faultOf(const std::string& text) {
 TEST_CASE("conform: every file is kept by the example's server") {
 	std::set<std::string> kinds;
 	for(const std::filesystem::path& path : files()) {
+		if(path.parent_path().filename() == "live") continue; // over a socket, below
 		const conform::Exchange exchange = conform::readExchange(path.filename().string(), textOf(path));
 		CHECK_FALSE(exchange.about.empty());
 		InMemory way;
@@ -192,11 +196,13 @@ TEST_CASE("conform: over the network, what is so there is kept, and the rest is 
 	REQUIRE_FALSE(client.allow(address).has_value());
 	std::set<std::string> skipped;
 	for(const std::filesystem::path& path : files()) {
+		if(path.parent_path().filename() == "live") continue; // nothing answers there
 		const conform::Exchange exchange = conform::readExchange(path.filename().string(), textOf(path));
 		conform::NetworkWay way(client, [&](std::chrono::milliseconds most) { tasks.turn(most); },
 		                        {.address = address,
 		                         .tokens = {{"guest", exchange.name.contains("later") ? "table-8" : "table-7"}},
-		                         .has = {"the records", "an hour when the kitchen takes orders"},
+		                         .has = {"the records", "an hour when the kitchen takes orders",
+		                                 "a server that was given the secret paymentsKey"},
 		                         .patience = std::chrono::seconds(20),
 		                         .quiet = std::chrono::milliseconds(300)});
 		conform::Names values([&, count = 0] mutable { return exchange.name + std::to_string(++count); });
@@ -206,6 +212,39 @@ TEST_CASE("conform: over the network, what is so there is kept, and the rest is 
 		if(played.how == conform::Played::How::Skipped) skipped.insert(exchange.name);
 	}
 	CHECK(skipped == std::set<std::string>{"refused-behind.jsonl", "refused-failed.jsonl", "refused-rule-may.jsonl"});
+}
+
+TEST_CASE("conform: the example, served whole, keeps every file that its address can be asked for") {
+	const json records = json::parse(textOf(std::filesystem::path(AFFRESCOUI_EXCHANGES) / "records.json"));
+	serving::test::Evening osteria({}, records["dishes"]);
+	const std::string device = osteria.device();
+	Tasks tasks;
+	net::Client client(tasks);
+	const std::string address = "127.0.0.1:" + std::to_string(osteria.serving->port());
+	REQUIRE_FALSE(client.allow("http://" + address).has_value());
+	REQUIRE_FALSE(client.allow("ws://" + address).has_value());
+	std::map<std::string, std::string> skipped;
+	for(const std::filesystem::path& path : files()) {
+		const conform::Exchange exchange = conform::readExchange(path.filename().string(), textOf(path));
+		if(exchange.name.contains("later")) osteria.clock += 60'000; // a whole minute's calls are its own
+		conform::NetworkWay way(client, [&](std::chrono::milliseconds most) { tasks.turn(most); },
+		                        {.address = "http://" + address,
+		                         .tokens = {{"guest", device}, {"kitchen", osteria.token}},
+		                         .has = {"the records", "an hour when the kitchen takes orders",
+		                                 "a server that was given the secret paymentsKey"},
+		                         .patience = std::chrono::seconds(20),
+		                         .quiet = std::chrono::milliseconds(300)});
+		conform::Names values([&, count = 0] mutable { return path.string() + std::to_string(++count); });
+		const conform::Played played = conform::play(exchange, way, std::move(values));
+		CHECK_MESSAGE(played.how != conform::Played::How::Broken,
+		              path.string() << ": line " << played.line << ": " << played.why);
+		if(played.how == conform::Played::How::Skipped) skipped[exchange.name] = played.why;
+		if(exchange.name.contains("later")) osteria.clock += 60'000;
+	}
+	CHECK(skipped.size() == 3);
+	CHECK(skipped.contains("refused-rule-may.jsonl")); // another hour: the command's test asks a server at one
+	CHECK(skipped.contains("refused-failed.jsonl"));   // another secret: the same
+	CHECK(skipped.contains("refused-behind.jsonl"));   // another program: played in memory, above
 }
 
 TEST_CASE("conform: a line that is no message is refused, with its place") {

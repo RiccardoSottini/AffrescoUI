@@ -214,6 +214,10 @@ if(AFFRESCOUI_PHONE)
 	add_subdirectory(apps/ui/player) # the player: the example apps on a phone, and joining one that runs on a computer
 endif()
 
+if(AFFRESCOUI_WHOLE_SERVER)
+	add_subdirectory(apps/server/serve) # a server in Lisp, served: `affrescoui serve`, and affrescoui_serve
+endif()
+
 if(AFFRESCOUI_BOTH_SIDES)
 	add_subdirectory(apps/server) # its pages joined to the listener: a library, built where something uses it
 endif()

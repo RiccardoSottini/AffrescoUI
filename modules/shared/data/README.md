@@ -14,6 +14,7 @@ the amalgamation compiled in, `cmake/AffrescoUISqlite.cmake`).
 | Header | Offers |
 |---|---|
 | `Model.hpp` | `parseModels` (the `models` section: fields of type string, number, integer, boolean, date, dateTime, enum, reference, list, object and map; required, default, unique, bounds; seed, importFrom), `validateRecord`, `validateValue`, `schemaOf` (a model as typed-state JSON Schema, what the checker reads), `isName`, `isRecordId`, `DataError` (with a `code`), `Limits` |
+| `Sqlite.hpp` | The RAII layer over SQLite (`sql::Database`, `sql::Statement`, `sql::Transaction`), for a module that keeps tables of its own in a store's file |
 | `Changes.hpp` | `compareModels`: what a model change does to the stored records, `ChangeClass` compatible, transforming or destructive, each change as a line; `migrationsFrom` |
 | `Migration.hpp` | `parseMigration`, `migrationsOf`; the steps rename, convert, fill, drop, split and merge, `applyStep`, `inverseOf` (a drop's inverse restores from the archive), `seedFields` (a seed written for the first version, migrated), `describe` |
 | `Query.hpp` | `parseQuery`: `from`, `where` (field comparisons `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `contains`, `startsWith`, and `any` groups), `sort`, `limit`, `offset`, `count`; with `Reach::References`, for a server's own conditions, also through references (`order.table`) and in `all` and `none` groups |
@@ -67,7 +68,7 @@ changes nothing.
 ```
 include/affresco/data/  Model.hpp, Changes.hpp, Migration.hpp, Query.hpp, Store.hpp, Csv.hpp
 src/
-  Sqlite.hpp / .cpp     the RAII layer over SQLite: connection, statements, transactions (savepoints), copies
+  Sqlite.cpp            the RAII layer over SQLite: connection, statements, transactions (savepoints), copies
   Model.cpp             reading models, checking records
   Changes.cpp           classifying model changes
   Migration.cpp         reading and applying migrations, inverses, seeds

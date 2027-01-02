@@ -3,6 +3,7 @@
 
 #include "affresco/conform/Player.hpp"
 
+#include <stdexcept>
 #include <utility>
 
 namespace affresco::conform {
@@ -31,9 +32,9 @@ public:
 		case LineKind::Event:
 			return event(line);
 		case LineKind::Live:
-			break;
+			return way_.live() ? live(line) : skipped(line, "the live binding isn't played here");
 		}
-		return Played{.how = How::Skipped, .line = line.number, .why = "the live binding isn't played here"};
+		return std::nullopt;
 	}
 
 private:
@@ -101,12 +102,40 @@ private:
 		return std::nullopt;
 	}
 
+	/// Sends a message of the live binding, or compares the next one. @param line The line.
+	/// @return What stops the file, or std::nullopt.
+	std::optional<Played> live(const Line& line) {
+		json message = line.message;
+		const auto from = message["from"].get<std::string>();
+		const std::string to = message.value("to", speaker_);
+		message.erase("from");
+		message.erase("to");
+		if(from != "server") {
+			if(from != "nobody" && !way_.speaksFor(from)) return skipped(line, "nobody is signed in as " + from);
+			speaker_ = from;
+			way_.say(from, names_.filled(message));
+			return std::nullopt;
+		}
+		const std::optional<json> heard = way_.hear(to);
+		if(!heard) return broken(line, "no message came to " + to);
+		if(auto what = names_.differs(message, *heard, "message"))
+			return broken(line, std::move(*what) + ", in " + heard->dump().substr(0, 300));
+		return std::nullopt;
+	}
+
 	Way& way_;                 ///< The way to the server.
 	Names names_;              ///< The values.
 	std::optional<Said> said_; ///< The answer that no line has looked at yet.
+	std::string speaker_;      ///< Who last sent a message of the live binding.
 };
 
 } // namespace
+
+void Way::say(const std::string& who, const json& /*message*/) {
+	throw std::runtime_error(who + " has no connection here");
+}
+
+std::optional<json> Way::hear(const std::string& /*who*/) { return std::nullopt; }
 
 Played play(const Exchange& exchange, Way& way, Names names) {
 	Player player(way, std::move(names));

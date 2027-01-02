@@ -11,7 +11,7 @@ inside).
 
 | Header | Offers |
 |---|---|
-| `Works.hpp` | `Works`: `turn` (does what is due), `next` (when there is more), `inFlight` (the workflows another program would find running), `sendAgain`; `WorksOptions`, `Faults`, `waitAfter`, `telemetryNames` |
+| `Works.hpp` | `Works`: `turn` (does what is due), `next` (when there is more), `inFlight` (the workflows another program would find running), `sendAgain`; `WorksOptions`, `Faults`, `waitAfter` |
 | `Connections.hpp` | `Connections`: `build` and `call` make `(request "payments.charge" ...)` an HTTP call; `OutgoingCall`, `Reply`, `CallFailed`, `readReply`; `Exchange`, the function that sends one |
 | `Exchanges.hpp` | `networkExchange` (the network, over TLS), `Answers` (answers written down in a file, for cases) |
 | `CloudEvent.hpp` | `CloudEvent`, `eventOf` (a topic's message as a CloudEvent 1.0), `readEvent` (one from another server) |

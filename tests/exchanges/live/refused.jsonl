@@ -1,0 +1,21 @@
+{"note":"The live binding, refused: each call with its id, its kind and a sentence, and the connection goes on."}
+{"needs":"the records"}
+{"needs":"an hour when the kitchen takes orders"}
+{"from":"nobody","type":"hello","protocol":1,"client":"guest","code":"<new code>"}
+{"from":"server","type":"refused","kind":"signIn","message":"<why nobody may>"}
+{"from":"guest","type":"hello","protocol":1,"client":"guest"}
+{"from":"server","type":"welcome"}
+{"from":"guest","type":"read","id":1,"node":"order_of_another"}
+{"from":"server","type":"refused","id":1,"kind":"missing","message":"<why>","at":"node"}
+{"from":"guest","type":"read","id":2,"node":"dish_secret"}
+{"from":"server","type":"refused","id":2,"kind":"missing","message":"<why>","at":"node"}
+{"from":"guest","type":"run","id":3,"command":"setPrice","key":"<new key>","with":{"dish":"dish_carbonara","price":1}}
+{"from":"server","type":"refused","id":3,"kind":"missing","at":"command"}
+{"from":"guest","type":"run","id":4,"command":"placeOrder","key":"<new key 2>","with":{"lines":[{"dish":"dish_carbonara","count":0}]}}
+{"from":"server","type":"refused","id":4,"kind":"shape","at":"with.lines[0].count"}
+{"from":"guest","type":"run","id":5,"command":"placeOrder","key":"<new key 3>","with":{"lines":[{"dish":"dish_tiramisu","count":1}]}}
+{"from":"server","type":"refused","id":5,"kind":"rule","rule":"neverOversell","message":"A dish is never ordered when none is left."}
+{"from":"guest","type":"dance","id":6}
+{"from":"server","type":"refused","id":6,"kind":"shape"}
+{"from":"guest","type":"read","id":7,"query":"menu","with":{"course":"main"},"pull":["price"]}
+{"from":"server","type":"result","id":7,"value":[{"id":"dish_carbonara","price":1400}]}

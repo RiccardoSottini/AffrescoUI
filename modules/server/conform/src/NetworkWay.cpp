@@ -93,4 +93,51 @@ std::optional<Told> NetworkWay::next(const std::string& stream) {
 	return told;
 }
 
+bool NetworkWay::live() {
+	if(!path_) {
+		const Said said = ask({.who = "nobody", .method = "GET", .path = "/.well-known/affrescoui"});
+		const json bindings = said.body.is_object() ? said.body.value("bindings", json::object()) : json::object();
+		const json path = bindings.is_object() ? bindings.value("live", json()) : json();
+		// a path, never another server's address
+		const bool one = path.is_string() && path.get_ref<const std::string&>().starts_with('/');
+		path_ = one ? path.get<std::string>() : std::string();
+	}
+	return !path_->empty();
+}
+
+void NetworkWay::say(const std::string& who, const json& message) {
+	json said = message;
+	if(message.value("type", json()) == "hello") {
+		if(!live()) throw std::runtime_error("the server has no live binding");
+		const bool signs = message.contains("code") || message.contains("token") || message.contains("session");
+		if(!signs && who != "nobody") said["token"] = options_.tokens.at(who);
+		const auto made = std::make_shared<Connected>();
+		const std::weak_ptr<Connected> held = made; // the socket is in it, and its handlers in the socket
+		network::SocketHandlers handlers;
+		handlers.message = [held](const std::string& text) {
+			if(const auto to = held.lock()) to->heard.push_back(bodyOf(text));
+		};
+		handlers.closed = [held](const std::optional<network::Failure>&) {
+			if(const auto to = held.lock()) to->over = true;
+		};
+		connections_[who] = made; // http://… and https://… are ws://… and wss://… here
+		made->socket =
+		    network_.connect("ws" + options_.address.substr(4) + path_.value_or(""), {}, std::move(handlers));
+	}
+	const auto found = connections_.find(who);
+	if(found == connections_.end()) throw std::runtime_error(who + " hasn't said hello");
+	if(!found->second->socket->send(said.dump())) throw std::runtime_error("the connection of " + who + " has ended");
+}
+
+std::optional<json> NetworkWay::hear(const std::string& who) {
+	const auto found = connections_.find(who);
+	if(found == connections_.end()) return std::nullopt;
+	Connected& connected = *found->second;
+	(void)until([&] { return !connected.heard.empty() || connected.over; }, options_.patience);
+	if(connected.heard.empty()) return std::nullopt;
+	json heard = std::move(connected.heard.front());
+	connected.heard.pop_front();
+	return heard;
+}
+
 } // namespace affresco::conform
