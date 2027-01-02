@@ -40,7 +40,7 @@ std::ptrdiff_t ended(const Table& table, std::string_view outcome) {
 	TableQuery all;
 	all.limit = 100'000;
 	return std::ranges::count_if(table.read(tracesTable, all),
-	                             [&](const json& record) { return record.at("outcome") == outcome; });
+	                             [&](const json& record) { return record.at("outcome") == json(outcome); });
 }
 
 } // namespace

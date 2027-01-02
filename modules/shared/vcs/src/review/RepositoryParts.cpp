@@ -64,7 +64,7 @@ std::optional<std::string> Repository::checkParts(const Proposal& proposal, cons
 	for(const json& part : proposal.parts) {
 		const bool own = rules_.sameAuthor(reviewer, part["author"].get_ref<const std::string&>());
 		others = others || !own;
-		if(own && part["decision"] != "allow")
+		if(own && part["decision"].get_ref<const std::string&>() != "allow")
 			return std::string(name)
 			    .append(": '")
 			    .append(reviewer)

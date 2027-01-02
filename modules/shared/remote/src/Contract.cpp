@@ -192,7 +192,7 @@ std::optional<std::string> mismatch(const json& type, const json& value, const s
 }
 
 Contract::Contract(json document, const std::string& at) : document_(std::move(document)) {
-	if(member(document_, "format") != contractFormat)
+	if(member(document_, "format") != json(contractFormat))
 		wrong(at, "expected a contract (" + std::string(contractFormat) + ")");
 	if(member(document_, "version") != 1) wrong(at, "this reads version 1 of a contract");
 	std::size_t count = 0;

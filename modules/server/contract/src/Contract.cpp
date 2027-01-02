@@ -85,7 +85,7 @@ class Reader {
 public:
 	/// Reads a whole one. @param document It. @return The contract.
 	Contract read(const json& document) {
-		if(!document.is_object() || document.value("format", json()) != contractFormat)
+		if(!document.is_object() || document.value("format", json()) != json(contractFormat))
 			wrong("format", "expected " + std::string(contractFormat));
 		if(document.value("version", json()) != contractVersion)
 			wrong("version", "this reads version " + std::to_string(contractVersion));

@@ -80,7 +80,7 @@ const Definition* Builder::named(std::string_view name) const {
 }
 
 void Builder::build() {
-	if(!source_.is_object() || !source_.contains("format") || source_["format"] != serverFormat)
+	if(!source_.is_object() || !source_.contains("format") || source_["format"] != json(serverFormat))
 		throw ProgramError(
 		    {{true, "this isn't a server document: its format isn't \"affrescoui-server\"", "", 0, 0, ""}});
 	readFiles();
@@ -237,7 +237,8 @@ std::size_t Builder::readKeys(Definition& definition, const Form& form, const st
 	for(const KeySpec& key : word.keys) {
 		const auto pair = std::ranges::find(pairs, key.name, &Pair::name);
 		if(pair != pairs.end()) collect([&] { readKey(definition, key, *pair); }, &definition);
-		else if(key.required && (key.name != "as" || around_.as.empty())) failAt(form, definition.name, "it needs :" + std::string(key.name));
+		else if(key.required && (key.name != "as" || around_.as.empty()))
+			failAt(form, definition.name, "it needs :" + std::string(key.name));
 	}
 	if(!around_.as.empty() && (definition.kind == "defworker" || definition.kind == "defjob")) {
 		if(definition.options.contains("as"))

@@ -97,7 +97,7 @@ jobs:
       - name: Build
         run: |
           .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_COMPILE_WARNING_AS_ERROR=ON "$CAPI_SHARED"
-          cmake --build build
+          cmake --build build -- -k 0 # past an error, so one run shows them all
       - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
         if: success() || failure()
         with:
@@ -246,7 +246,7 @@ jobs:
       - name: Build
         run: |
           .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
-          cmake --build build
+          cmake --build build -- -k 0 # past an error, so one run shows them all
       - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
         if: success() || failure()
         with:
@@ -278,7 +278,7 @@ jobs:
       - name: Build
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
-          cmake --build build
+          cmake --build build -- -k 0 # past an error, so one run shows all that only MSVC refuses
       - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
         if: success() || failure()
         with:
