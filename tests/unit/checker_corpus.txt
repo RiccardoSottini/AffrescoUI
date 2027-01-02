@@ -4601,64 +4601,6 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[12]: id 'contain' is taken by root.children[0] (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[12]: id 'contain' is taken by root.children[0] (an id names one node: give this one another)
 validate: passes
-== tests/render/surfaces/surfaces.screen.json
-== tests/render/surfaces/surfaces.screen.json | a state key read renamed
-check: root.children[5].params.radius: 'state.renamed_radius' doesn't exist (state has radius)
-rules: root.children[5].params.radius: 'state.renamed_radius' doesn't exist (state has radius)
-== tests/render/surfaces/surfaces.screen.json | styles.caption deleted
-check: root.children[0].style: unknown style 'caption' (defined: none)
-check: root.children[2].style: unknown style 'caption' (defined: none)
-check: root.children[4].style: unknown style 'caption' (defined: none)
-rules: root.children[0].style: unknown style 'caption' (defined: none)
-rules: root.children[2].style: unknown style 'caption' (defined: none)
-rules: root.children[4].style: unknown style 'caption' (defined: none)
-== tests/render/surfaces/surfaces.screen.json | a duplicate id
-check: root.children[7]: id 'root' is taken by root (an id names one node: give this one another)
-rules: root.children[7]: id 'root' is taken by root (an id names one node: give this one another)
-== tests/render/surfaces/surfaces.screen.json | an expression broken
-check: root.children[5].params.radius: in {{(state.radius}}: expected ')' (at column 14)
-rules: root.children[5].params.radius: in {{(state.radius}}: expected ')' (at column 14)
-== tests/render/surfaces/surfaces.screen.json | judged
--- state.radius set, the same shape
-checkChange: passes
-checkOwnChange: passes
-validate: passes
--- state.radius set, another shape
-checkChange: passes
-checkOwnChange: passes
-validate: passes
--- a new state key
-checkChange: passes
-checkOwnChange: passes
-validate: passes
--- an image dialog under state
-checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: passes
-validate: passes
--- a label's text
-checkChange: passes
-checkOwnChange: passes
-validate: passes
--- a section that fails validation
-checkChange: passes
-checkOwnChange: passes
-validate: passes
--- a state key read renamed
-checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[5].params.radius: 'state.renamed_radius' doesn't exist (state has radius)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[5].params.radius: 'state.renamed_radius' doesn't exist (state has radius)
-validate: passes
--- styles.caption deleted
-checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].style: unknown style 'caption' (defined: none); root.children[2].style: unknown style 'caption' (defined: none); root.children[4].style: unknown style 'caption' (defined: none)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].style: unknown style 'caption' (defined: none); root.children[2].style: unknown style 'caption' (defined: none); root.children[4].style: unknown style 'caption' (defined: none)
-validate: passes
--- a duplicate id
-checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[7]: id 'root' is taken by root (an id names one node: give this one another)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[7]: id 'root' is taken by root (an id names one node: give this one another)
-validate: passes
--- an expression broken
-checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[5].params.radius: in {{(state.radius}}: expected ')' (at column 14)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[5].params.radius: in {{(state.radius}}: expected ')' (at column 14)
-validate: passes
 == tests/unit/fixtures/flick/board.screen.json
 == tests/unit/fixtures/flick/board.screen.json | a state key read renamed
 check: actions.land[1].to: 'state.renamed_drops' doesn't exist (state has columns, cards, drops, to, flick, at)
