@@ -97,7 +97,6 @@ if(APPLE)
 endif()
 set_target_properties(affrescoui_accesskit PROPERTIES EXPORT_NAME accesskit)
 if(AFFRESCOUI_INSTALL)
-	install(TARGETS affrescoui_accesskit EXPORT AffrescoUITargets)
 	install(FILES ${AFFRESCOUI_ACCESSKIT_LIBRARY} DESTINATION ${CMAKE_INSTALL_LIBDIR})
 	install(FILES ${accesskit_SOURCE_DIR}/LICENSE-MIT ${accesskit_SOURCE_DIR}/LICENSE-APACHE
 		DESTINATION ${CMAKE_INSTALL_DOCDIR}/accesskit)

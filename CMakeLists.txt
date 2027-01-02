@@ -39,6 +39,12 @@ if(AFFRESCOUI_BUILD_CAPI_SHARED)
 	set(CMAKE_POSITION_INDEPENDENT_CODE ON) # before the dependencies: the static libraries go into the shared one
 endif()
 
+# The fuzz targets' sources can also be compiled alone, without libFuzzer, so that clang-tidy finds them in
+# compile_commands.json (tools/quality/run.sh)
+option(AFFRESCOUI_COMPILE_FUZZ_SOURCES "Compile tests/fuzz without libFuzzer, for tools that read the build" OFF)
+# The modules, and which of them this build has: AFFRESCOUI_MODULES
+include(cmake/AffrescoUIModules.cmake)
+
 if(AFFRESCOUI_BUILD_FUZZERS)
 	if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_C_COMPILER_ID STREQUAL "Clang")
 		message(FATAL_ERROR "AFFRESCOUI_BUILD_FUZZERS needs clang with libFuzzer, which Apple clang doesn't have: "
@@ -66,6 +72,7 @@ set(AFFRESCOUI_GLFW_VERSION 3.4)
 include(cmake/AffrescoUITemplates.cmake) # the templates' folders (examples/templates.json)
 include(cmake/AffrescoUIWeb.cmake) # the browser build: GLFW's Emscripten port and the browser's network instead
 include(cmake/AffrescoUIPlatform.cmake) # AFFRESCOUI_PLATFORM: glfw, or sdl (always on iOS and Android), with SDL 3
+if("render" IN_LIST AFFRESCOUI_BUILT_MODULES)
 if(NOT TARGET glfw)
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
@@ -88,6 +95,7 @@ if(AFFRESCOUI_PLATFORM STREQUAL "glfw")
 endif()
 # The OpenGL backend: gl41 (the default) or gles3, through ANGLE, Mesa's EGL or WebGL2
 include(cmake/AffrescoUIAngle.cmake)
+endif()
 
 # nlohmann/json: the documents (format, vcs and channel modules; the rendering engine for GPU surfaces' parameters)
 set(AFFRESCOUI_JSON_VERSION 3.11.3)
@@ -97,19 +105,27 @@ FetchContent_Declare(json URL https://github.com/nlohmann/json/releases/download
 FetchContent_MakeAvailable(json)
 
 # FreeType and HarfBuzz: the text of the rendering engine
-include(cmake/AffrescoUIText.cmake)
-
-# libcurl with the platform's TLS: the network module (RFC 0003, decision D3)
-if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE)
-include(cmake/AffrescoUINetwork.cmake)
+if("render" IN_LIST AFFRESCOUI_BUILT_MODULES)
+	include(cmake/AffrescoUIText.cmake)
 endif()
 
-# Monocypher: the Ed25519 signatures of features and catalogues (RFC 0004, decision D12)
-include(cmake/AffrescoUISignatures.cmake)
+# libcurl with the platform's TLS: the network module (RFC 0003, decision D3)
+if("net" IN_LIST AFFRESCOUI_BUILT_MODULES AND NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE)
+	include(cmake/AffrescoUINetwork.cmake)
+endif()
+
+# Monocypher: the Ed25519 signatures of features and catalogues (RFC 0004, decision D12), and the devices' links
+if("net" IN_LIST AFFRESCOUI_BUILT_MODULES OR "format" IN_LIST AFFRESCOUI_BUILT_MODULES)
+	include(cmake/AffrescoUISignatures.cmake)
+endif()
 # SQLite: the record store of the data module (screens' "models" and their records)
-include(cmake/AffrescoUISqlite.cmake)
+if("data" IN_LIST AFFRESCOUI_BUILT_MODULES)
+	include(cmake/AffrescoUISqlite.cmake)
+endif()
 # libvterm: the VT terminal emulator of the format's `terminal` node
-include(cmake/AffrescoUITerminal.cmake)
+if("format" IN_LIST AFFRESCOUI_BUILT_MODULES)
+	include(cmake/AffrescoUITerminal.cmake)
+endif()
 
 # The Lucide icon font the templates and the rendering check use (decision D11), vendored and pinned by its hash: lucide.ttf
 # of lucide-static 1.48.0 (examples/shared/fonts/README.md)
@@ -128,20 +144,29 @@ else()
 endif()
 
 # PCRE2 and affresco::TextPattern: the regular expressions of the editor's find and the search service
-include(cmake/AffrescoUIRegex.cmake)
+if("render" IN_LIST AFFRESCOUI_BUILT_MODULES OR "services" IN_LIST AFFRESCOUI_BUILT_MODULES)
+	include(cmake/AffrescoUIRegex.cmake)
+endif()
 
-# miniaudio: the audio module's devices and decoders (AFFRESCOUI_AUDIO, on by default)
-include(cmake/AffrescoUIAudio.cmake)
+# miniaudio: the audio module's devices and decoders
+if("audio" IN_LIST AFFRESCOUI_BUILT_MODULES)
+	include(cmake/AffrescoUIAudio.cmake)
+endif()
 
 # AccessKit: the accessibility tree of each window, for screen readers (decision D8)
-include(cmake/AffrescoUIAccessibility.cmake)
+if("render" IN_LIST AFFRESCOUI_BUILT_MODULES)
+	include(cmake/AffrescoUIAccessibility.cmake)
+endif()
 # tree-sitter and its grammars: the syntax service and the editor's highlighting, folds and brackets
-include(cmake/AffrescoUISyntax.cmake)
+if("services" IN_LIST AFFRESCOUI_BUILT_MODULES)
+	include(cmake/AffrescoUISyntax.cmake)
+endif()
 
 # The library is a set of modules, each its own target. They depend on each other only as shown here; anything
 # crossing a module boundary goes through the interfaces in core (ARCHITECTURE.md). Each module lists its sources in
 # modules/<group>/<name>/CMakeLists.txt, so a new file touches only its own module's list. Three groups: modules/shared
-# reaches neither side, and modules/ui (what draws) and modules/server (what serves) never reach each other.
+# reaches neither side, and modules/ui (what draws) and modules/server (what serves) never reach each other. What each
+# needs, and which are built, is in cmake/AffrescoUIModules.cmake.
 #
 #   core     interfaces + Signal: Executor, Channel, VersionControl, DocumentRules   (header-only)
 #   notation the notations documents are written in: JSON, and Lisp (S-expressions)  core
@@ -151,6 +176,7 @@ include(cmake/AffrescoUISyntax.cmake)
 #   html     a window as the elements of a web page: read, kept up to date, written    core, render
 #   format   JSON screen format: rules, expressions, building panels, actions        core, render, data, lisp
 #   telemetry  what a server says about itself: spans, measurements, log lines       core   (modules/shared)
+#   server   a server in Lisp: its document, its checks and its runtime               core, lisp, data   (modules/server)
 #   themes   kits' components and themes' tokens, as JSON files built in            core
 #   vcs      version control: commits, branches, permission rules, review, change sets  core
 #   channel  communication: process/stdio channels, the live protocol                core, notation
@@ -174,22 +200,9 @@ function(affrescoui_module name)
 	target_compile_options(affrescoui_${name} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${AFFRESCOUI_WARNINGS}>)
 endfunction()
 
-if(AFFRESCOUI_AUDIO)
-	add_subdirectory(modules/ui/audio) # before format and screen, which use it
-endif()
-foreach(module core notation lisp data vcs channel net)
-	add_subdirectory(modules/shared/${module})
+foreach(module IN LISTS AFFRESCOUI_BUILT_MODULES)
+	add_subdirectory(modules/${AFFRESCOUI_GROUP_${module}}/${module})
 endforeach()
-add_subdirectory(modules/server/server) # a server in Lisp: its document, its checks and its runtime (no window)
-foreach(module render export html format themes services speech screen automation intelligence)
-	add_subdirectory(modules/ui/${module})
-endforeach()
-add_subdirectory(modules/ui/scene3d) # general 3D: the scene, glTF, picking, gizmos, the PBR renderer
-add_subdirectory(modules/ui/imaging) # imaging: tiles, layers, colour, for image editors (uses render)
-add_subdirectory(modules/shared/telemetry) # what a server says about itself: traces, measurements, log lines
-if(AFFRESCOUI_BUILD_CAPI)
-	add_subdirectory(modules/ui/capi) # the C API, on top of the others
-endif()
 
 # cmake --install: the libraries, their headers and the AffrescoUI package for find_package
 if(AFFRESCOUI_INSTALL)
@@ -200,10 +213,7 @@ if(AFFRESCOUI_PHONE)
 	add_subdirectory(apps/ui/player) # the player: the example apps on a phone, and joining one that runs on a computer
 endif()
 
-if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE)
-	add_subdirectory(modules/server/http) # the listener: HTTP/1.1, WebSockets and event streams for declared routes
-	add_subdirectory(modules/server/documents) # the document server: documents and their history, shared live
-	add_subdirectory(modules/ui/pages) # an app over the web, as pages: built where something uses it
+if(AFFRESCOUI_BOTH_SIDES)
 	add_subdirectory(apps/server) # its pages joined to the listener: a library, built where something uses it
 endif()
 
@@ -270,9 +280,11 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 		AFFRESCOUI_SURFACES_SCREEN="${CMAKE_CURRENT_SOURCE_DIR}/tests/render/surfaces/surfaces.screen.json")
 	# The document server, headless: documents and their history on disk, shared with people (apps/server/README.md);
 	# and an app over the web
-	add_executable(affrescoui_server apps/server/main.cpp)
-	target_link_libraries(affrescoui_server PRIVATE affrescoui_app_server affrescoui::documents affrescoui::themes)
-	target_compile_options(affrescoui_server PRIVATE ${AFFRESCOUI_WARNINGS})
+	if(AFFRESCOUI_BOTH_SIDES)
+		add_executable(affrescoui_server apps/server/main.cpp)
+		target_link_libraries(affrescoui_server PRIVATE affrescoui_app_server affrescoui::documents affrescoui::themes)
+		target_compile_options(affrescoui_server PRIVATE ${AFFRESCOUI_WARNINGS})
+	endif()
 	# A host's own GLFW and OpenGL app, with a screen over its scene or on a turning quad (modules/ui/capi/example/README.md). Its
 	# scene is OpenGL 4.1 core, with that backend's glad: not built with gles3, whose render module has the other loader
 	if(AFFRESCOUI_BUILD_CAPI AND AFFRESCOUI_GL_BACKEND STREQUAL "gl41")
@@ -286,9 +298,17 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 endif()
 
 if(AFFRESCOUI_BUILD_TESTS)
+	find_package(Python3 COMPONENTS Interpreter)
+	if(Python3_FOUND) # which module may reach which: no include or link crosses the groups (tools/quality/README.md)
+		add_test(NAME directions COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/quality/directions.py)
+	endif()
+	if(AFFRESCOUI_WHOLE_SERVER)
+		add_subdirectory(tests/server) # the server side's tests: no window, no renderer
+	endif()
+endif()
+if(AFFRESCOUI_BUILD_TESTS AND AFFRESCOUI_BOTH_SIDES) # today's tests use all of both sides
 	add_subdirectory(tests/render) # the rendering check
 	add_subdirectory(tests/toolbox) # the Toolbox sweep: every tool in every example app
-	add_subdirectory(tests/server) # the server side's tests: no window, no renderer
 	add_subdirectory(tests/unit)   # the unit tests and the window tests
 	add_subdirectory(tests/conformance) # the language against the Clojure test suite, and the everyday probes
 	target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::imaging) # tests/unit/imaging_*.cpp
@@ -296,7 +316,6 @@ if(AFFRESCOUI_BUILD_TESTS)
 		add_subdirectory(tests/capi) # the C API's test, compiled as C
 	endif()
 	# The MCP server's queries (outline, find_nodes, the guide by topic), which need no host
-	find_package(Python3 COMPONENTS Interpreter)
 	if(Python3_FOUND)
 		add_test(NAME mcp COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/mcp/test_affrescoui_mcp.py)
 		# tests/perf/tokens.py reads a screen's includes as the host merges them
@@ -342,15 +361,12 @@ endif()
 
 if(AFFRESCOUI_BUILD_TOOLS)
 	add_subdirectory(tools/affrescoui) # the affrescoui command-line tool
-	if(AFFRESCOUI_BUILD_TESTS) # tests/unit/catalogue.cpp runs `affrescoui catalogue check`
+	if(TARGET affrescoui_unit_tests) # tests/unit/catalogue.cpp runs `affrescoui catalogue check`
 		target_compile_definitions(affrescoui_unit_tests PRIVATE AFFRESCOUI_CLI="$<TARGET_FILE:affrescoui_cli>")
 		add_dependencies(affrescoui_unit_tests affrescoui_cli)
 	endif()
 endif()
 
-# The fuzz targets' sources can also be compiled alone, without libFuzzer, so that clang-tidy finds them in
-# compile_commands.json (tools/quality/run.sh)
-option(AFFRESCOUI_COMPILE_FUZZ_SOURCES "Compile tests/fuzz without libFuzzer, for tools that read the build" OFF)
 if(AFFRESCOUI_BUILD_FUZZERS OR AFFRESCOUI_COMPILE_FUZZ_SOURCES)
 	add_subdirectory(tests/fuzz)
 endif()

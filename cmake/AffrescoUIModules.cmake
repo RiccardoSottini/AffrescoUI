@@ -1,0 +1,177 @@
+# The modules, and which of them this build has; included by CMakeLists.txt before the dependencies, so that a library
+# is downloaded only when a module that is built needs it.
+#
+#   cmake --preset server                             a preset of CMakePresets.json: ui, server or everything
+#   cmake -B build -DAFFRESCOUI_MODULES="render;audio"   by name: each brings what it needs, and nothing else
+#
+# AFFRESCOUI_MODULES holds names of modules, or of a group:
+#   shared      what both sides are made of: no window, no fonts
+#   ui          the interface's modules
+#   server      the server's, and all the shared ones
+#   everything  all of them (the default)
+#
+# A new module is one line below, after those it needs, and its folder modules/<group>/<name>. OPTIONAL names what it
+# uses when it is there and works without. A module that links another without naming it here fails to configure when it
+# is built alone.
+
+set(AFFRESCOUI_MODULES everything CACHE STRING "The modules to build: names, or shared, ui, server, everything")
+option(AFFRESCOUI_AUDIO "Build the audio module (modules/ui/audio) and play screens' sounds, through miniaudio" ON)
+
+set(AFFRESCOUI_ALL_MODULES)
+
+# Declares a module: its group (shared, ui or server), its name, and after NEEDS and OPTIONAL the modules it links.
+# CROSSES names one of the other side that it still links (tools/quality/directions-allow.json says why): the module is then
+# in no build of its own side alone. TARGET is its CMake target when that isn't affrescoui_<name>. Sets AFFRESCOUI_GROUP_<name>, AFFRESCOUI_NEEDS_<name>,
+# AFFRESCOUI_USES_<name> and AFFRESCOUI_TARGET_<name>, and adds it to AFFRESCOUI_ALL_MODULES, whose order is the one the
+# modules are built in.
+macro(affrescoui_declare_module group name)
+	cmake_parse_arguments(module "" "TARGET" "NEEDS;OPTIONAL;CROSSES" ${ARGN})
+	foreach(needed IN LISTS module_NEEDS module_OPTIONAL module_CROSSES)
+		if(NOT needed IN_LIST AFFRESCOUI_ALL_MODULES)
+			message(FATAL_ERROR "The module ${name} needs ${needed}, which must be declared before it")
+		endif()
+		if(NOT AFFRESCOUI_GROUP_${needed} MATCHES "^(shared|${group})$" AND NOT needed IN_LIST module_CROSSES)
+			message(FATAL_ERROR "The module ${name} (${group}) must not reach ${needed} (${AFFRESCOUI_GROUP_${needed}})")
+		endif()
+	endforeach()
+	set(AFFRESCOUI_GROUP_${name} ${group})
+	set(AFFRESCOUI_NEEDS_${name} ${module_NEEDS} ${module_CROSSES})
+	set(AFFRESCOUI_CROSSES_${name} ${module_CROSSES})
+	set(AFFRESCOUI_USES_${name} ${module_OPTIONAL})
+	set(AFFRESCOUI_TARGET_${name} affrescoui_${name})
+	if(module_TARGET)
+		set(AFFRESCOUI_TARGET_${name} ${module_TARGET})
+	endif()
+	list(APPEND AFFRESCOUI_ALL_MODULES ${name})
+endmacro()
+
+affrescoui_declare_module(shared core)
+affrescoui_declare_module(shared notation NEEDS core)
+affrescoui_declare_module(shared lisp NEEDS core notation)
+affrescoui_declare_module(shared data NEEDS core)
+affrescoui_declare_module(shared vcs NEEDS core)
+affrescoui_declare_module(shared channel NEEDS core notation)
+affrescoui_declare_module(shared net NEEDS core)
+affrescoui_declare_module(shared telemetry NEEDS core)
+
+affrescoui_declare_module(ui audio NEEDS core)
+affrescoui_declare_module(ui render NEEDS core)
+affrescoui_declare_module(ui export NEEDS render)
+affrescoui_declare_module(ui html NEEDS render export) # export: the font subsets
+affrescoui_declare_module(ui scene3d NEEDS core render)
+affrescoui_declare_module(ui imaging NEEDS core render)
+affrescoui_declare_module(ui services NEEDS core)
+affrescoui_declare_module(ui themes NEEDS core)
+affrescoui_declare_module(ui format NEEDS core render data lisp notation services export scene3d imaging OPTIONAL audio)
+affrescoui_declare_module(ui speech NEEDS core net OPTIONAL audio)
+affrescoui_declare_module(ui screen TARGET affrescoui NEEDS core render format vcs channel net services data themes notation lisp
+	OPTIONAL audio)
+affrescoui_declare_module(ui automation NEEDS screen)
+affrescoui_declare_module(ui intelligence NEEDS screen speech)
+affrescoui_declare_module(ui pages NEEDS screen html net imaging)
+affrescoui_declare_module(ui capi NEEDS screen)
+
+affrescoui_declare_module(server http NEEDS core net)
+affrescoui_declare_module(server documents NEEDS core vcs channel net CROSSES format)
+# affrescoui_server is the program (apps/server)
+affrescoui_declare_module(server server TARGET affrescoui_server_core NEEDS core notation lisp data)
+
+# The names asked for, the groups spelled out. A group leaves out what an option of its own turned off
+set(AFFRESCOUI_BUILT_MODULES core)
+foreach(asked IN LISTS AFFRESCOUI_MODULES)
+	if(asked MATCHES "^(shared|ui|server|everything)$")
+		foreach(name IN LISTS AFFRESCOUI_ALL_MODULES)
+			if((name STREQUAL "audio" AND NOT AFFRESCOUI_AUDIO) OR (name STREQUAL "capi" AND NOT AFFRESCOUI_BUILD_CAPI))
+				continue()
+			endif()
+			if(AFFRESCOUI_CROSSES_${name} AND NOT asked STREQUAL "everything")
+				continue()
+			endif()
+			if(asked STREQUAL "everything" OR AFFRESCOUI_GROUP_${name} STREQUAL asked
+					OR (asked STREQUAL "server" AND AFFRESCOUI_GROUP_${name} STREQUAL "shared"))
+				list(APPEND AFFRESCOUI_BUILT_MODULES ${name})
+			endif()
+		endforeach()
+	elseif(asked IN_LIST AFFRESCOUI_ALL_MODULES)
+		list(APPEND AFFRESCOUI_BUILT_MODULES ${asked})
+	else()
+		list(JOIN AFFRESCOUI_ALL_MODULES ", " known)
+		message(FATAL_ERROR "AFFRESCOUI_MODULES names '${asked}', which is neither a group (shared, ui, server, "
+			"everything) nor a module: ${known}")
+	endif()
+endforeach()
+if(EMSCRIPTEN) # a browser has no threads, which the audio module's events and stream decoder need
+	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES audio)
+endif()
+if(EMSCRIPTEN OR IOS OR ANDROID) # a browser tab and a phone serve nobody
+	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES pages http documents server)
+endif()
+
+# ... and what they need: from the last module to the first, since each is declared after those it needs
+set(modules ${AFFRESCOUI_ALL_MODULES})
+list(REVERSE modules)
+foreach(name IN LISTS modules)
+	if(name IN_LIST AFFRESCOUI_BUILT_MODULES)
+		list(APPEND AFFRESCOUI_BUILT_MODULES ${AFFRESCOUI_NEEDS_${name}})
+	endif()
+endforeach()
+set(modules)
+foreach(name IN LISTS AFFRESCOUI_ALL_MODULES)
+	if(name IN_LIST AFFRESCOUI_BUILT_MODULES)
+		list(APPEND modules ${name})
+	endif()
+endforeach()
+set(AFFRESCOUI_BUILT_MODULES ${modules}) # each once, in the order they are built
+unset(modules)
+
+# The two switches older than AFFRESCOUI_MODULES say what is built, for the modules and programs that read them. A
+# variable hides the cached one of the same name, so each is set only where they differ
+if("audio" IN_LIST AFFRESCOUI_BUILT_MODULES AND NOT AFFRESCOUI_AUDIO)
+	set(AFFRESCOUI_AUDIO ON)
+elseif(NOT "audio" IN_LIST AFFRESCOUI_BUILT_MODULES)
+	set(AFFRESCOUI_AUDIO OFF)
+endif()
+if("capi" IN_LIST AFFRESCOUI_BUILT_MODULES AND NOT AFFRESCOUI_BUILD_CAPI)
+	set(AFFRESCOUI_BUILD_CAPI ON)
+elseif(NOT "capi" IN_LIST AFFRESCOUI_BUILT_MODULES)
+	set(AFFRESCOUI_BUILD_CAPI OFF)
+endif()
+
+list(JOIN AFFRESCOUI_BUILT_MODULES " " built)
+message(STATUS "AffrescoUI modules: ${built}")
+
+# The programs, the command-line tool and the benchmarks use the whole interface: without it they aren't built.
+# AFFRESCOUI_WHOLE_INTERFACE says whether it is there
+set(AFFRESCOUI_WHOLE_INTERFACE ON)
+foreach(name automation intelligence html)
+	if(NOT name IN_LIST AFFRESCOUI_BUILT_MODULES)
+		set(AFFRESCOUI_WHOLE_INTERFACE OFF)
+	endif()
+endforeach()
+# ... and the server's tests use every shared module and every one of the server's: AFFRESCOUI_WHOLE_SERVER
+set(AFFRESCOUI_WHOLE_SERVER ON)
+foreach(name IN LISTS AFFRESCOUI_ALL_MODULES)
+	if(NOT AFFRESCOUI_GROUP_${name} STREQUAL "ui" AND NOT AFFRESCOUI_CROSSES_${name}
+			AND NOT name IN_LIST AFFRESCOUI_BUILT_MODULES)
+		set(AFFRESCOUI_WHOLE_SERVER OFF)
+	endif()
+endforeach()
+if(NOT AFFRESCOUI_WHOLE_INTERFACE)
+	foreach(program BUILD_EXAMPLES BUILD_TOOLS BUILD_BENCHMARKS BUILD_FUZZERS COMPILE_FUZZ_SOURCES)
+		if(AFFRESCOUI_${program})
+			message(STATUS "AFFRESCOUI_${program} is off in this build: it needs the whole interface")
+		endif()
+		set(AFFRESCOUI_${program} OFF)
+	endforeach()
+endif()
+# The server program, and today's tests and fuzz targets, use both sides: AFFRESCOUI_BOTH_SIDES
+set(AFFRESCOUI_BOTH_SIDES ${AFFRESCOUI_WHOLE_INTERFACE})
+foreach(name pages http documents server)
+	if(NOT name IN_LIST AFFRESCOUI_BUILT_MODULES)
+		set(AFFRESCOUI_BOTH_SIDES OFF)
+	endif()
+endforeach()
+if(AFFRESCOUI_WHOLE_INTERFACE AND NOT AFFRESCOUI_BOTH_SIDES)
+	set(AFFRESCOUI_BUILD_FUZZERS OFF)
+	set(AFFRESCOUI_COMPILE_FUZZ_SOURCES OFF)
+endif()

@@ -7,8 +7,8 @@ Usage:
 DIR is a configured and built AffrescoUI (default: build), with AFFRESCOUI_INSTALL on, its default for a top-level
 static build. The script runs `cmake --install` into a temporary prefix, checks what landed there, then configures and
 builds this directory's consumer project with CMAKE_PREFIX_PATH set to the prefix and runs its two programs (neither
-needs a display). It also checks that the dependencies came from the prefix, and that find_package asking for the next
-major version refuses this one. --keep leaves the prefix and the consumer's build for a look. Only the Python standard library
+needs a display). It also checks that the dependencies came from the prefix, that a component asked for alone brings no
+dependency of the others, and that find_package asking for the next major version refuses this one. --keep leaves the prefix and the consumer's build for a look. Only the Python standard library
 and CMake are needed.
 """
 
@@ -37,7 +37,7 @@ EXPECTED = [
     "include/GLFW/glfw3.h",
     "lib*/cmake/AffrescoUI/AffrescoUIConfig.cmake",
     "lib*/cmake/AffrescoUI/AffrescoUIConfigVersion.cmake",
-    "lib*/cmake/AffrescoUI/AffrescoUITargets.cmake",
+    "lib*/cmake/AffrescoUI/AffrescoUI_vcsTargets.cmake",
     "share/doc/AffrescoUI/NOTICE",
     "share/doc/AffrescoUI/LICENSE",
 ]
@@ -83,10 +83,12 @@ def major():
     return int(found.group(1))
 
 
-def configure(build, config, version, locate):
-    """Configures the consumer, asking find_package for a version; locate is how CMake finds the package."""
+def configure(build, config, version, locate, components=""):
+    """Configures the consumer, asking find_package for a version and components (none: the whole interface); locate is
+    how CMake finds the package."""
     command = ["cmake", "-S", HERE, "-B", build, *locate, f"-DCMAKE_BUILD_TYPE={config}",
-               f"-DAFFRESCOUI_VERSION={version}", "-DCMAKE_COMPILE_WARNING_AS_ERROR=ON"]
+               f"-DAFFRESCOUI_VERSION={version}", f"-DAFFRESCOUI_COMPONENTS={components}",
+               "-DCMAKE_COMPILE_WARNING_AS_ERROR=ON"]
     if shutil.which("ninja"):
         command += ["-G", "Ninja"]
     return command
@@ -115,6 +117,18 @@ def check_dependencies_follow_package(prefix, work, config):
     run(configure(build, config, f"{major()}.0", [f"-DAffrescoUI_DIR={package_dir}", f"-DCMAKE_SYSTEM_PREFIX_PATH={decoy}"]))
     check_found_in_prefix(build, prefix)
     print("the dependencies came from the prefix, not from the system's copies")
+
+
+def check_one_component(work, config, locate):
+    """Exits unless a program that asks for the vcs component alone builds and runs without GLFW, FreeType or libcurl."""
+    build = os.path.join(work, "consumer-vcs")
+    run(configure(build, config, f"{major()}.0", locate, "vcs"))
+    for package in ["glfw3_DIR", "freetype_DIR", "CURL_DIR", "CURL_LIBRARY"]:
+        if cached(build, package):
+            sys.exit(f"package check: the vcs component asked for a dependency it doesn't use: {package}")
+    run(["cmake", "--build", build, "--config", config])
+    print(run([program(build, config, "vcs_consumer")]).stdout, end="")
+    print("the vcs component came alone")
 
 
 def program(build, config, name):
@@ -150,6 +164,8 @@ def main():
         run(["cmake", "--build", build, "--config", options.config])
         for name in ["screen_consumer", "vcs_consumer"]:
             print(run([program(build, options.config, name)]).stdout, end="")
+
+        check_one_component(work, options.config, locate)
 
         # SameMajorVersion: a request for the next major version must not accept this one
         current, following = major(), major() + 1

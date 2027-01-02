@@ -18,7 +18,6 @@ endforeach()
 affrescoui_module(pages src/AppPages.cpp src/AppSession.cpp src/EngineFiles.cpp src/FirstPage.cpp src/LivePage.cpp
 	src/PageEngine.cpp src/PageFonts.cpp src/PageMessage.cpp src/PageRequest.cpp src/StillPage.cpp src/WebFiles.cpp
 	${affrescoui_web_assets})
-set_target_properties(affrescoui_pages PROPERTIES EXCLUDE_FROM_ALL ON) # built where something uses it
 # The render module's fonts, the net module's random bytes and the imaging module's deflate are theirs
 target_include_directories(affrescoui_pages PRIVATE $<TARGET_PROPERTY:affrescoui_render,SOURCE_DIR>/src
 	$<TARGET_PROPERTY:affrescoui_net,SOURCE_DIR>/src $<TARGET_PROPERTY:affrescoui_imaging,SOURCE_DIR>/src)

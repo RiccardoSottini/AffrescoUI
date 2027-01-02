@@ -133,7 +133,7 @@ def check_names(root, paths, names):
     """app-name, in modules/ and apps/ui/launcher."""
     if not names:
         return []
-    pattern = re.compile(r"(?<![\w-])(?:" + "|".join(re.escape(name) for name in names) + r")(?![\w-])", re.I)
+    pattern = re.compile(r"(?<![\w-])(?:" + "|".join(re.escape(name) for name in names) + r")(?![\w-]|'t\b)", re.I)  # "haven't" names no app
     findings = []
     for path in paths:
         if path.startswith(("modules/", "apps/ui/launcher/")) and path.endswith(CODE):

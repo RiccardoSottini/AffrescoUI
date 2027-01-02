@@ -14,6 +14,7 @@ import unittest
 
 import changes
 import coverage
+import directions
 import functions
 import generalism
 import quality
@@ -493,7 +494,7 @@ class GeneralismTest(ScratchRepository):
         self.write("examples/notes/app.json", '{"id": "notes", "name": "Notes"}')
 
     def test_a_general_tree_has_no_finding(self):
-        self.write("modules/ui/format/c.cpp", "// \"#ffffff\" in a comment; atlases and atlas-like are other words\n")
+        self.write("modules/ui/format/c.cpp", "// \"#ffffff\" in a comment; atlases, atlas-like and atlas't are other words\n")
         self.write("modules/ui/themes/components/k.json", '{"components": {"card": {"node": {}}}}')
         self.write("modules/ui/screen/CMakeLists.txt", "target_link_libraries(s PUBLIC affrescoui::themes)\n")
         self.write("modules/ui/format/notes.cpp", "int notes = 0; // an ordinary word\n")
@@ -520,6 +521,68 @@ class GeneralismTest(ScratchRepository):
         self.assertEqual(self.findings(allow), ([], ["app-name: modules/gone/"]))
         allow["allowed"]["host-sources"] = {"CMakeLists.txt: examples/other": "another"}
         self.assertEqual(self.findings(allow)[0], ["host-sources"])
+
+
+class DirectionsTest(ScratchRepository):
+    """directions.check on a scratch repository with a module in each group."""
+
+    def setUp(self):
+        super().setUp()
+        self.write("modules/shared/core/include/affresco/core/Json.hpp", "")
+        self.write("modules/ui/render/include/affresco/render/Window.hpp", "")
+        self.write("modules/ui/render/src/detail/Utf8.hpp", "")
+        self.write("modules/server/http/include/affresco/http/Listener.hpp", "")
+
+    def rules(self, allow=None):
+        """The findings and the stale entries."""
+        found, stale = directions.check(self.root, allow or {})
+        return [(rule, place) for rule, place, _ in found], stale
+
+    def test_a_side_may_reach_shared_and_its_own(self):
+        self.write("modules/ui/view/src/A.cpp",
+                   "#include <affresco/core/Json.hpp>\n#include <affresco/render/Window.hpp>\n#include <vector>\n")
+        self.write("modules/ui/view/CMakeLists.txt", "target_link_libraries(v PUBLIC affrescoui::render) # affrescoui::http\n")
+        self.assertEqual(self.rules(), ([], []))
+
+    def test_what_crosses_is_found(self):
+        self.write("modules/shared/core/include/affresco/core/A.hpp", "#include <affresco/render/Window.hpp>\n")
+        self.write("modules/ui/render/src/B.cpp", '#include "affresco/http/Listener.hpp"\n#include <affresco/gone/X.hpp>\n')
+        self.write("modules/ui/screen/CMakeLists.txt", "add_library(affrescoui src/Screen.cpp)\n")
+        self.write("modules/server/http/CMakeLists.txt",
+                   "affrescoui_module(http src/A.cpp)\ntarget_link_libraries(affrescoui_http PUBLIC affrescoui::affrescoui)\n")
+        self.assertEqual(self.rules()[0], [("crosses", "modules/shared/core/include/affresco/core/A.hpp"),
+                                           ("crosses", "modules/ui/render/src/B.cpp"),
+                                           ("unknown", "modules/ui/render/src/B.cpp"),
+                                           ("crosses", "modules/server/http/CMakeLists.txt")])
+
+    def test_a_crossing_is_allowed_by_name_while_something_uses_it(self):
+        self.write("modules/server/http/src/A.cpp", "#include <affresco/render/Window.hpp>\n")
+        crossings = {"modules/server/http": {"modules/ui/render": "a reason"}}
+        self.assertEqual(directions.check(self.root, {}, crossings), ([], []))
+        self.write("modules/server/http/src/A.cpp", "")
+        self.assertEqual(directions.check(self.root, {}, crossings)[1], [("modules/server/http", "modules/ui/render")])
+
+    def test_a_private_file_needs_an_exception_that_something_uses(self):
+        self.write("modules/ui/html/src/A.cpp", '#include "detail/Utf8.hpp"\n#include "Own.hpp"\n')
+        self.write("modules/ui/html/src/Own.hpp", "")
+        self.write("modules/ui/html/CMakeLists.txt", "target_include_directories(h PRIVATE ${X}/modules/ui/render/src)\n")
+        utf8 = "modules/ui/render/src/detail/Utf8.hpp"
+        self.assertEqual(directions.check(self.root, {})[0], [("private", "modules/ui/html", utf8)])
+        self.assertEqual(self.rules({"modules/ui/html": {utf8: "a reason"}}), ([], []))
+        allow = {"modules/ui/html": {utf8: "a reason", "modules/ui/render/src/Gone.hpp": "another"}}
+        self.assertEqual(self.rules(allow), ([], [("modules/ui/html", "modules/ui/render/src/Gone.hpp")]))
+
+    def test_an_include_path_nothing_uses_is_found(self):
+        self.write("apps/server/CMakeLists.txt", "target_include_directories(s PRIVATE modules/ui/render/src)\n")
+        self.assertEqual(directions.check(self.root, {})[0], [("private", "apps/server", "modules/ui/render/src/")])
+
+    def test_the_list_may_not_grow_beyond_the_base(self):
+        self.assertEqual(directions.added(self.root, "HEAD", "private", {"a": {"b": "no list there yet"}}), [])
+        self.write(directions.ALLOW, '{"private": {"a": {"b": "a reason"}}}')
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "list")
+        self.assertEqual(directions.added(self.root, "HEAD", "private", {"a": {"b": "still"}, "c": {"d": "new"}}),
+                         [("c", "d")])
 
 
 if __name__ == "__main__":

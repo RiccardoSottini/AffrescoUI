@@ -28,11 +28,11 @@ in the engine, and an app's own components win over the kits'.
 
 ## The modules
 
-Twenty modules, one CMake target each, in three folders: `modules/shared` (what both sides are made of, with no window),
+Each module is one CMake target, in one of three folders: `modules/shared` (what both sides are made of, with no window),
 `modules/ui` (what draws, or needs something drawn) and `modules/server` (what serves more than one person). `shared`
-reaches neither side, and the sides never reach each other. The diagram shows the main ones, and the table lists them all. They depend on
-each other only as the arrows and the table's last column show, and anything else crossing a module boundary goes
-through an interface in `core`. `automation`, on top, plays a screen's scenarios through the public API (plus the render
+reaches neither side, and the sides never reach each other. The diagram shows the main ones, and the table lists them
+all. They depend on each other only as the arrows and the table's last column show, and anything else crossing a module
+boundary goes through an interface in `core`. `automation`, on top, plays a screen's scenarios through the public API (plus the render
 module's headless window, which isn't public yet).
 
 ```mermaid
@@ -308,9 +308,14 @@ sizes that double, fits the exponent, and CI fails when one rises more than 0.15
 
 The root `CMakeLists.txt` holds the options, the pinned dependencies (GLFW, nlohmann/json, and FreeType and HarfBuzz
 in `cmake/AffrescoUIText.cmake`; doctest for the tests),
-the warnings and `affrescoui_module()`, and adds the modules in dependency order. Each module lists its own sources
+the warnings and `affrescoui_module()`, and adds the modules in dependency order. `cmake/AffrescoUIModules.cmake`
+declares each module on one line, with its group and what it needs, and decides which are built: `AFFRESCOUI_MODULES`
+names modules (`"render;audio"`) or a group, and the presets `ui`, `server` and `everything` (the default) name one. A
+module brings what it needs and nothing else, and a dependency is downloaded only for a module that uses it: the
+`server` preset needs no window library and no fonts. The `directions` test (`tools/quality/directions.py`) fails when
+an include or a link crosses the groups. Each module lists its own sources
 in `modules/<group>/<name>/CMakeLists.txt`. The unit tests and the window tests are found by a glob (`tests/unit/*.cpp`,
 `tests/unit/window/*.cpp`), and the rendering check reads every `tests/render/scenarios/*.json`, so a new test file
 or scenario file needs no edit to a shared list. `cmake/AffrescoUIInstall.cmake` installs the libraries and the
-`find_package(AffrescoUI)` package. The API reference is built with Doxygen (`doxygen Doxyfile`, into
+`find_package(AffrescoUI)` package, whose components are the modules: `COMPONENTS vcs` asks for no GLFW and no libcurl. The API reference is built with Doxygen (`doxygen Doxyfile`, into
 `build/api-reference/`).

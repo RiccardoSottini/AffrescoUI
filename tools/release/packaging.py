@@ -30,6 +30,7 @@ from sbom import file_hash  # noqa: E402  pylint: disable=wrong-import-position 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PACKAGING = os.path.join(ROOT, "packaging")
 INSTALL = os.path.join(ROOT, "cmake", "AffrescoUIInstall.cmake")
+MODULES = os.path.join(ROOT, "cmake", "AffrescoUIModules.cmake")
 TEST_PACKAGE = os.path.join(PACKAGING, "conan", "test_package", "CMakeLists.txt")
 TOKENS = ("VERSION", "RELEASE_DATE", "SOURCE_SHA256", "SOURCE_SHA512", "WINDOWS_SHA256")
 TOKEN = re.compile(r"@([A-Z0-9_]+)@")
@@ -104,13 +105,23 @@ def fill(version, sums_path, out):
 
 
 def exported_targets():
-    """The targets find_package(AffrescoUI) defines, from cmake/AffrescoUIInstall.cmake, as affrescoui::<name>."""
+    """The targets find_package(AffrescoUI) defines when it names no component, as affrescoui::<name>: the interface's
+    modules and what they need (cmake/AffrescoUIModules.cmake), and the libraries installed with these
+    (cmake/AffrescoUIInstall.cmake). Not audio and the C API, which a build may leave out."""
+    with open(MODULES, encoding="utf-8") as file:
+        declared = re.findall(r"^affrescoui_declare_module\((\w+) (\w+)([^)]*)\)", file.read(), re.MULTILINE)
     with open(INSTALL, encoding="utf-8") as file:
-        found = re.search(r"install\(TARGETS(.*?)EXPORT AffrescoUITargets", file.read(), re.DOTALL)
-    if not found:
-        sys.exit("packaging.py: no install(TARGETS ... EXPORT AffrescoUITargets) in cmake/AffrescoUIInstall.cmake")
-    names = found.group(1).split()
-    return {"affrescoui::" + (name[len("affrescoui_"):] if name.startswith("affrescoui_") else name) for name in names}
+        libraries = re.search(r"set\(AFFRESCOUI_PACKAGE_LIBRARIES ([^)]*)\)", file.read())
+    if not declared or not libraries:
+        sys.exit("packaging.py: no modules in cmake/AffrescoUIModules.cmake, or no AFFRESCOUI_PACKAGE_LIBRARIES in "
+                 "cmake/AffrescoUIInstall.cmake")
+    names = {name for group, name, _ in declared if group == "ui"} - {"audio", "capi"}
+    for _, name, rest in reversed(declared):  # each is declared after those it needs
+        if name in names:
+            names.update(re.sub(r"OPTIONAL.*", "", rest, flags=re.DOTALL).partition("NEEDS")[2].split())
+    names = {"affrescoui" if name == "screen" else name for name in names}
+    names.update(library.split(":")[1] for library in libraries.group(1).split())
+    return {f"affrescoui::{name}" for name in names}
 
 
 def check():

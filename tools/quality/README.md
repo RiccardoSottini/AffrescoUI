@@ -9,6 +9,7 @@ clean-ups can pick their files.
 | **Gate: clang-tidy** | No finding of [`.clang-tidy`](../../.clang-tidy) in a line the change adds or modifies | `Quality gate` fails |
 | **Gate: function size** | No function the change touches is over 80 lines or complexity 15, unless it was already over and didn't grow | `Quality gate` fails |
 | **Gate: generalism** | Apps are folders of JSON and the engine holds mechanisms: the rules below, with the leftovers in [`generalism-allow.json`](generalism-allow.json) | `Quality gate` fails (its "Generalism gate" step) |
+| **Gate: directions** | No include or link crosses the groups of modules, and nobody reaches another module's private files but where [`directions-allow.json`](directions-allow.json) says so | `Quality gate` fails, and so does the `directions` test |
 | **Report: coverage** | Line, function and branch coverage of the unit tests, per module | Job summary, `coverage` artifact |
 | **Floor: coverage** | The line coverage of `core`, `vcs`, `channel`, `format/Rules.cpp` and `format/RulesControl.cpp` stays at or above [`coverage-baseline.json`](coverage-baseline.json) | `Quality report` fails |
 | **Report: whole repository** | The 20 longest and 20 most complex functions, tidy findings per module, check and file | Job summary, `quality-report` artifact |
@@ -67,6 +68,17 @@ what changed:
 What is left over is in [`generalism-allow.json`](generalism-allow.json), each place with its reason: a path prefix,
 or `"path prefix: text"` for the findings there with that text. An entry that matches nothing fails the gate, so the
 list only shrinks: remove an entry in the change that moves its leftover out.
+
+**Directions.** `run.sh directions` (`directions.py`, the standard library only) reads the includes and the
+`CMakeLists.txt` files of the modules and the programs:
+- `modules/shared` reaches neither side, and `modules/ui` and `modules/server` never reach each other;
+- nobody includes, compiles or has on its include path a file of another module's `src/`;
+- every `<affresco/...>` include is a header some module has.
+
+The private files still reached are in [`directions-allow.json`](directions-allow.json), each with its reason. An entry
+that nothing uses fails the check, and the gate also fails on one that the base commit's list doesn't have: make the
+header public, or move the code. What each module links is declared in `cmake/AffrescoUIModules.cmake`, and a
+declaration that crosses the groups doesn't configure.
 
 ## The reports
 
@@ -127,5 +139,6 @@ than CI does; CI's result is the one that counts.
 | `coverage.py` | Per-module coverage from `llvm-cov export` |
 | `test_quality.py` | Unit tests of the above (`run.sh test`, in the `Linux` job's "Quality gate" step) |
 | `thresholds.json` | The limits, the aims, and the folders checked (`modules`, `apps`, `tools`, `tests`) |
+| `directions.py`, `directions-allow.json` | Which module may reach which, and the private files still reached |
 | `coverage-baseline.json` | The coverage floor, per module and per file |
 | `requirements.txt` | lizard and its dependencies, pinned by hash |

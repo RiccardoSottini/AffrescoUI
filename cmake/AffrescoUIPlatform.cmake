@@ -46,7 +46,7 @@ if(AFFRESCOUI_PHONE)
 		target_link_libraries(${target} PRIVATE SDL3::SDL3) # opens web pages in the system's browser
 	endfunction()
 endif()
-if(NOT AFFRESCOUI_PLATFORM STREQUAL "sdl")
+if(NOT AFFRESCOUI_PLATFORM STREQUAL "sdl" OR NOT "render" IN_LIST AFFRESCOUI_BUILT_MODULES)
 	return()
 endif()
 
@@ -54,6 +54,7 @@ endif()
 foreach(needs_glfw BUILD_EXAMPLES BUILD_BENCHMARKS BUILD_CAPI BUILD_CAPI_SHARED INSTALL)
 	set(AFFRESCOUI_${needs_glfw} OFF CACHE BOOL "" FORCE)
 endforeach()
+list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES capi)
 
 set(AFFRESCOUI_SDL_VERSION 3.4.22)
 block() # SDL's options stay SDL's
